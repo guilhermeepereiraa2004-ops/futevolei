@@ -1,0 +1,30 @@
+const fs=require('fs'),{fork}=require('node:child_process')
+const server=process.argv[2]==='publico'?null:fork(__dirname+'/../outputs/Servidor.cjs',{env:{...process.env,PORT:'4191',HOST:'127.0.0.1'}})
+let setup=fs.readFileSync('work/sexta.cjs','utf8').split(" await other.evaluate(()=>window.courtSocket.close())")[0]
+.replace('viewport:{width:1136,height:740}', 'isMobile:true,hasTouch:true,viewport:{width:390,height:844}')
+eval(setup+`
+ await host.waitForSelector('[data-key=Space]')
+ await other.waitForFunction(()=>window.framesSeen>=7)
+ for(const [p,name] of [[host,'verde'],[other,'vermelha']])await p.screenshot({path:__dirname+'/duelo-'+name+'.jpg',quality:94})
+ assert(await other.isHidden('[data-key=Space]'))
+ await other.setViewportSize({width:844,height:390});await other.waitForTimeout(400)
+ await other.screenshot({path:__dirname+'/duelo-horizontal.jpg',quality:90})
+ for(const p of [host,other])await p.evaluate(()=>{
+ const el=document.getElementById('point')
+ new MutationObserver(()=>{if(!el.hidden)window.notice=el.textContent}).observe(el,{attributes:true,childList:true})
+ })
+ await host.tap('[data-key=Space]')
+ await other.waitForFunction(()=>document.querySelector('#tip').textContent.includes('Defesa'))
+ await other.screenshot({path:__dirname+'/duelo-defesa.jpg',quality:90})
+ assert(await other.isHidden('[data-key=KeyR]'))
+ await Promise.all([host,other].map(p=>p.waitForFunction(()=>window.notice)))
+ const notices=await Promise.all([host,other].map(p=>p.evaluate(()=>window.notice)))
+ assert(notices[0].startsWith('Seu ponto'))
+ assert(notices[1].startsWith('Ponto adversário'))
+ assert.equal(notices[0].slice(9),notices[1].slice('Ponto adversário'.length))
+ console.log('Both sides agree on the point',notices)
+ assert.deepEqual(issues,[])
+ console.log('Both mobile perspectives, rotation and serve OK')
+ }finally{await b.close()}
+}
+test().catch(e=>{console.error(e.message.slice(0,240));process.exitCode=1}).finally(()=>server?.kill())`)

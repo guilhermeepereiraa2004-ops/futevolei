@@ -1,0 +1,6 @@
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
+const html=fs.readFileSync(path.join(__dirname,fs.existsSync(path.join(__dirname,'Maré Alta.html'))?'Maré Alta.html':'../outputs/Maré Alta.html'))
+const app=require('./app.cjs')(html)
+const server=http.createServer((req,res)=>{if(!online(req,res))app(req,res)})
+const online=require('./salas.cjs')(server)
+server.listen(Number(process.env.PORT||4186),process.env.HOST||'127.0.0.1',()=>console.log('Maré Alta',server.address()))

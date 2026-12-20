@@ -1,0 +1,61 @@
+export const presets=['Automático','Econômico','Médio','Alto','Ultra']
+export const loadPref=(key,fallback)=>{try{return localStorage.getItem('ma5.'+key)??fallback}catch{return fallback}}
+export function pref(key,v){try{localStorage.setItem('ma5.'+key,String(v))}catch{}}
+const choice=(key,limit)=>{const value=Number(loadPref(key,0));return Number.isInteger(value)&&value>0&&value<=limit?value:0}
+export const options={quality:choice('quality',4),mobile:choice('mobile',2),camera:choice('camera',2),attackmode:choice('attackmode',1)}
+const coarseScreen=matchMedia('(pointer:coarse)')
+export function phoneView(){
+ return Math.min(innerWidth,innerHeight)<=550 || innerWidth<innerHeight&&innerWidth<=820 || coarseScreen.matches&&Math.min(innerWidth,innerHeight)<940
+}
+export function graphics(r,cam,lights,stands,ground){
+ const {sun,fill}=lights
+ let current=0,selected=-1,age=0,count=0,slow=0,fast=0,fps=0,since=0,ratio=1
+ const base=()=>navigator.hardwareConcurrency<=4||navigator.deviceMemory<=3?1:matchMedia('(pointer:coarse)').matches?2:3
+ function resize(){
+ const w=innerWidth,h=innerHeight
+ cam.aspect=w/h;cam.updateProjectionMatrix()
+ const mobile=phoneView()
+ const maxDpr=mobile?[1,1.45,1.75,2.03,2.4]:[1,.89,1,1.27,1.75]
+ const pixels=mobile?[0,810000,1160000,1660000,2650000]:[0,640000,1060000,1850000,3350000]
+ let pixel=Math.min(mobile?Math.max(1.28,devicePixelRatio):devicePixelRatio,maxDpr[current],Math.sqrt(pixels[current]/(w*h)))
+ pixel*=mobile?Math.max(current===1?.89:.84,ratio):ratio
+ r.setDrawingBufferSize(w,h,Math.max(.38,pixel))
+ }
+ function set(i){
+ current=i;ratio=1;age=count=fast=slow=0
+ const size=[0,512,1024,1536,2048][i]
+ const shadow=sun.shadow
+ if(shadow.mapSize.width!==size){
+ shadow.map?.dispose();shadow.map=null;shadow.mapSize.set(size,size)
+ }
+ r.shadowMap.enabled=i>1
+ sun.castShadow=i>1;sun.shadow.normalBias=i===2?.022:.012
+ fill.intensity=i===1?.73:.74
+ ground.material.bumpMap=i>1?ground.material.map:null;ground.material.needsUpdate=true
+ stands.quality(i)
+ resize()
+ }
+ function tick(dt){
+ if(options.quality!==selected){selected=options.quality;set(selected||base())}
+ if(dt<.001||dt>1||document.hidden)return
+ dt=Math.min(dt,.2)
+ age+=dt;count++;since+=dt
+ if(age<1.36)return
+ fps=Math.round(count/age);count=age=0
+ if(selected)return
+ slow=fps<(current>2?47:30)?slow+1:0
+ fast=fps>=57?fast+1:0
+ if(slow>=2){
+ if(ratio>(phoneView()&&current===1?.90:.84)){ratio*=.91;resize()}
+ else if(current>1)set(current-1)
+ slow=0;since=0
+ }else if(fast>=5&&since>11){
+ if(ratio<1){ratio=Math.min(1,ratio+.09);resize()}
+ else if(current<base())set(current+1)
+ fast=0;since=0
+ }
+ }
+ tick(0)
+ addEventListener('resize',resize)
+ return {tick,get level(){return current},get fps(){return fps},get label(){return presets[current]+' · '+r.domElement.width+' × '+r.domElement.height+(fps?' · '+fps+' fps':'')}}
+}
