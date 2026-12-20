@@ -1150,16 +1150,26 @@ addEventListener('keyup',e=>{
  if(state==='play')localKey(k,false);else keys[k]=false
 })
 addEventListener('blur',()=>{heldCodes.clear();keys={};if(multi?.online){for(const k of ['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','KeyW','KeyA','KeyS','KeyD','Space',...directionalKeys])localKey(k,false)}else if(state==='play')pause()})
+// Only the assigned receiver can time a touch. Show the same target while
+// the other team prepares the return, including serves and second-ball attacks.
+function syncTouch(){
+ if(state!=='play'||hold||phase==='replay'||phase==='point'||(multi&&!multi.online))return touch.off()
+ const mine=multi?.online?multi.order[active]===multi.id:controlled(active)
+ if(!mine){
+ const defending=sign(active)!==viewerSide()||(phase==='flight'&&hits===0)
+ return touch.show(defending?'cover':'move')
+ }
+ if(phase==='ready'||phase==='kick')return touch.show('serve')
+ if(!hits)return touch.show(firstAttack()?'defend':'receive')
+ if(hits===1)return touch.show('set')
+ touch.show('attack',flight?.eligible?(flight.armed?2:1):0)
+}
 let last=performance.now()
 function frame(t){
  let elapsed=(t-last)/1000,dt=min(.085,elapsed);last=t
  if(hold||$('prefs')&&!multi?.online){requestAnimationFrame(frame);return}
  if(view&&['play','edit','lab','film'].includes(state))view.gfx.tick(elapsed)
  if(state==='play'&&!multi?.guest&&phase==='flight'&&footAttack(shot)&&flight.timeTo(height(shot))-flight.age<.33&&queued&&!flight.miss)dt*=.85
- if(state==='play'&&!['replay','point'].includes(phase)&&(!multi||multi.online)){
- const mine=multi?.online?multi.order[active]===multi.id:controlled(active)
- touch.show(!mine?'move':phase==='ready'||phase==='kick'?'serve':hits===0&&!firstAttack()?'receive':['defend','set','attack'][hits],hits===2&&flight?.eligible?(flight.armed?2:1):0)
- }else touch.off()
  if(state==='play')gamepads()
  if(state==='play'&&multi?.guest)guestFrame(t,dt)
  else if(state==='play'){
@@ -1168,6 +1178,7 @@ function frame(t){
  }else if(state==='lab'&&!$('studio'))showMove(dt)
  else if(state==='edit')fitting(dt)
  else if(state==='film'){let c=highlights[clipIdx];if(c.step(dt))c.show(view,players,dt);else{clipIdx++;clipPlay()}}
+ syncTouch()
  requestAnimationFrame(frame)
 }
 import {events,pairs,attrs,player,clean,loadCareer,save,reward} from './season.js'
@@ -1531,6 +1542,7 @@ function receive(a,trick,kind,reason,packet,sp,pw){
  if(flip!==swapped){flip=swapped;matchVenue()}
  }
  if(stats[2]!==a[15]){stats[2]=a[15];audioHit(multi.prev[7])}
+ syncTouch()
 }
 function guestFrame(t,dt){
  let a=multi.prev,b=multi.cur;if(!b)return

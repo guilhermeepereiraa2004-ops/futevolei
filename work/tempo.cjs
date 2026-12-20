@@ -81,6 +81,34 @@ await ev(heavy+';touch.show("defend");render(.33)')
 await p.waitForTimeout(260)
 await shot('tempo-wide','render(.33)')
 assert(await p.locator('.rhythm').isVisible())
+// On leaving the attack, reserve the button now, before the opponent's
+// first touch. A return can be a regular attack or a tip without a second action.
+for(const [width,height] of [[320,568],[390,844],[640,320],[844,390]]){
+ await p.setViewportSize({width,height})
+ await ev("keys={};start();present=0;turn=0;players[0].pos.set(-1.61,0,2.25);launch(V(1,1.5,2.7),V(-1.6,2.5,1.3),1.31,0,2,0,1);hitKey(5);syncTouch()")
+ assert(await p.locator('#touchActions [data-key=KeyB]').isVisible())
+ await ev("for(let i=0;i<140&&!turn&&phase==='flight';i++)run(1/90);syncTouch()")
+ assert(await ev("turn===1&&phase==='flight'&&hits===0"))
+ assert(await defense.isVisible()&&await defense.isDisabled())
+ const spot=await defense.boundingBox()
+ assert(spot.y>=0&&spot.y+spot.height<=height&&spot.width>60)
+ await p.mouse.click(spot.x+15,spot.y+18)
+ assert(await ev('!keys.KeyZ&&!flight.defended'))
+ await ev("window.pinnedDefense=document.querySelector('#touchActions button')")
+ for(const setup of [
+  "launch(V(1,1,-6),V(-1,1.55,-3),1.5,1,1,2,1)",
+  "launch(V(1,1.5,-3),V(-1,2.5,-1.3),1.31,1,2,3,1)",
+  "launch(V(-.5,2.6,-1.4),V(-1.6,.112,6.7),.79,0,0,0,9,1,.94)",
+  "launch(V(-1.45,2.46,-1.22),V(-.58,.112,1.65),1.14,0,0,0,8)"
+ ]){
+  await ev(setup+";syncTouch()")
+  assert(await ev("window.pinnedDefense===document.querySelector('#touchActions button')&&window.pinnedDefense.disabled===!!turn"))
+  assert.deepEqual(await defense.boundingBox(),spot)
+ }
+ await defense.click()
+ assert(await ev("shot===7&&queued&&flight.beat.delta!=null"))
+}
+console.log('Fixed mobile defense, return and tip OK')
 await ev('options.mobile=2;touch.off();'+heavy)
 await p.keyboard.press('z')
 assert(await ev('Math.abs(flight.beat.delta)<.04'))

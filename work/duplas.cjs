@@ -79,6 +79,11 @@ async function test(){
  }
  await first.waitForSelector('[data-key=Space]')
  for(const [i,p] of pages.entries())await p.screenshot({path:__dirname+'/side-2v2-'+i+'.jpg',quality:88})
+ for(const p of [host,last]){
+ const defense=p.locator('#touchActions [data-key=KeyZ]')
+ assert.equal(await defense.textContent(),'Defesa')
+ assert(await defense.isVisible()&&await defense.isDisabled())
+ }
  await first.tap('[data-key=Space]')
  await host.waitForFunction(()=>document.querySelector('#tip').textContent.includes('Defesa'))
  assert.deepEqual(errors,[])

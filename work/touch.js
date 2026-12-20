@@ -149,7 +149,7 @@ export function controller(send,aim,serve){
  actions.onpointerdown=e=>{
  if(e.target.closest('[data-choose]')){e.preventDefault();openMenu();return}
  const btn=e.target.closest('[data-key]')
- if(btn&&!press)begin(e,btn,false)
+ if(btn&&!btn.disabled&&!press)begin(e,btn,false)
  }
  function begin(e,btn,fromMenu){
  e.preventDefault();actions.setPointerCapture(e.pointerId)
@@ -193,10 +193,13 @@ export function controller(send,aim,serve){
  closeMenu();release();center();serveStick=null;pad.hidden=true;layout='';document.body.classList.remove('mobilePlay')
  }
  window.addEventListener('blur',off)
+ // Keep the receiver's button mounted across the opponent's whole
+ // possession. "De primeira" comes and goes above it without moving it.
+ const defense=document.createElement('button'),first=document.createElement('button')
+ defense.dataset.key='KeyZ';defense.className='hot';defense.textContent='Defesa'
+ first.dataset.key='KeyR';first.textContent='De primeira'
  const controls={
  serve:[['Space','Sacar','Segure para mirar']],
- receive:[['KeyZ','Defesa']],
- defend:[['KeyZ','Defesa'],['KeyR','De primeira']],
  set:[['KeyZ','Peito'],['KeyC','Coxa'],['KeyV','Chapa'],['KeyE','De segunda']]
  }
  function show(kind,special=0){
@@ -211,6 +214,13 @@ export function controller(send,aim,serve){
  if(layout==='serve'||kind==='serve'){center();serveStick=null}
  layout=kind
  if(kind==='attack')return drawAttack()
+ if(kind==='cover'||kind==='receive'||kind==='defend'){
+ if(defense.parentNode!==actions)actions.replaceChildren(defense)
+ defense.disabled=kind==='cover'
+ if(kind==='defend')actions.append(first)
+ else first.remove()
+ return
+ }
  actions.innerHTML=(controls[kind]||[]).map(([key,name,hint],i)=>'<button data-key="'+key+'" class="'+(i===0?'hot':'')+'">'+name+(hint?'<small>'+hint+'</small>':'')+'</button>').join('')
  }
  const cursor=document.createElement('div')

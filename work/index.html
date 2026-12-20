@@ -286,6 +286,7 @@ body:has(#pad.choosingShot) #tip{visibility:hidden}
 .rhythm .rail b{position:absolute;top:-4px;bottom:-4px;transform:translateX(-50%);width:4px;background:white;box-shadow:0 0 0 1px #04222d,0 1px 4px #061d27;border-radius:3px}
 #pad #touchActions:has([data-key="KeyZ"]):not(:has([data-key="KeyC"])){display:flex;flex-direction:column-reverse;align-items:stretch;gap:5px}
 #pad #touchActions [data-key="KeyZ"]:only-child,#pad #touchActions:has([data-key="KeyR"]) [data-key="KeyZ"]{width:100%;min-height:54px;font-size:19px}
+#pad #touchActions .hot[data-key="KeyZ"]:disabled{opacity:1;background:#c4dca1;color:#13282b;-webkit-text-fill-color:currentColor;cursor:default}
 #pad #touchActions [data-key="KeyR"]{min-height:40px;font-size:15px}
 @media(orientation:landscape){.mobilePlay #tip:has(.rhythm){width:auto;min-width:0;padding:.35em .45em .62em}}
 #board div:has(.charge){position:relative;height:2.65em}

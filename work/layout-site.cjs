@@ -36,8 +36,14 @@ async function test(){
  }
  await q.tap('[data-key=Space]')
  await q.waitForSelector('[data-key=Space]',{state:'hidden'})
+ const cover=q.locator('#touchActions [data-key=KeyZ]')
+ assert(await cover.isVisible()&&await cover.isDisabled())
+ assert.equal(await cover.textContent(),'Defesa')
+ const spot=await cover.boundingBox()
+ await q.waitForTimeout(350)
+ assert.deepEqual(await cover.boundingBox(),spot)
  assert.deepEqual(errors,[])
- console.log('Mobile menus, rotation and serve OK')
+ console.log('Mobile menus, rotation, serve and pinned defense OK')
  }finally{await b.close()}
 }
 test().catch(e=>{console.error(e.message.slice(0,390));process.exitCode=1})
