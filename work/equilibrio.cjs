@@ -29,7 +29,7 @@ const batch=(side,level,count)=>{
  launch(V(-wing*1.45,n?2.53:.14,-s*(n?1.39:8.68)),V(wing*(x+noise(7,.35)),.112,s*(z+noise(5,.39))),t+noise(8,.061),side,0,-1,n,.96,.62)
  const incoming=flight
  for(let i=0;i<200&&phase==='flight'&&flight===incoming;i++){
- if(online&&n===8&&i===25)hitKey(7)
+ if(online&&shot===7&&!queued&&incoming.age>=incoming.beat.at)playKey('KeyZ')
  if(name==='guided'){
  const step=plan(shot).pos.clone().sub(players[active].pos).multiplyScalar(s)
  const pad=multi.sets[side]

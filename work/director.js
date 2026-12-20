@@ -11,13 +11,13 @@ export class Director {
  view.clearDust()
  }
  touch(t,i,n,block){this.last={t,i,n,block}}
- capture(view,players,t){
- return {t,poses:players.map(p=>p.snapshot()),ball:view.ball.position.clone(),q:view.ball.quaternion.clone()}
+ capture(view,players,t,special=0){
+ return {t,special,poses:players.map(p=>p.snapshot()),ball:view.ball.position.clone(),q:view.ball.quaternion.clone()}
  }
- record(view,players,t){
+ record(view,players,t,special){
  if(!view)return
  if(t-(this.frames.at(-1)?.t??-1)<.021&&t!==this.last?.t)return
- this.frames.push(this.capture(view,players,t))
+ this.frames.push(this.capture(view,players,t,special))
  if(this.frames[0].t<t-3.6)this.frames.shift()
  }
  begin(view,players,now){
@@ -67,7 +67,7 @@ export class Director {
  if(!this.dust&&elapsed>=(this.last.n===7?-.02:players[this.last.i].legsDown(this.last.n))){
  this.dust=true;view.puff(this.focus.x,this.focus.z,39)
  }
- view.draw(dt*.46)
+ view.draw(dt*.46,t>=b.t?b.special:a.special)
  }
  restore(view,players){
  if(!this.saved)return

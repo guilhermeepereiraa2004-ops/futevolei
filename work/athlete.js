@@ -1,3 +1,4 @@
+import {sharkLanding,angledHeader,chestPass,insideFoot,softTip} from './gestures.js'
 import {airborne,isShark} from './aerial.js'
 import {footPlant} from './stride.js'
 import {motionOverlay,hasMotion} from './motion.js'
@@ -297,8 +298,11 @@ export function athlete(scene,id,name){
  const steps=footPlant(hip,root,legs)
  const ramp=(a,b,t)=>smooth((t-a)/(b-a))
  const legsDown=(n)=>n===5?.42:n===9?.375:n===16?.285:n>=13&&n<=15?.42:.34
- let oldHip=vec(),old=bones.map(b=>b.quaternion.clone()),prevTime=-5
- function pose(time,speed,phase,type,t,look=0,side=0,win=0,live=false,travel=1,gaze=0,guard=0,brake=0,decoy=0,gather=0,cut=0,chest=0){
+ const oldHip=vec(),old=bones.map(b=>b.quaternion.clone())
+ const entryHip=vec()
+ let prevTime=-5,previous=-1,entered=0,span=0
+ let supportL=1,supportR=1,fromL=1,fromR=1
+ function pose(time,speed,phase,type,t,look=0,side=0,win=0,live=false,travel=1,gaze=0,guard=0,brake=0,decoy=0,gather=0,cut=0,chest=0,special=0,strikePower=0,wing=1){
  // t is relative to ball impact in seconds
  const variant=(id%2?1:-1)
  const yawSide=side*(root.scale.x<0?-1:1)
@@ -308,6 +312,8 @@ export function athlete(scene,id,name){
  eye.rotation.y=.31*gaze;eye.rotation.x=-.22*look
  eye.scale.y=1-.91*Math.exp(-((sin(time*.83+id*.92)*31)**2))
  }
+ // Identical wind-up for the driven header and disguised short tip.
+ if(special)type=special===2?5:9
  const style=type,land=legsDown(style),air=type===5||type===6||type>=8
  // Start aerial gestures from the current stride, including lateral cuts.
  if(air)type=-1
@@ -320,6 +326,7 @@ export function athlete(scene,id,name){
  if(type<0)crouch=0
  const lateral=Math.abs(side),backpedal=clamp(-travel)
  const push=(1-w)*cut
+ const turnLoad=push*(1-w)*(.4+.6*q)
  let load=(1-w)*(guard*.44+brake*.46+gather*.59+.32*Math.abs(push)+q*(.24*lateral+.13*backpedal))*(1-win)
  crouch+=load
  let base=.866+.009*idle+q*(.003-.039*cos(phase*2))-.13*crouch+.062*w+.046*win+.067*win*max(0,sin(11*time+id))-.034*loss
@@ -334,7 +341,12 @@ export function athlete(scene,id,name){
  lean+=.075*loss+.08*brake
  body.rotation.set(mix(lean,angle,w)+.34*crouch*(dive?0:1),-.265*sin(phase-.32)*q+.16*gaze*(1-w)+(dive?.44-.22*plant:0)*w,-.135*side*q-.083*push+(dive?.115:(type===3||type===4)?.17:0)*w-.06*win*idle)
  head.rotation.set(-.08-.18*q-.32*look*(1-w)+.4*loss-.19*win+w*(dive?.41-.5*plant:type===1?.19:0),.096*q*u-(dive?.22*w:0)+.71*gaze*(1-w)+.18*loss*idle,-.07*side*q+.093*push)
+ // The hips lead a lateral push. The rib cage counters the turn and
+ // the trailing arm follows a fraction of a stride later.
  body.rotation.x+=.033*sin(phase*2-.36)*q
+ body.rotation.y-=.105*turnLoad
+ body.rotation.z+=.073*turnLoad
+ head.rotation.z-=.055*turnLoad
  body.rotation.y+=variant*.038*(1-w)*idle+decoy*.41;head.rotation.y+=decoy*.48
  for(let {s,thigh,knee,foot} of legs){
  // Elliptical swing, followed by a stance phase with the foot moving against travel.
@@ -372,7 +384,7 @@ export function athlete(scene,id,name){
  a=mix(a,dive?(s<0?-.77+.4*plant:1.1-.59*plant):type===2?.48:type===1?.76:.21+s*.47,w)
  b=mix(b,dive?(s<0?-.5:-2.05):type===1?-1.59:type===2?-.61:-.64,w)
  d=mix(d,dive?(s<0?1.08:.46):type===1?.48:type===2?.75:1.04,w)
- // Keep both hands below the contact and behind the incoming ball.
+ // Clear the incoming ball before opening into the contact pose.
  let clear=type>=1&&type<=4?ramp(-.35,-.115,t)*(1-ramp(.155,.405,t)):0
  if(clear){
  let low=type===3||type===4,open=type===4&&s<0
@@ -380,41 +392,123 @@ export function athlete(scene,id,name){
  b=mix(b,open?-1.13:low?-.38:type===1?-1.03:-.61,clear)
  d=mix(d,open?.105:low?(s<0?1.15:.8):type===1?.64:.69,clear)
  }
- d+=.24*load+.085*s*q*v-.17*s*push
+ const swing=s*q*sin(phase-.62)*travel
+ a+=.12*turnLoad*s
+ b+=.185*swing
+ d+=.24*load+.085*s*q*v-.17*s*push+.087*max(0,-s*turnLoad)
  const cheer=salute===1?s>0:salute===2?false:id%2===0||s>0
  upper.rotation.set(a-.12*win,-.12*q*s,s*mix(d,cheer?2.52+.16*sin(time*11):.61,win),'ZXY')
  elbow.rotation.x=mix(b,cheer?-.42-.23*idle:-1.54,win)*(1-.59*loss)
- hand.rotation.set(.13*v*q,.1*q*s,s*(.13+.14*w+.12*sin(time*11+id)*win))
+ hand.rotation.set(.13*v*q+.16*sin(phase-.93)*s*q*travel,.1*q*s,s*(.13+.14*w+.12*sin(time*11+id)*win))
  }
 
  if(air)w=airborne(style,t,land,hip,body,head,arms,legs,variant,decoy)
  if(hasMotion(style))motionOverlay(style,t,body,head,arms,legs,w)
  else capturedPose(style,t,w,body,arms,legs,chest)
- // A short quaternion blend keeps a changed command from snapping the limbs.
+ if(style===1)chestPass(t,body,head,arms)
+ if(style===4)insideFoot(t,hip,body,head,arms,legs[0])
+ if(style===10||style===12)angledHeader(style,t,wing,hip,body,head,arms,legs)
+ if(style===8||special===3)softTip(t,hip,body,head,arms,legs)
+ if(special){
+ const hammer=special===2
+ const rise=ramp(hammer?-.38:-.35,0,t)*(1-ramp(0,hammer?.405:.357,t))
+ const snap=ramp(-.082,.055,t)*(1-ramp(.075,.29,t))
+ hip.position.y+=(hammer?.295:.265)*rise
+ if(hammer){
+ // Load the kicking leg before extending it through the ball.
+ const load=ramp(-.29,-.15,t)*(1-ramp(-.15,-.012,t))
+ legs[0].knee.rotation.x+=.32*load
+ legs[0].thigh.rotation.x+=.08*load+.125*snap
+ legs[0].foot.rotation.x-=.12*snap
+ body.rotation.y+=.13*rise-.21*snap
+ }else{
+ const drive=special===1
+ body.rotation.x+=-.145*rise+(drive?.38:.075)*snap
+ head.rotation.x+=(drive?.24:-.095)*snap
+ for(const {upper} of arms)upper.rotation.x+=.25*snap
+ }
+ }
+ if(strikePower>0&&!special&&air){
+ // Extra wind-up and follow-through vanish at contact. Only the vertical
+ // boost changes the forehead or foot offset used by the interception plan.
+ const rise=ramp(-.31,0,t)*(1-ramp(0,.32,t))
+ const snap=strikePower*(t<0?-.16*ramp(-.22,-.09,t)*(1-ramp(-.09,0,t)):.27*ramp(0,.068,t)*(1-ramp(.068,.26,t)))
+ hip.position.y+=.118*strikePower*rise
+ if(isShark(style)){
+ const leg=legs[0]
+ leg.knee.rotation.x+=1.55*Math.max(0,-snap)
+ leg.thigh.rotation.x+=snap*.27
+ leg.foot.rotation.x+=snap*.28
+ body.rotation.y-=snap*.64
+ }else{
+ body.rotation.x+=snap
+ head.rotation.x+=snap*.64
+ for(const {upper} of arms)upper.rotation.x+=snap*.78
+ }
+ }
+ if(isShark(style))sharkLanding(t,hip,body,head,arms)
+ // A late command can begin halfway through a jump. Crossfade from the
+ // current stride, finishing before contact even on a short approach.
+ let transition=1
  if(live){
- let delta=time-prevTime
+ const delta=time-prevTime,continuous=delta>0&&delta<.12
+ const key=t>1.05?-1:style
+ if(!continuous)span=0
+ else if(key!==previous){
+ span=key<0?.10:min(air?.21:dive?.115:.094,max(0,-t-.024))
+ entered=prevTime
+ if(span){
+ entryHip.copy(oldHip)
+ fromL=supportL;fromR=supportR
+ }
+ }
+ if(span){
+ transition=smooth((time-entered)/span)
+ if(transition===1)span=0
+ }
  const precision=style<0?0:1-ramp(.015,.145,Math.abs(t))
- let blend=delta>0&&delta<.12?1-Math.exp(-delta*(28+(air?172:96)*precision)):1
- bones.forEach((b,i)=>{old[i].slerp(b.quaternion,blend);b.quaternion.copy(old[i])})
- oldHip.lerp(hip.position,blend);hip.position.copy(oldHip);prevTime=time
+ // Accelerate into the new pose instead of interpolating from a fixed
+ // orientation, which can flip at 180 degrees during an arm swing.
+ const rate=span?8+20*smooth((time-entered)/min(.105,span)):28
+ const blend=continuous?1-Math.exp(-delta*(rate+(air?172:96)*precision*(span?transition:1))):1
+ for(let i=0;i<bones.length;i++){
+ const q=bones[i].quaternion
+ old[i].slerp(q,blend)
+ q.copy(old[i])
  }
- // Support transfers one foot at a time, including the last step into the kick.
- if(air){
+ if(span)hip.position.lerp(entryHip,1-transition)
+ oldHip.lerp(hip.position,span&&air?1:blend);hip.position.copy(oldHip)
+ prevTime=time;previous=key
+ }
+ // Transfer weight with the pose instead of dropping the foot constraint
+ // the instant a late jump or slide is requested.
+ if(air||live||style===4){
  const kick=isShark(style)
- const left=kick?1-ramp(-.388,-.322,t)+ramp(.59,.71,t):1-ramp(-land+.012,-land+.078,t)+ramp(land-.012,land+.102,t)
- const right=kick?1-ramp(-.5,-.405,t)+ramp(.53,.65,t):1-ramp(-land+.005,-land+.058,t)+ramp(land+.019,land+.132,t)
- steps.plant(time,speed,phase,side,travel,left,brake,right)
- }else if(live){
  const ground=dive?1-ramp(-.5,-.39,t)+ramp(.78,.92,t):serve||type===3||type===4?1-ramp(-.39,-.27,t)+ramp(.32,.5,t):1
- steps.plant(time,speed,phase,side,travel,ground,brake)
+ const left=!air?ground:kick?1-ramp(-.388,-.322,t)+ramp(.59,.71,t):1-ramp(-land+.012,-land+.078,t)+ramp(land-.012,land+.102,t)
+ const right=!air?(type===4?1:ground):kick?1-ramp(-.5,-.405,t)+ramp(.53,.65,t):1-ramp(-land+.005,-land+.058,t)+ramp(land+.019,land+.132,t)
+ const transfer=air&&t<0?min(1,transition*2.5):transition
+ supportL=mix(fromL,left,transfer)
+ supportR=mix(fromR,right,transfer)
+ steps.plant(time,speed,phase,side,travel,supportL,brake,supportR)
  }
+ }
+ // Preserve the planted feet at impact, including the supporting leg
+ // of the inside-foot pass.
+ const planted=legs.flatMap(l=>[l.thigh,l.knee,l.foot])
+ const plantedQ=planted.map(b=>b.quaternion.clone())
+ function impactPose(time,phase,shot,special,drive,wing){
+ const first=shot===1||shot===2?0:shot===4?3:planted.length
+ for(let i=first;i<planted.length;i++)plantedQ[i].copy(planted[i].quaternion)
+ pose(time,0,phase,shot,0,.5,0,0,false,1,0,0,0,0,0,0,0,special,drive,wing)
+ for(let i=first;i<planted.length;i++)planted[i].quaternion.copy(plantedQ[i])
  }
  function contact(type){
  if(type===12)type=8
  if(type>=13&&type<=15)type=5
  if(type===16)return body.localToWorld(vec(-.188,.594,.121))
  let ref=type===7?legs[1].foot:type===1?body:type===3?legs[0].thigh:type===4||type===5||type===0?legs[0].foot:head
- let pt=[[.055,.019,.199],[0,.42,.25],[0,.184,.116],[.02,-.315,.207],[.116,-.01,.118],[0,-.165,.121],[0,.155,.182],[-.014,.097,.145],[0,.164,.175],[0,.156,.183],[0,.156,.183],[0,.156,.183]][type]
+ let pt=[[.055,.019,.199],[0,.42,.25],[0,.184,.116],[.02,-.315,.207],[.155,.036,.104],[0,-.18,.073],[0,.155,.182],[-.014,.097,.145],[0,.164,.175],[0,.156,.183],[0,.156,.183],[0,.156,.183]][type]
  return ref.localToWorld(new T.Vector3(...pt))
  }
  function rename(label){
@@ -437,5 +531,5 @@ export function athlete(scene,id,name){
  hip.position.fromArray(a,3).lerp(vec().fromArray(b,3),f)
  joints.forEach((j,i)=>j.quaternion.fromArray(a,6+i*4).slerp(qa.fromArray(b,6+i*4),f))
  }
- return {root,detail,hipAt:()=>hip.getWorldPosition(vec()),reset(){steps.reset();prevTime=-5},customize,pose,contact,snapshot,playback,rename,legsDown,armPoints,kneeAt:()=>legs[0].knee.localToWorld(vec(0,0,0)),footAt:i=>legs[i].foot.localToWorld(vec(0,-.068,.076))}
+ return {root,detail,hipAt:()=>hip.getWorldPosition(vec()),reset(){steps.reset();prevTime=-5},customize,pose,impactPose,contact,snapshot,playback,rename,legsDown,armPoints,kneeAt:()=>legs[0].knee.localToWorld(vec(0,0,0)),footAt:i=>legs[i].foot.localToWorld(vec(0,-.068,.076))}
 }

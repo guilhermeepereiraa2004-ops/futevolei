@@ -1,5 +1,25 @@
 # Maré Alta 6.0 | Futevôlei 2026
 
+## Especial da dupla
+
+Cada ponto marcado soma **5%** à barra da dupla, além da carga das defesas. Defesas boas valem 10%, perfeitas valem 35% e perfeitas em bolas muito difíceis ou com rasgada valem 60%. A recepção de saque e as defesas automáticas de bolas fáceis ou de graça não dão carga extra.
+
+Aos **100%**, o especial é ativado automaticamente. No próximo levantamento de pelo menos 84% a até 2,10 m da rede, escolha um dos três golpes. Um levantamento ruim ou uma tentativa sem contato preserva a carga. Se o especial fizer ponto, a barra já recomeça com 5%.
+
+| Golpe | Teclado | Jogada |
+| --- | --- | --- |
+| Cravada | Z | Cabeçada forte para baixo com rastro dourado |
+| Shark Martelo | X | Batida com a sola no alto e duas faixas azuis em espiral |
+| Pingo Curto | Z + ↓ | Toque curto atrás da rede com rastro violeta e anéis de luz |
+
+No celular, quando aparecerem os três golpes, segure o golpe e mire pelo analógico. No computador, use as setas. A faixa verde para defender um especial é menor. No **Treino de gestos** os três ataques ficam disponíveis o tempo todo, inclusive em câmera lenta.
+
+## Como defender o pingo
+
+O pingo passa mais baixo e perde velocidade para a frente depois do toque. Se estiver no fundo, comece a correr na direção da bola com as setas ou o analógico antes de pedir a rasgada. Quando aparecer **Rasgada**, pressione **Z** ou toque em **Defesa** no verde. O atleta desliza com o pé estendido, mesmo se a bola estiver longe. Ao acertar o verde, o jogador ajusta o último passo da rasgada mesmo se você continuar segurando o direcional. Se a distância for grande demais, o jogo avisa **No tempo, mas fora de alcance**. Um comando muito cedo ou muito tarde também pode deixar o pé fora do alcance.
+
+No **Profissional**, a máquina observa o deslocamento da dupla durante o levantamento, procura espaço entre os defensores e ajusta a cobertura quando você repete o mesmo ataque. Alterne pingos e bolas no fundo para abrir espaço.
+
 ## Onde jogar
 
 Para ver os movimentos adaptados da partida, abra **Treino de gestos**, selecione saque, peito, cabeçada ou Shark e reduza a velocidade. A recepção e o levantamento de peito usam variações diferentes durante o jogo. Se você já aplicou um vídeo próprio a um gesto, ele continua com prioridade. Use **Restaurar gesto** apenas se quiser remover esse ajuste pessoal.
@@ -40,9 +60,10 @@ O jogo é gratuito e não exige conta. Todo o dinheiro da carreira é fictício,
 **No celular**, os botões aparecem ao tocar na tela. Em Gráficos e controles, a opção Botões na tela permite escolher Automático, Sempre ou Desativados. Use o direcional à esquerda e os botões à direita. No celular, a câmera acompanha a bola e ajusta o enquadramento para ampliar os atletas. O modo paisagem mostra mais da quadra. Para aproximar mais, em Gráficos e controles escolha Câmera de jogo e Próxima. Dois jogadores no mesmo aparelho usam teclado ou controles.
 
 - Segure **Sacar**, mova o direcional com o outro polegar e acompanhe o círculo na quadra adversária. Solte **Sacar** para executar o saque. Você também pode arrastar o dedo no próprio botão. Um toque rápido faz o saque padrão.
-- A recepção comum é automática. Contra um ataque forte ou distante, use o direcional para chegar mais cedo e solte perto da bola. Ao ver um pingo, toque em Rasgada para defender com o pé.
-- Na segunda bola escolha Peito, Coxa, Chapa ou De segunda.
-- No terceiro toque, segure **Cabeça**, **Shark**, **Ombro** ou **Finta** e mova o analógico. Com **Cabeça**, mire no centro para a porrada de meio, puxe para baixo para o pingo ou cruze para o canto curto oposto para a diagonal curta. Um alvo fundo do mesmo lado dá uma paralela. Toque sem mirar para uma cabeçada comum.
+- No primeiro toque, use **Defesa**. O jogo escolhe cabeça, peito, coxa, chapa ou rasgada considerando altura, trajetória e alcance. O saque e as bolas fáceis têm assistência. **De primeira** continua disponível para devolver direto quando o lance permite.
+- Quando aparecer a barra, toque em **Defesa** uma vez no verde, inclusive nos pingos. Para chegar mais cedo, use o direcional e solte perto da bola.
+- Na segunda bola, toque em Peito, Coxa ou Chapa no verde. Para atacar de segunda, use De segunda.
+- No terceiro toque, segure **Cabeça**, **Shark**, **Ombro** ou **Finta** e mova o analógico. Com **Cabeça**, mire no centro para a porrada de meio, puxe para baixo para o pingo ou cruze para o canto curto oposto para a diagonal curta. Um alvo fundo do mesmo lado dá uma paralela. Mire na diagonal para o fundo oposto para encobrir o defensor com um lob. Toque sem mirar para uma cabeçada comum.
 - Com **Shark**, puxe para baixo para encurtar ou mire para os lados para direcionar. **Ombro** e **Finta** vão para onde você apontar. Para o **Pingo paraguaio**, deslize rápido para baixo no próprio botão **Finta**.
 - Para escolher o golpe em uma lista, abra **Gráficos e controles → Ataques no celular → Seletor**. Nesse modo, abra **Ataques** antes do terceiro toque para preparar um atalho ou selecione um dos 12 golpes na hora do ataque.
 - Toque para usar o alvo padrão. Para mirar livremente, segure o golpe e mova o analógico com o outro polegar ou arraste o dedo em qualquer direção. O círculo na quadra adversária mostra a mira. Solte o botão para fixar a direção e a força. O golpe acontece no contato com a bola. A precisão depende do tempo de bola e da força. A mira também funciona em De primeira e De segunda.
@@ -60,13 +81,14 @@ Abra **Maré Alta.html** no Chrome ou Edge em um computador com teclado e WebGL 
 
 1. Entre em **Partida rápida**, mantenha **Dupla** e **Corrida assistida** e escolha **Iniciante** para experimentar os gestos.
 2. Mire com as setas e aperte Espaço para sacar. O jogador indicado em verde fica sob seu controle. No modo dupla, a seleção segue o próximo toque válido.
-3. Corra com as setas ou WASD. A recepção acontece sozinha quando o jogador alcança a bola. O jogo estima a altura na chegada e escolhe cabeça, peito, coxa ou chapa. Contra ataques, a corrida assistida demora um pouco para reagir e cobre menos espaço. Antecipe a direção com as setas ou WASD para correr na velocidade normal e solte perto da bola. A recepção do saque mantém a assistência completa. A exceção é o pingo. Quando aparecer **Pingo! F Rasgada**, aperte F a tempo de deslizar e alcançar a bola com o pé. Sem o comando, a rasgada não acontece.
-4. Para levantar, escolha **Z** (peito), **X** (coxa) ou **C** (chapa) antes da chegada da bola. Você também pode clicar em um dos três gestos na barra inferior. Use **V** para atacar de segunda. Sem escolha, a bola cai. No modo individual, o parceiro comandado pela máquina faz os próprios toques.
+3. Corra com as setas ou WASD. A recepção de saque e a defesa de bolas fáceis acontecem sozinhas quando o jogador alcança a bola. Use **Z** para confirmar a defesa. O jogo escolhe cabeça, peito, coxa, chapa ou rasgada. Contra ataques, a corrida assistida demora um pouco para reagir e cobre menos espaço. Antecipe a direção com as setas ou WASD para correr na velocidade normal e solte perto da bola. A recepção do saque mantém a assistência completa. Em bolas difíceis e pingos, pressione **Z** na faixa verde. Quanto mais rápida ou forte a bola e quanto mais longe o defensor estiver do ponto de contato, menor será a faixa verde. Quando for necessário, o jogador desliza e alcança a bola com o pé. Sem o comando, a rasgada não acontece.
+4. Para levantar, escolha **Z** (peito), **X** (coxa) ou **C** (chapa) quando o traço branco entrar na faixa verde. Vale o primeiro comando. Uma defesa ruim exige deslocamento maior do levantador e reduz a faixa verde. Mesmo acertando, você pode precisar atacar longe da rede. Quando aparecer **Bola de graça**, use o ataque para devolver uma bola alta e sem potência. Você também pode clicar em um dos três gestos na barra inferior. Use **V** para atacar de segunda. Sem escolha, a bola cai. No modo individual, o parceiro comandado pela máquina faz os próprios toques.
 5. Quando aparecer **Ataque**, aperte **X** antes da descida da bola para fazer um shark. Use X com a seta esquerda ou direita para escolher o canto. Tente uma bola curta contra uma defesa recuada. No modo manual, aproxime o anel verde do círculo branco antes do contato.
 
 | Tecla | Ação |
 | --- | --- |
-| Espaço | Saca ou ataca. Não faz o levantamento nem a rasgada. |
+| Espaço | Saca ou ataca. |
+
 | W, A, S, D | Mova o atleta. Solte para retomar a corrida assistida, se habilitada. |
 | Setas | Movem o jogador. No saque e durante o ataque, ajustam a mira. Com Z, X, C ou V, use ↑ para o fundo, ↓ para encurtar e ← / → para os lados. Combine duas setas para mirar nos cantos. |
 | Z / X / C / V | No segundo toque, levante de peito, coxa ou chapa, ou ataque de segunda, respectivamente. |
@@ -74,12 +96,13 @@ Abra **Maré Alta.html** no Chrome ou Edge em um computador com teclado e WebGL 
 | X | Shark no terceiro toque. Antecipe o comando para dar tempo de saltar. |
 | C | Largada de ombro no terceiro toque. |
 | V | Finta no terceiro toque. Disfarça o pingo ou a direção da bola. Depois de X, inverte o lado do shark. |
-| F | Rasgada manual. Use para salvar um pingo com o pé, apoiando um joelho na areia. |
+| Z | Defesa no primeiro toque, incluindo a rasgada nos pingos. Na segunda bola levanta de peito e na terceira cabeceia. |
 | Z + ↓ | Pingo curto atrás da rede. |
 | Z + ↑ | Porrada de meio entre os dois defensores. |
+| Z + ↑ + ← ou → | Lob para o fundo oposto ao atacante. Se estiver à esquerda, use ↑ + →. |
 | Z + ↓ + ← ou → | Diagonal curta ao cruzar para o lado oposto ao do atacante. |
 | Z + ← ou → | Cabeçada no lado indicado. Mire no mesmo lado do atacante para a paralela. |
-| Z + ↓ ↓ | Pingo paraguaio. Mantenha Z pressionado e toque a seta para baixo duas vezes em menos de meio segundo. |
+| Z + ↓ ↓ | Pingo paraguaio (pingo para trás). Mantenha Z pressionado e toque a seta para baixo duas vezes em menos de meio segundo. |
 | X + ← ou X + → | Shark para a esquerda ou para a direita. |
 | X + ↓ | Shark curto. |
 | Espaço ou Enter durante o replay | Pule para o próximo ponto. Também há um botão na tela. |
@@ -88,6 +111,8 @@ Abra **Maré Alta.html** no Chrome ou Edge em um computador com teclado e WebGL 
 | Y | No segundo toque, simula um levantamento e ataca. |
 | Tab / M | Exibe as estatísticas ou alterna a câmera do replay. |
 | Esc | Pause. Você pode mudar o controle e a assistência durante o jogo. |
+
+**Força da cabeçada e do Shark**. Segure **Z** para cabecear ou **X** para o Shark por 0,6 s. No celular, segure **Cabeça** ou **Shark**. Com um bom levantamento, a barra do golpe fica dourada e mostra **100%**. Os dois golpes ganham impulsão e velocidade. No Shark, o atleta arma a perna e acelera a batida de pé. O Shark curto freia mais para cair perto da rede. Mire no fundo oposto para encobrir quem se adiantou, na paralela para aproveitar a lateral livre ou no meio se a dupla estiver aberta. Uma bola de graça continua limitada. A barra da dupla no placar funciona separadamente.
 
 **No terceiro toque**, segure Z, X, C ou V e mire com as setas. Você também pode segurar as setas antes de escolher o golpe. Um toque leva a mira até a região indicada. Segure a seta para ir mais longe. Solte a letra para fixar a direção e a força. O círculo mostra o alvo e a barra inferior destaca o golpe. Por exemplo, com o atacante à esquerda, Z + ↓ + → cruza curto à direita. Espaço e setas mantêm a mira livre. Os números nas camisas identificam os atletas.
 
@@ -104,9 +129,9 @@ O elenco de 16 duplas corresponde às primeiras parcerias do [ranking profission
 ## Multijogador
 
 - **Duelo local** permite duas pessoas no mesmo teclado, cada uma com uma dupla. **Dupla contra CPU** permite que cada pessoa controle um atleta do mesmo time.
-- J1 usa WASD para deslocamento e combinações, Espaço para saque, Z / X / C para levantar e V para atacar de segunda, Z / X / C / V para cabeçada, shark, ombro e finta no terceiro toque, F para rasgada e Y para a finta de segunda.
-- J2 usa setas para deslocamento e combinações, Enter para saque, U / I / O para levantar, J / K para cabeçada e shark, H para ombro, N para rasgada, P para atacar de segunda e L para finta. A câmera compartilhada mantém o time 2 no fundo.
-- Controles no mapeamento padrão da Gamepad API usam analógico esquerdo ou direcional. A ou × saca e levanta de peito, X ou quadrado cabeceia e levanta de coxa, B ou círculo faz shark e levanta de chapa, Y ou triângulo faz rasgada. LB / L1 finta, RB / R1 ataca de segunda. Pressione um botão no controle após entrar em quadra.
+- J1 usa WASD para deslocamento e combinações, Espaço para saque, Z / X / C para levantar e V para atacar de segunda, Z / X / C / V para cabeçada, shark, ombro e finta no terceiro toque, Z para defesa e Y para a finta de segunda.
+- J2 usa setas para deslocamento e combinações, Enter para saque, U / I / O para levantar, J / K para cabeçada e shark, H para ombro, U para defesa, P para atacar de segunda e L para finta. A câmera compartilhada mantém o time 2 no fundo.
+- Controles no mapeamento padrão da Gamepad API usam analógico esquerdo ou direcional. A ou × saca, defende e levanta de peito, X ou quadrado cabeceia e levanta de coxa, B ou círculo faz shark e levanta de chapa. LB / L1 finta, RB / R1 ataca de segunda. Pressione um botão no controle após entrar em quadra.
 - **Sala privada** requer o servidor. No mesmo endereço, entre em Multijogador, preencha apelidos diferentes, escolha o formato, crie uma sala e compartilhe o código. No 2 × 2, as equipes são escolhidas na sala antes de o anfitrião iniciar a partida. Cada participante vê a própria dupla em primeiro plano, mesmo após uma troca de parceiro. Esquerda e direita seguem a tela de cada jogador. No saque e na mira, para cima busca o fundo e para baixo encurta. Cada navegador usa os comandos de J1 da partida individual. No duelo, cada pessoa controla uma dupla. Mantenha a aba do anfitrião ativa. Se alguém sair, os demais podem convidar outra pessoa pelo mesmo link.
 - **Torneio** reúne quatro pessoas em três partidas a sete, mudando as duplas a cada rodada. Cada vitória vale 100 pontos mais o saldo do confronto. Para a classificação geral do servidor, cada vitória vale três pontos e a derrota vale um. No modo local esse ranking por apelido dura até reiniciar o servidor. Não há contas nem verificação competitiva dos resultados. A partida roda no navegador do anfitrião.
 - Por padrão o servidor só aceita conexões deste computador. Para acesso entre máquinas é preciso um servidor acessível a todos, com o mesmo jogo e suporte a WebSocket em `/quadra`. O processo respeita as variáveis HOST e PORT. Para uso público são necessários hospedagem, HTTPS e WSS. A publicação em nuvem é separada do servidor Node local.
@@ -114,7 +139,7 @@ O elenco de 16 duplas corresponde às primeiras parcerias do [ranking profission
 ## Ritmo e técnica
 
 - **Potência**. Segure a tecla do ataque até a barra atingir a força desejada. Soltar fixa a carga. O atleta executa o toque na chegada da bola. A barra completa em 0,6 segundo. A carga máxima dificulta o controle da direção. A qualidade da recepção e do levantamento influencia a precisão.
-- **Trajetória**. O giro e a curva dependem do ataque. Na praia, o vento também pode deslocar a bola. A arena é abrigada. Na recepção, soltar a direção dá espaço para a aproximação assistida. A rasgada continua manual nos dois pingos.
+- **Trajetória**. O giro e a curva dependem do ataque. Na praia, o vento também pode deslocar a bola. A arena é abrigada. Na recepção, soltar a direção dá espaço para a aproximação assistida. Nos dois pingos, use o mesmo comando de defesa e o jogador fará a rasgada.
 - **Duplas**. A máquina considera os seis ataques mais recentes de cada lado. Ela ajusta a cobertura de bolas curtas, a proteção dos cantos e a aproximação para bloquear de cabeça. A velocidade de recuperação cai nas trocas longas.
 - **Transmissão**. Antes de entrar em quadra, escolha se quer rever as finalizações. O replay mostra o último ataque ou a última defesa especial quando há imagens suficientes. O placar permanece o mesmo durante a repetição. Nos modos individuais, os melhores momentos reúnem até três ataques ou defesas especiais após o jogo. Espaço avança e Esc volta ao resultado. A narração opcional de pontos usa uma voz local em português do Brasil disponível no navegador. Sem essa voz, continuam os efeitos sonoros. O botão de áudio também silencia a narração.
 
@@ -159,7 +184,7 @@ O [estudo de fundamentos e tática da UFES](https://cefd.ufes.br/sites/cefd.ufes
 | Pingo | Salto e toque com menor avanço de tronco para encurtar o ataque. |
 | Porrada de meio | Impulsão e projeção da cabeça para um ataque rápido e central. |
 | Diagonal e paralela | Rotação dos ombros e direção da trajetória em relação à posição do atacante. |
-| Pingo paraguaio | Preparação de cabeçada e mudança de direção em bola curta. |
+| Pingo paraguaio | O corpo segue para um lado e a testa devolve a bola curta por cima do ombro no pingo para trás. |
 | Largada de ombro | Giro de tronco e finalização curta com a parte superior do ombro. |
 
 Os sete ambientes representam Copacabana, São Paulo, Ipanema, Salvador, Dubai, Miami e um clube de areia. São interpretações visuais dos locais. As imagens panorâmicas e a capa foram criadas para o projeto. Há espectadores animados em frente às panorâmicas estáticas. Árbitro e juízes de linha compõem o cenário dos torneios. A lógica de pontuação é independente desses personagens. A malha anatômica, as proporções e os pesos de articulação derivam dos [recursos centrais do MakeHuman](https://www.makehumancommunity.org/about/license.html), publicados em CC0. A animação em tempo real usa poses articuladas, transições de rotação e cálculo das articulações das pernas na defesa baixa. Os atletas são uma representação 3D estilizada. A bola segue arcos balísticos com ajuste de aproximação ao gesto. Ainda podem ocorrer deslizes dos pés, sobreposição de membros e pequenos desvios de contato. Os gestos padrão foram animados por código. A personalização por vídeo só entra em ação quando você escolhe uma gravação.

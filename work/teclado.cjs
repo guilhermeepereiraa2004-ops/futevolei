@@ -21,9 +21,10 @@ assert.equal(await ev('phase'),'kick')
 for(const [w,h] of [[1366,768],[1024,600],[880,480]]){
  await p.setViewportSize({width:w,height:h});await p.waitForTimeout(100)
  await ev(ready)
- for(const [count,keys] of [[0,[['F','Rasgada']]], [1,[['Z','Peito'],['X','Coxa'],['C','Chapa'],['V','De segunda']]], [2,[['Z','Cabeçada'],['X','Shark'],['C','Largada de ombro'],['V','Finta'],['Z + ↓','Pingo'],['Espaço','Atacar']]]]){
+ for(const [count,keys] of [[0,[['Z','Defesa']]], [1,[['Z','Peito'],['X','Coxa'],['C','Chapa'],['V','De segunda']]], [2,[['Z','Cabeçada'],['X','Shark'],['C','Largada de ombro'],['V','Finta'],['Z + ↓','Pingo'],['Espaço','Atacar']]]]){
  await ev('turn=0;launch(V(1,1.5,2.7),V(-1.6,2.5,1.3),1.31,0,'+count+',0,1);render(.016)')
  await prove('single '+w+' '+count,keys)
+ if(count===0)assert(!/Rasgada|Peito|Coxa|Chapa/.test(await bar()))
  if(count===2){
  const ordered=await p.locator('#bar .suggest kbd').allTextContents()
  assert.deepEqual(ordered.slice(0,4),['Z','X','C','V'])
@@ -35,6 +36,7 @@ for(const [w,h] of [[1366,768],[1024,600],[880,480]]){
  assert(!(await bar()).includes('Cabeçada'))
  assert.deepEqual((await p.locator('#bar .suggest kbd').allTextContents()).slice(0,4),['Z','X','C','V'])
  for(const [k,n] of [['z',1],['x',3],['c',4],['v',6]]){
+ await ev('turn=0;launch(V(1,1.5,2.7),V(-1.6,2.5,1.3),1.31,0,1,0,1)')
  await p.keyboard.press(k)
  assert.equal(await ev('shot'),n)
  }

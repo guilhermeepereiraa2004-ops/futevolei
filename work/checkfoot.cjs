@@ -5,7 +5,7 @@ console.log(await ev(\`(()=>{
  let out=[]
  for(let k=0;k<9;k++){
  let z=1.33+k*.09;keys={};start();turn=1;players[0].pos.set(-1.45,0,4.1)
- launch(V(-1.45,2.46,-1.22),V(-.58,.112,z),1.14,0,0,0,8);hitKey(7);let p=players[0]
+ launch(V(-1.45,2.46,-1.22),V(-.58,.112,z),1.14,0,0,0,8);hitKey(1);let p=players[0]
  let rows=[]
  for(let i=0;i<150&&!hits&&phase==='flight';i++){
  let left=plan(shot).t-flight.age

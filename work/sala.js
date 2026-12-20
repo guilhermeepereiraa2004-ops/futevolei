@@ -1,5 +1,6 @@
 // Shared by a Cloudflare Durable Object and the portable Node server.
 // A room has one authoritative browser and 1 or 3 guests.
+import {validCharge} from './specials.js'
 import {aimKey,comboShots} from './attacks.js'
 export const lobbyMs=10*60*1000
 const orders=[[0,1,2,3],[0,2,1,3],[0,3,1,2]]
@@ -221,7 +222,7 @@ export function room(code,io){
  if(m.type==='aim'){target.k=m.k;target.auto=m.auto===true}
  send(sockets().find(s=>io.get(s)?.id===0),target)
  }
- if(m.type==='key'&&typeof m.k==='string'&&(allowed.test(m.k)||comboShots.has(m.k)))send(sockets().find(s=>io.get(s)?.id===0),{type:'key',id:meta.id,k:m.k,on:!!m.on})
+ if(m.type==='key'&&typeof m.k==='string'&&(allowed.test(m.k)||comboShots.has(m.k)))send(sockets().find(s=>io.get(s)?.id===0),{type:'key',id:meta.id,k:m.k,on:!!m.on,defense:m.defense===true&&m.k==='KeyZ'&&m.on===true||undefined,rh:Number.isInteger(m.rh)&&Math.abs(m.rh)<=5000?m.rh:undefined})
  return
  }
  if(m.type==='pose'&&typeof m.b==='string'&&m.b.length===748&&Array.isArray(m.a)&&m.a.length===16&&raw.length<1800){
@@ -232,7 +233,9 @@ export function room(code,io){
  if(m.a[8]==='point'&&cp&&Array.isArray(score)&&score.length===2&&score.every(v=>Number.isInteger(v)&&v>=0&&v<999)&&
  [0,1].includes(serve)&&Array.isArray(cp.servers)&&cp.servers.length===2&&[0,1].includes(cp.servers[0])&&[2,3].includes(cp.servers[1])&&
  Array.isArray(cp.served)&&cp.served.length===4&&score.join()!==r.checkpoint?.score.join()){
- r.checkpoint={score,serve,servers:cp.servers,served:cp.served.map(Boolean)};save()
+ r.checkpoint={score,serve,servers:cp.servers,served:cp.served.map(Boolean)}
+ if(validCharge(cp.charge))r.checkpoint.charge=cp.charge.slice()
+ save()
  }
  for(const s of sockets())if(s!==ws&&io.get(s))send(s,raw)
  return

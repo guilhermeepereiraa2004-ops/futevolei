@@ -52,7 +52,7 @@ export function controller(send,aim,serve){
  }
  })
  for(const el of [pad,stick,actions])layoutSize.observe(el)
- let layout='',stickId=null,stickVector=null,serveStick=null,move=new Set(),press=null
+ let layout='',boost=0,stickId=null,stickVector=null,serveStick=null,move=new Set(),press=null
  // Drag from the shot button or steer with the other thumb. Both axes
  // reach the sidelines even when the button is near a screen edge.
  const clamp=v=>Math.max(-1,Math.min(1,v))
@@ -120,6 +120,10 @@ export function controller(send,aim,serve){
  // The two main shots are always in reach. The third slot remembers the
  // last special shot, so the player can prepare it before the ball arrives.
  function drawAttack(){
+ if(boost===2){
+ actions.innerHTML='<button data-key="KeyX" class="hot">Cravada</button><button data-key="KeyB">Shark<small>Martelo</small></button><button data-key="Attack8">Pingo Curto</button>'
+ return
+ }
  if(!options.attackmode){
  actions.innerHTML='<button data-key="KeyX" class="hot">Cabeça</button><button data-key="KeyB">Shark</button><button data-key="KeyT">Ombro</button><button data-key="KeyY">Finta</button>'
  return
@@ -150,7 +154,7 @@ export function controller(send,aim,serve){
  function begin(e,btn,fromMenu){
  e.preventDefault();actions.setPointerCapture(e.pointerId)
  const k=btn.dataset.key,free=k==='Space'||aimKey(k)
- press={id:e.pointerId,k,x:e.clientX,y:e.clientY,at:e.timeStamp,free,fromMenu,auto:layout==='attack'&&!options.attackmode}
+ press={id:e.pointerId,k,x:e.clientX,y:e.clientY,at:e.timeStamp,free,fromMenu,auto:layout==='attack'&&(boost===2||!options.attackmode)}
  if(free){
  drift(new Set())
  stick.classList.add('steering')
@@ -191,13 +195,15 @@ export function controller(send,aim,serve){
  window.addEventListener('blur',off)
  const controls={
  serve:[['Space','Sacar','Segure para mirar']],
- receive:[['KeyF','Rasgada','Pé']],
- defend:[['KeyF','Rasgada','Pé'],['KeyR','De primeira']],
- set:[['KeyZ','Peito'],['KeyV','Chapa'],['KeyC','Coxa'],['KeyE','De segunda']]
+ receive:[['KeyZ','Defesa']],
+ defend:[['KeyZ','Defesa'],['KeyR','De primeira']],
+ set:[['KeyZ','Peito'],['KeyC','Coxa'],['KeyV','Chapa'],['KeyE','De segunda']]
  }
- function show(kind){
+ function show(kind,special=0){
  if(!useTouch()){off();return}
- if(layout===kind)return
+ if(kind!=='attack')special=0
+ if(layout===kind&&boost===special)return
+ boost=special
  if(kind==='attack'||layout==='attack'||!layout)closeMenu()
  browse.hidden=!options.attackmode||kind==='attack'
  pad.hidden=false;document.body.classList.add('mobilePlay')

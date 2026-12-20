@@ -28,37 +28,44 @@ function track(rows){
 // roll and neck pitch. The trailing knee passes the lead knee just before
 // extension. The player takes the fall on the side, then gathers the feet.
 const overhead=track([
- [-.66,.86, .01,-.10, .02,-.07, .21, .06, .01,-.30],
- [-.53,.69, .08,-.28, .06,-.13, .38, .16,-.09,-.54],
- [-.40,.92,-.08,-.25, .09,-.04,-.12, .05,-.12,-.30],
- [-.29,1.31,-.45,-.12,.13,.025,-.21,-.08,-.12,.09],
- [-.16,1.60,-1.03,.14,.21,.045,-.15,-.23,-.06,.39],
- [-.06,1.699,-1.41,.34,.24,.023,-.05,-.30,-.02,.52],
- [0,1.714,-1.59,.44,.22,0,0,-.32,0,.53],
- [.11,1.587,-1.88,.56,.09,-.048,.13,-.32,.09,.51],
- [.23,1.29,-2.02,.48,-.07,-.096,.29,-.25,.18,.55],
- [.35,.83,-1.92,.30,-.18,-.12,.37,-.11,.23,.63],
- [.435,.455,-1.65,.16,-.19,-.12,.49,.02,.17,.58],
- [.52,.206,-1.29,.05,-.09,-.12,.57,.22,.10,.45],
- [.59,.19,-1.03,-.06,-.06,-.09,.64,.27,.11,.28],
+ [-.66,.86,.01,-.08,.02,-.12,.16,.05,.01,-.31],
+ [-.55,.757,-.08,-.22,.05,-.155,.02,.075,-.04,-.41],
+ [-.485,.684,-.165,-.27,.06,-.115,-.07,.095,-.065,-.45],
+ [-.4,.94,-.245,-.24,.082,-.042,-.15,.09,-.07,-.28],
+ [-.29,1.328,-.54,-.18,.125,.017,-.17,.06,-.055,.03],
+ [-.193,1.51,-.925,.06,.12,.02,-.14,-.13,-.085,.31],
+ [-.11,1.655,-1.399,.24,.17,-.041,-.01,-.17,-.08,.49],
+ [-.062,1.704,-1.593,.29,.18,-.039,.025,-.19,-.075,.58],
+ [0,1.713,-1.49,.26,.16,0,.037,-.18,-.05,.54],
+ [.099,1.636,-1.36,.18,.118,.081,.035,-.132,-.015,.44],
+ [.214,1.357,-1.42,.13,.064,.093,.124,-.09,.025,.48],
+ [.34,.88,-1.54,.09,.026,.023,.158,-.06,.06,.53],
+ [.435,.455,-1.65,.16,-.19,-.12,.255,.02,.145,.64],
+ [.52,.206,-1.29,.05,-.09,-.12,.322,.22,.10,.58],
+ [.59,.19,-1.03,-.06,-.06,-.09,.558,.27,.11,.35],
  [.72,.33,-.47,-.14,-.08,.035,.81,.18,.14,-.21],
  [.85,.58,-.11,-.13,-.06,.084,.70,.02,.14,-.32],
  [1.04,.84,.01,-.02,0,.01,.22,0,0,-.13]
 ])
 // Thigh pitch, knee flexion, spread, ankle for each leg.
 const scissor=track([
- [-.62,-.53, .94,.14,-.34,-.55,1.03,.16,-.49],
- [-.51,-.71,1.54,.19,-.78,-1.02,1.42,.16,-.38],
- [-.40,-.11, .45,.14, .11,-1.21,1.63,.19, .16],
- [-.29, .28, .95,.16, .40,-1.39,1.36,.24, .07],
- [-.19,-.23,1.61,.24, .49,-1.27, .67,.34, .27],
- [-.105,-1.08,1.46,.31,.22,-.84,.38,.36,.47],
- [-.045,-1.65,.79,.30,-.06,-.46,.49,.29,.45],
- [0,-1.86,.16,.2614,-.23,-.20,.74,.20,.44],
- [.055,-2.035,.13,.22,-.34,-.08,.99,.18,.43],
- [.163,-2.03,.51,.22,-.23,-.16,1.22,.17,.29],
- [.30,-1.84,1.04,.26,.06,-.40,1.40,.21,.12],
- [.435,-1.62,1.11,.29,.21,-.55,1.44,.26,.34],
+ [-.65,-.85,1.16,.13,-.51,-.49,1.05,.14,-.44],
+ [-.535,-1.15,.68,.125,.27,.55,.39,.12,.37],
+ [-.47,-.78,1.26,.12,-.33,-.08,1.69,.145,.26],
+ [-.402,-.24,.5,.135,.10,-1.05,1.99,.175,.47],
+ [-.301,.35,.465,.135,.28,-1.10,1.55,.24,.185],
+ // Wind up above the ball, then drive the sole toward +Z through contact.
+ [-.245,.04,.77,.152,.29,-1.08,1.21,.29,.14],
+ [-.19,-.618,1.095,.201,.31,-.94,.8,.325,.07],
+ [-.125,-1.593,.79,.228,.43,-.42,.52,.314,.16],
+ [-.087,-1.946,.414,.219,.54,.11,.55,.266,.35],
+ [-.06,-2.018,.185,.207,.64,.33,.59,.227,.42],
+ [0,-1.614,.158,.186,.85,.25,.62,.205,.39],
+ [.041,-1.482,.23,.184,.86,-.04,.74,.19,.35],
+ [.115,-1.244,.51,.201,.65,-.19,.88,.18,.25],
+ [.215,-1.124,.77,.223,.37,-.32,.98,.19,.2],
+ [.32,-1.102,1.065,.262,.22,-.38,1.18,.215,.17],
+ [.435,-1.147,1.252,.29,.21,-.55,1.44,.26,.34],
  [.54,-1.23,1.28,.25,.51,-.81,1.14,.23,.43],
  [.61,-1.08,1.33,.21,.49,-1.01,1.24,.27,.50],
  [.72,-1.21,1.97,.27,.02,-1.19,2.16,.28,.07],
@@ -68,17 +75,20 @@ const scissor=track([
 // Upper arm swing, abduction, elbow bend per side. Offset the arm beats
 // from the leg swing so the arms can open and brace before the hips land.
 const brace=track([
- [-.63,.4,.36,-1.02,.15,.41,-1.3],
- [-.50,1.14,.49,-.46,.82,.48,-.78],
- [-.355,-.97,.64,-1.13,-1.32,.44,-1.08],
- [-.255,-2.21,.61,-.61,-1.72,.76,-.71],
- [-.14,-1.64,1.02,-.51,.26,1.24,-.56],
- [0,-.64,1.24,-.46,1.16,1.09,-.41],
- [.18,.29,1.36,-.46,1.71,.71,-.37],
- [.35,1.47,.58,-.33,1.83,.42,-.29],
- [.438,1.64,.35,-.46,1.55,.36,-.60],
- [.52,1.78,.47,-1.48,1.64,.49,-1.74],
- [.63,1.23,.54,-1.34,.48,.66,-1.44],
+ [-.65,.48,.38,-.88,.5,.38,-.85],
+ [-.516,1.64,.32,-.19,1.58,.39,-.22],
+ [-.45,.61,.36,-.58,.49,.37,-.61],
+ [-.36,-1.11,.38,-.825,-1.27,.41,-.72],
+ [-.275,-1.94,.47,-.57,-1.8,.56,-.61],
+ [-.18,-1.34,.85,-.56,-.54,1.06,-.48],
+ [-.104,-.56,1.05,-.55,.52,.99,-.5],
+ [0,.29,1.08,-.49,1.15,.81,-.47],
+ [.118,1.26,.84,-.47,1.55,.65,-.47],
+ [.245,1.67,.65,-.45,1.7,.57,-.52],
+ [.35,1.725,.55,-.52,1.67,.54,-.56],
+ [.45,1.75,.63,-.92,1.7,.68,-.94],
+ [.535,1.52,.69,-1.2,1.47,.72,-1.26],
+ [.64,.84,.75,-1.25,.45,.65,-1.23],
  [.78,.16,.76,-1.15,-.87,.42,-.84],
  [1,.42,.50,-1.18,.22,.47,-1.18]
 ])
@@ -131,29 +141,33 @@ export function airborne(n,t,land,hip,body,head,arms,legs,side,feint){
  const turn=(bone,x,y,z)=>bone.rotation.set(mix(bone.rotation.x,x,w),mix(bone.rotation.y,y,w),mix(bone.rotation.z,z,w))
  const shift=(x,y,z)=>hip.position.set(mix(hip.position.x,x,w),mix(hip.position.y,y,w),mix(hip.position.z,z,w))
  const shoulder=n===16,drive=n===9,tip=n===8||n===12
- const line=n===10?-.49:n===11?.49:shoulder?-.68:0
- const hammer=drive?1:tip?-.6:shoulder?-.78:0
+ const line=n===11?.49:shoulder?-.68:0
+ const hammer=drive?1:shoulder?-.78:0
  const swing=overheadKick?brace(t):sweep(u)
  const kicks=overheadKick?scissor(t):tuck(u)
  const hit=fade(-.85,-.08,u)*(1-fade(.10,.91,u))
+ // Weight shifts onto one leg on a header. On a Shark the near arm
+ // braces first, then the torso rolls back over the planted legs.
+ const settle=overheadKick?fade(.41,.56,t)*(1-fade(.56,.8,t)):fade(.86,1.25,u)*(1-fade(1.25,1.72,u))
+ const counter=overheadKick?fade(.56,.7,t)*(1-fade(.7,.98,t)):fade(1.17,1.45,u)*(1-fade(1.45,1.87,u))
  if(overheadKick){
   const [y,tilt,yaw,bank,z,pivot,twist,roll,look]=overhead(t)
   const cut=(n===13?1:n===14?-1:0)*hit
   shift(-.075*fade(.18,.45,t)*(1-fade(.56,.92,t)),y,z)
   turn(hip,tilt,yaw+.32*cut,bank)
-  turn(body,pivot,twist-.13*cut,roll)
-  turn(head,look,.34*cut-.15*twist,.11*bank)
+  turn(body,pivot+.054*counter,twist-.13*cut+.078*settle,roll-.068*counter)
+  turn(head,look-.075*settle,.34*cut-.15*twist,.11*bank+.066*counter)
  }else{
   const [y,z,tilt,yaw,bank,bend,twist,neck]=header(u)
-  const peak=drive?.105:tip?-.02:shoulder?-.201:0
-  const aim=n===12?-.42*Math.sin(t*10):line
+  const peak=drive?.105:shoulder?-.201:0
+  const aim=line
   const crack=fade(-.26,.26,u)*2-1
   const release=fade(-.58,-.20,u)*(1-fade(.35,.96,u))
-  shift(.065*bank*side,y+peak*max(0,1-u*u),z)
+  shift(.065*bank*side-.034*settle+.014*counter,y+peak*max(0,1-u*u),z+.018*counter)
   turn(hip,tilt,yaw,bank)
-  turn(body,bend+hit*(shoulder?-.39:tip?-.195:drive?.02:n>9?-.03:0)+.16*hammer*crack*release,
-       twist+aim*release+feint*.41,(shoulder?.31:0)*hit+bank*.45)
-  turn(head,neck+(drive?.24:0)*hit-.08*hammer*release*crack,aim*.33*hit+feint*.48-.26*twist,-bank*.61)
+  turn(body,bend+hit*(shoulder?-.39:drive?.02:n>9&&!tip?-.03:0)+.16*hammer*crack*release,
+       twist+aim*release+feint*.41,(shoulder?.31:0)*hit+bank*.45+.08*settle-.06*counter)
+  turn(head,neck+(drive?.24:0)*hit-.08*hammer*release*crack,aim*.33*hit+feint*.48-.26*twist,-bank*.61-.075*counter)
  }
  for(let i=0;i<2;i++){
   const {s,upper,elbow,hand}=arms[i],{thigh,knee,foot}=legs[i]
@@ -162,6 +176,10 @@ export function airborne(n,t,land,hip,body,head,arms,legs,side,feint){
   upper.rotation.set(mix(upper.rotation.x,mix(swing[a],.64,compact),w),mix(upper.rotation.y,s*.12*hit,w),mix(upper.rotation.z,s*mix(swing[a+1],.38,compact),w),'ZXY')
   elbow.rotation.x=mix(elbow.rotation.x,swing[a+2],w)
   turn(hand,.16*Math.sin(7*t+s),s*.09,s*(.11+.14*hit))
+  if(!overheadKick){
+   upper.rotation.z+=s*w*(.18*settle-.09*counter)
+   elbow.rotation.x-=.16*w*counter
+  }
   const fold=overheadKick?1:1+hammer*.34*hit
   thigh.rotation.set(mix(thigh.rotation.x,kicks[k]*fold,w),mix(thigh.rotation.y,.09*s,w),mix(thigh.rotation.z,kicks[k+2]*s,w),'YZX')
   knee.rotation.x=mix(knee.rotation.x,kicks[k+1]*fold,w)

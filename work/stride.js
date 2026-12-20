@@ -12,6 +12,7 @@ export function footPlant(hip,root,legs){
  const tracks=legs.map(()=>({hold:false,pt:new T.Vector3(),rest:new T.Vector3()}))
  function reset(){last=-99;for(let s of tracks)s.hold=false}
  function plant(time,speed,phase,side,forward,weight,brake,other=weight){
+ const dt=min(.05,max(0,time-last))
  if(time-last>.13||time<=last)reset()
  last=time
  if(max(weight,other)<.015){tracks.forEach(l=>l.hold=false);return}
@@ -21,25 +22,29 @@ export function footPlant(hip,root,legs){
  const {thigh,knee,foot,s}=legs[j],track=tracks[j]
  const cycle=s*cos(phase),swing=s*sin(phase)
  const power=clamp(speed/4.9),stance=1-ease((cycle+.39)/.69)
- const pin=(j?other:weight)*mix(1,stance,ease(speed/.88))
+ const pin=(j?other:weight)*mix(1,stance,ease(speed/2.2))
  const pitch=thigh.rotation.x,bend=knee.rotation.x,yaw=thigh.rotation.y
  rest.copy(foot.quaternion)
  local.set(0,-.455,0).applyQuaternion(knee.quaternion).add(knee.position).applyQuaternion(thigh.quaternion).add(thigh.position)
  scratch.copy(local).applyMatrix4(hip.matrixWorld)
  const height=.073*root.scale.y
- const reach=track.pt.distanceToSquared(scratch)
  if(pin<.02){track.hold=false;continue}
- if(!track.hold||reach>.33){
- track.pt.copy(scratch);track.pt.y=height
+ if(!track.hold){
+ track.pt.copy(scratch)
  track.hold=true
  }
- // Let the hips rotate over a planted foot without hyperextending a knee.
- const release=ease((Math.sqrt(reach)-.16)/.28)
- if(release>0)track.pt.lerp(scratch,.23*release)
+ // Release progressively under horizontal strain. A raised ankle should
+ // never reset the support point halfway through a pivot.
+ const reach=hypot(track.pt.x-scratch.x,track.pt.z-scratch.z)
+ const release=ease((reach-.105)/.27)
+ if(release>0)track.pt.lerp(scratch,1-Math.exp(-dt*35*release))
  track.pt.y=height
  local.copy(track.pt).applyMatrix4(inverse).sub(thigh.position)
  const x=local.x*cos(yaw)-local.z*sin(yaw),z=local.z*cos(yaw)+local.x*sin(yaw)
- const down=max(.1,-local.y),d=min(.90094,hypot(x,z,down))
+ // Ease into the last few centimetres of extension. The knee angle
+ // otherwise changes abruptly near full reach when landing or cutting.
+ const down=max(.1,-local.y),length=hypot(x,z,down)
+ const d=length<=.855?length:.855+.044*(1-Math.exp(-((length-.855)/.044)))
  const b=acos(max(-1,min(1,(d*d-.446*.446-.455*.455)/(2*.446*.455))))
  const a=-atan2(z,hypot(down,x))-atan2(.455*sin(b),.446+.455*cos(b))
  const roll=atan2(x,down)

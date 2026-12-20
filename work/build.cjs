@@ -3,7 +3,7 @@ process.chdir(__dirname)
 const data=(file,mime)=>"data:"+mime+";base64,"+fs.readFileSync(file).toString('base64')
 let code=esbuild.buildSync({absWorkingDir:__dirname,entryPoints:['game.js'],bundle:true,write:false,minify:true,legalComments:'none'}).outputFiles[0].text
 code='const maImages={beach:"@beach@",arena:"@arena@",atlas:"@atlas@"};'+code.replace(/["']@(beach|arena|atlas)@["']/g,(_,k)=>'maImages.'+k)
-let html=fs.readFileSync('index.html','utf8').replace('/*GAME*/',()=>code)
+let html=fs.readFileSync('index.html','utf8').replace('/*MENUS*/',()=>fs.readFileSync('menus.css','utf8')).replace('/*GAME*/',()=>code)
 for (let name of ['hero','beach','arena','atlas'])html=html.replaceAll('@'+name+'@',data(name+'.webp','image/webp'))
 for (let type of ['condensed-latin-900-italic','condensed-latin-700-normal','latin-600-normal']){
 let dir='node_modules/@fontsource/barlow'+(type.startsWith('condensed')?'-condensed':'')

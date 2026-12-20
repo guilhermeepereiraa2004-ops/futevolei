@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {ballEffects} from './ballfx.js'
 import {graphics,phoneView} from './performance.js'
 import {outdoors} from './places.js'
 import {broadcast,ballSurface} from './stadium.js'
@@ -123,7 +124,8 @@ function venue(night,title,flip,id=+night,side=1){
 let squeeze=0
 const contacts=Array.from({length:8},()=>shadow())
 const footPos=new T.Vector3()
-function draw(dt){
+const drawEffect=ballEffects(scene,cam,ball)
+function draw(dt,special=0){
  for(let i=0;i<4;i++){
  const p=people[i]
  if(!p.root.visible){contacts[2*i].visible=contacts[2*i+1].visible=false;continue}
@@ -159,6 +161,7 @@ function draw(dt){
  }
  pts.needsUpdate=true;if(!tapeTime)netZ=0
  }
+ drawEffect(dt,special)
  r.render(scene,cam)
 }
 return {gfx,compress(x){squeeze=x},cam,mound,people,ball,marker,target,aim,puff,mark,venue,draw,screen,score:stands.score,cheer:stands.cheer,tapeHit(x=0,z=1){netX=x;netZ=z;tapeTime=.52},clearDust(){xyz.fill(-20)}}

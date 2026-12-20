@@ -41,6 +41,39 @@ for(let [n,dy,foot,hand,angle,gap,clearance] of metrics){
  assert(foot>-.055&&hand>-.045,'limb below sand '+n)
  assert(gap<.045&&clearance>.15,'contact '+n)
 }
+// The contact point alone cannot distinguish a strike from a foot moving
+// away from the net. Check both sides of the impact and the loaded palms.
+const sharks=await ev(\`(()=>{
+ const p=view.people[0],out=[],initial=p.root.scale.x
+ for(const side of [-1,1])for(const [n,boost,drive] of [[5,0,0],[5,0,1],[13,0,1],[14,0,1],[15,0,0],[5,2,0]]){
+ p.root.scale.x=side
+ const at=t=>{
+ p.reset()
+ p.pose(1+t,0,0,n,t,.5,0,0,false,1,0,0,0,0,0,0,0,boost,drive)
+ return p.contact(n)
+ }
+ const before=at(-.036),hit=at(0),after=at(.046)
+ const planned=(boost?boostImpact:impact)[n].clone()
+ planned.y+=.118*drive
+ planned.multiply(p.root.scale).add(p.root.position)
+ at(.494)
+ const arms=p.armPoints().map(([shoulder,elbow,wrist,tip],i)=>{
+ const bend=elbow.clone().sub(shoulder).angleTo(wrist.clone().sub(elbow))
+ const outward=(i?1:-1)*side
+ return [bend,(elbow.x-shoulder.x)*outward,wrist.x*outward,tip.y]
+ })
+ out.push({n,forward:hit.z-before.z,through:after.z-hit.z,fall:hit.y-after.y,gap:planned.distanceTo(hit),arms})
+ }
+ p.root.scale.x=initial
+ return out
+})()\`)
+for(const r of sharks){
+ assert(r.forward>.2&&r.through>.17&&r.fall>.05&&r.gap<.01,JSON.stringify(r))
+ for(const [bend,out,reach,y] of r.arms){
+ assert(bend>.38&&bend<1.92&&out>.055&&reach>.23&&Math.abs(y)<.045,JSON.stringify(r))
+ }
+}
+console.log('Shark strike and landing OK',sharks.length)
 const match=await ev(\`(()=>{
  const results=[]
  for(const fail of [false,true]){

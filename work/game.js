@@ -1,9 +1,26 @@
 import * as T from 'three'
 import {moves,shortcuts,attacks,comboShots,aimKey,tricks,directedShot,directionalKeys,arrowVector,attackBindings} from './attacks.js'
-import {arc,Tactics} from './rally.js'
+import {timingWindow,markTime,passQuality,passPath,cuePacket,remoteCue,timingTip} from './timing.js'
+import {specialNames,specialMoves,specialOf,defenseReward,canBoost,tipDepth,specialTarget,specialFlight,validCharge} from './specials.js'
+let charge=[0,0]
+const pointReward=5
+function earnCharge(team,amount){
+ const before=charge[team]
+ charge[team]=Math.min(100,before+amount)
+ return charge[team]>before
+}
+function boostFor(n){
+ return phase==='flight'&&hits===2&&flight?.armed?specialOf(n):0
+}
+function specialSound(id){
+ if(id===3)beep(465,.074,.034,260)
+ else{beep(id===2?148:182,.15,.10,44);beep(760,.045,.04,120)}
+}
+import {arc,headerFlight,sharkFlight,Tactics} from './rally.js'
 import {Director,sfx} from './director.js'
 let rallyLength=0,present=0,tactics,director=new Director()
 function audioHit(n){if(sound&&audio)sfx(audio,n)}
+import {decorateChoices} from './choices.js'
 import {studio,hasMotion} from './motion.js'
 import {mobileCamera} from './camera.js'
 const phoneCam=mobileCamera()
@@ -11,7 +28,12 @@ import {options,pref,presets,phoneView} from './performance.js'
 import {court} from './court.js'
 const $=s=>document.getElementById(s),layer=$('layer'),hud=$('hud'),tools=$('tools'),back=$('back')
 import {controller,useTouch,keyboardInput} from './touch.js'
-const icons={prefs:'M3 6H7M11 6H21M3 12H14M18 12H21M3 18H6M10 18H21M7 4H11V8H7ZM14 10H18V14H14ZM6 16H10V20H6Z',play:'M6 3L21 12 6 21Z',cup:'M6 3H18V9A6 6 0 0 1 6 9ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 15V20M7 21H17',book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',train:'M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12M8 12A4 4 0 1 0 16 12A4 4 0 1 0 8 12M12 12L21 3',sound:'M3 9H7L12 4V20L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19',mute:'M3 9H7L12 4V20L7 15H3ZM16 9L22 15M16 15L22 9',full:'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15',pause:'M8 5V19M16 5V19',exit:'M4 4L20 20M4 20L20 4'}
+const icons={
+ online:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18Z',
+ team:'M2 20v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2M5 7a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0M16 4a3.5 3.5 0 0 1 0 7M17 14q5 1 5 6',
+ medal:'M5 3h5l4 7M19 3h-5l-3 5M5 3l4 8M19 3l-4 8M6 16a6 6 0 1 0 12 0 6 6 0 1 0-12 0M12 14v4M10.8 15l1.2-1',
+ pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0M9 10a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
+ prefs:'M3 6H7M11 6H21M3 12H14M18 12H21M3 18H6M10 18H21M7 4H11V8H7ZM14 10H18V14H14ZM6 16H10V20H6Z',play:'M6 3L21 12 6 21Z',cup:'M6 3H18V9A6 6 0 0 1 6 9ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 15V20M7 21H17',book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',train:'M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12M8 12A4 4 0 1 0 16 12A4 4 0 1 0 8 12M12 12L21 3',sound:'M3 9H7L12 4V20L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19',mute:'M3 9H7L12 4V20L7 15H3ZM16 9L22 15M16 15L22 9',full:'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15',pause:'M8 5V19M16 5V19',exit:'M4 4L20 20M4 20L20 4'}
 const icon=k=>'<svg viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>'
 const names=['Partida rápida','TAFC','Estação Open','Mundial','Brasil Open'],rounds=['Quartas de final','Semifinal','Final'],rivals=['Rui / Léo','Ivo / Raul','Gil / Alan','Ian / Hugo','Teo / Yuri','Tom / Vini'],ath=['Caio','Davi']
 const {abs,min,max,random,sin,cos,atan2,hypot,sqrt,PI}=Math,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),bound=(v,a,b)=>max(a,min(v,b)),mix=(a,b,t)=>a+(b-a)*t,sign=i=>i<2?1:-1
@@ -26,7 +48,7 @@ function toolbox(){
 }
 function panel(title,sub,body,end='',cover=true){
  if(cover)state='menu'
- back.hidden=!cover;hud.hidden=cover;layer.className='dark';layer.innerHTML='<section class="panel"><div class="meta">'+sub+'</div><h2>'+title+'</h2>'+body+(end?'<div class="end">'+end+'</div>':'')+'</section>';toolbox()
+ back.hidden=!cover;hud.hidden=cover;layer.className='dark';layer.innerHTML='<section class="panel"><div class="meta">'+sub+'</div><h2>'+title+'</h2>'+body+(end?'<div class="end">'+end+'</div>':'')+'</section>';decorateChoices(layer);layer.scrollTop=0;toolbox()
 }
 const button=(id,t,c='')=>'<button data-do="'+id+'" class="'+c+'">'+t+'</button>'
 function home(){
@@ -38,7 +60,15 @@ function home(){
  if(view)view.ball.visible=true
  $('live').hidden=true
  window.speechSynthesis?.cancel();window.speechSynthesis?.getVoices();
- state='menu';hud.hidden=true;back.hidden=false;layer.className='';layer.innerHTML='<main class="home"><div class="brand"><svg viewBox="0 0 76 36"><path d="M0 31Q24 -10 58 6Q32 5 25 23Q39 9 61 14L75 18Q47 15 31 32H18L23 23L13 31Z"/></svg> FUTEVÔLEI &nbsp; / &nbsp; 6.0</div><h1>MARÉ<em>ALTA</em></h1><div class="btns">'+[['quick','Partida rápida','play'],['career','Carreira','cup'],['network','Multijogador','play'],['edit0','Minha dupla','train'],['cups','Campeonatos','cup'],['train','Treino de gestos','train'],['help','Como jogar','book']].map(([k,t,i],j)=>button(k,icon(i)+t,j?'':'primary')).join('')+'</div></main>';toolbox()
+ state='menu';hud.hidden=true;back.hidden=false;layer.className='lobby'
+ const modes=[['quick','Partida rápida','play'],['network','Multijogador','online'],
+  ['career','Carreira','medal'],['cups','Campeonatos','cup'],['edit0','Minha dupla','team'],
+  ['train','Treino de gestos','train'],['help','Como jogar','book']]
+ layer.innerHTML='<main class="home"><div class="brand"><svg aria-hidden="true" viewBox="0 0 76 36"><path d="M0 31Q24 -10 58 6Q32 5 25 23Q39 9 61 14L75 18Q47 15 31 32H18L23 23L13 31Z"/></svg>Futevôlei <span>6.0</span></div>'+
+ '<h1>MARÉ <em>ALTA</em></h1><nav aria-label="Menu principal" class="btns">'+modes.map(([k,t,i],j)=>button(k,icon(i)+'<span>'+t+'</span>',j?'':'primary')).join('')+'</nav></main>'+
+ '<div class="location">'+icon('pin')+'Ipanema <span>Rio de Janeiro</span></div>'
+ layer.scrollTop=0
+ toolbox()
 }
 function cups(){
  panel('Campeonatos','Temporada 2026', '<div class="cards">'+names.slice(1).map((n,i)=>'<button data-do="cup'+(i+1)+'" style="--bg:url('+pictures[i%2]+')"><b>'+n+'</b><small>'+['Praia • Rio de Janeiro','Arena • São Paulo','Arena • Dubai','Praia • Salvador'][i]+'</small></button>').join('')+'</div><p class="sm">Chaves simuladas com parcerias do ranking masculino LBF 2026. Atletas 3D genéricos. Das quartas de final ao título, vença três confrontos seguidos.</p>',button('home','Voltar'))
@@ -49,10 +79,17 @@ function option(k,label,opts){
 }
 function setup(){
  let cup=conf.cup
- panel(names[cup],cup?'Campeonato • Quartas de final':'Amistoso • 2 × 2','<div class="opts">'+option('mode','Quem você controla',['Dupla • troca automática','Só '+labels()[0]+' • nº 1','Só '+labels()[1]+' • nº 2'])+'<div class="row">'+option('site','Cenário',places)+option('level','Adversários',['Iniciante','Intermediário','Profissional'])+'</div>'+(cup?'':option('opponent','Dupla adversária • temporada 2026',pairs))+'<div class="row">'+option('assist','Deslocamento',['Corrida assistida','Manual • setas ou WASD'])+(!cup?option('pointsIdx','Set único',['7 pontos','18 pontos']):'')+'</div><div class="row">'+option('replays','Replay dos ataques',['Câmera lenta','Desligado'])+option('voice','Narração de pontos',['Desligada',window.speechSynthesis?.getVoices().some(v=>v.localService&&/^pt[-_]BR/i.test(v.lang))?'Voz local • PT-BR':'PT-BR se disponível'])+'</div></div><p>'+(cup?'Quartas e semifinal em set único de 18. '+(cup===2?'Final em set único de 21.':'Final em melhor de três, com decisão em 15.')+' Vantagem de dois.':'Ganhe o set com dois pontos de vantagem.')+'</p><p class="sm">Use <strong>setas ou WASD</strong> para correr. A defesa comum é automática. Contra o pingo, aperte <strong>F</strong> para a rasgada. Para levantar, escolha <strong>Z</strong> peito, <strong>X</strong> coxa ou <strong>C</strong> chapa. Para atacar de segunda, use <strong>V</strong>. <strong>Espaço</strong> saca ou ataca.</p>',button(cup?'cups':'home','Voltar')+button('start','Entrar em quadra','play'))
+ panel(names[cup],cup?'Campeonato • Quartas de final':'Amistoso • 2 × 2','<div class="opts matchOptions">'+option('mode','Quem você controla',['Dupla • troca automática','Só '+labels()[0]+' • nº 1','Só '+labels()[1]+' • nº 2'])+(cup?'':option('opponent','Dupla adversária • 2026',pairs))+option('site','Cenário',places)+option('assist','Deslocamento',['Corrida assistida','Manual • setas ou WASD'])+option('level','Dificuldade',['Iniciante','Intermediário','Profissional'])+(!cup?option('pointsIdx','Set único',['7 pontos','18 pontos']):'')+option('replays','Replay dos ataques',['Câmera lenta','Desligado'])+option('voice','Narração de pontos',['Desligada',window.speechSynthesis?.getVoices().some(v=>v.localService&&/^pt[-_]BR/i.test(v.lang))?'Voz local • PT-BR':'PT-BR se disponível'])+'</div>'+(cup?'<p>Quartas e semifinal em set único de 18. '+(cup===2?'Final em set único de 21.':'Final em melhor de três, com decisão em 15.')+' Vantagem de dois.</p>':'')+'<details class="lan tips"><summary>Regras e controles</summary><p class="sm">Ganhe o set com dois pontos de vantagem. Use <strong>setas ou WASD</strong> para correr. Na primeira bola, use <strong>Z</strong> ou <strong>Defesa</strong>. O jogo escolhe o fundamento, inclusive a rasgada. Se aparecer a barra, aperte no verde. Para levantar, escolha <strong>Z</strong> peito, <strong>X</strong> coxa ou <strong>C</strong> chapa. Para atacar de segunda, use <strong>V</strong>. <strong>Espaço</strong> saca ou ataca.</p></details>',button(cup?'cups':'home','Voltar')+button('start','Entrar em quadra','play'))
 }
 function help(paused=false){
- panel('Como jogar','Maré Alta • Guia de quadra','<p><strong>Setas ou WASD</strong> movem o atleta. A defesa comum é automática pela altura da bola. Contra o pingo, pressione <strong>F</strong> para a rasgada. O atleta desliza sobre um joelho e salva com o pé.</p><p><strong>Levantamento manual</strong> · No segundo toque escolha <strong>Z</strong> peito, <strong>X</strong> coxa ou <strong>C</strong> chapa. Para atacar de segunda, use <strong>V</strong> antes de a bola chegar. Sem escolha, a bola cai. <strong>Espaço</strong> saca ou ataca.</p><p><strong>No celular</strong>, segure Sacar, mire com o direcional e solte o botão para sacar. Um toque rápido mantém o saque padrão. No terceiro toque, segure <strong>Cabeça, Shark, Ombro ou Finta</strong> e mire com o analógico. Solte o botão para confirmar. Com Cabeça, mire no centro para a porrada de meio, puxe para baixo para o pingo ou cruze curto para a diagonal curta. Para o <strong>Pingo paraguaio</strong>, deslize rápido para baixo no botão Finta. Em Gráficos e controles, você também pode ativar o seletor com os '+attacks.length+' ataques.</p><p><strong>No computador</strong>, no terceiro toque segure <strong>Z</strong> (cabeçada), <strong>X</strong> (shark), <strong>C</strong> (ombro) ou <strong>V</strong> (finta) e mire com as setas. Combine duas setas para alcançar os cantos. Segure a direção para ir mais longe. Solte a letra para fixar o alvo e a força.</p><p>Com <strong>Z</strong>, use ↑ para a porrada de meio e ↓ para o pingo. Cruze ↓ e uma seta lateral para a diagonal curta no lado oposto. Mire no mesmo lado para a paralela. Toque ↓ duas vezes com Z pressionado para o pingo paraguaio.</p><p><strong>X + ← / →</strong> direciona o shark. <strong>X + ↓</strong> encurta. <strong>C</strong> larga de ombro. Segure para aumentar a força. A carga máxima reduz a precisão. <strong>R</strong> tenta a devolução de primeira após um ataque.</p><p>No segundo toque, <strong>Y</strong> simula o levantamento e ataca. No terceiro, <strong>V</strong> disfarça o pingo ou a direção do ataque. Depois de X, V inverte o shark. <strong>Tab</strong> estatísticas · <strong>M</strong> câmera do replay.</p><p>Solte as direções para retomar a corrida assistida. O círculo branco mostra a posição para o toque. <strong>Q</strong> troca o recebedor na defesa da dupla. No modo individual, o parceiro joga sozinho.</p><p>No saque ou depois de preparar o ataque com Espaço, as <strong>setas</strong> ajustam a mira. ↑ fundo, ↓ curta. WASD continua movendo o atleta durante o ataque.</p><p class="sm">Até três toques alternados, sem mãos ou braços. A linha vale. A dupla que ganha o ponto saca. Os atletas alternam ao recuperar o saque. Troca de lado a cada seis pontos, com a câmera acompanhando sua dupla.</p>',button(paused?'pause':'home','Voltar')+button(paused?'resume':'quick',paused?'Continuar':'Partida rápida','play'),!paused)
+ const section=(name,text,open=false)=>'<details class="lan chapter"'+(open?' open':'')+'><summary>'+name+'</summary><p>'+text+'</p></details>'
+ panel('Como jogar','Maré Alta • Guia de quadra',
+ section('Defesa e levantamento','<strong>Setas ou WASD</strong> movem o atleta. Na primeira bola use <strong>Z</strong> ou toque em <strong>Defesa</strong>. O jogo escolhe peito, cabeça, coxa, chapa ou rasgada de acordo com a altura da bola e o alcance do jogador. Quando aparecer a barra, aperte no verde, inclusive nos pingos. As bolas fáceis continuam assistidas.</p><p><strong>Levantamento manual</strong> · Escolha no verde. Vale o primeiro toque. <strong>Z</strong> peito, <strong>X</strong> coxa ou <strong>C</strong> chapa. Para atacar de segunda, use <strong>V</strong> antes de a bola chegar. Sem escolha, a bola cai. Toques adiantados ou atrasados afastam a bola da rede. Se ela vier muito ruim, ataque para devolver uma bola alta. <strong>Espaço</strong> saca ou ataca.',true)+
+ section('Ataques e especiais','<strong>Cabeçada forte</strong> · Segure Z ou Cabeça por 0,6 s até a barra de força encher. Mire no meio, na paralela ou na diagonal para o fundo oposto para fazer um lob. A força depende da qualidade do levantamento.</p><p><strong>Especial da dupla</strong> · Uma boa defesa vale 10%, uma perfeita vale 35% e uma perfeita em bola muito difícil ou rasgada vale 60%. Cada ponto soma mais 5%. Aos 100%, os golpes especiais aparecem automaticamente no próximo bom levantamento perto da rede. A carga só é gasta no contato. <strong>Z</strong> Cravada, <strong>X</strong> Shark Martelo, <strong>Z + ↓</strong> Pingo Curto.')+
+ section('Controles do celular','Segure Sacar, mire com o direcional e solte o botão para sacar. Um toque rápido mantém o saque padrão. No terceiro toque, segure <strong>Cabeça, Shark, Ombro ou Finta</strong> e mire com o analógico. Solte o botão para confirmar. Com Cabeça, mire no centro para a porrada de meio, puxe para baixo para o pingo ou cruze curto para a diagonal curta. Para o <strong>Pingo paraguaio</strong>, deslize rápido para baixo no botão Finta. Em Gráficos e controles, você também pode ativar o seletor com os '+attacks.length+' ataques.')+
+ section('Ataques no teclado','No terceiro toque segure <strong>Z</strong> (cabeçada), <strong>X</strong> (shark), <strong>C</strong> (ombro) ou <strong>V</strong> (finta) e mire com as setas. Combine duas setas para alcançar os cantos. Segure a direção para ir mais longe. Solte a letra para fixar o alvo e a força.</p><p>Com <strong>Z</strong>, use ↑ para a porrada de meio e ↓ para o pingo. Cruze ↓ e uma seta lateral para a diagonal curta no lado oposto. Mire no mesmo lado para a paralela. Toque ↓ duas vezes com Z pressionado para o pingo paraguaio.</p><p><strong>X + ← / →</strong> direciona o shark. <strong>X + ↓</strong> encurta. <strong>C</strong> larga de ombro. Segure para aumentar a força. A carga máxima reduz a precisão. <strong>R</strong> tenta a devolução de primeira após um ataque.</p><p>No segundo toque, <strong>Y</strong> simula o levantamento e ataca. No terceiro, <strong>V</strong> disfarça o pingo ou a direção do ataque. Depois de X, V inverte o shark. <strong>Tab</strong> estatísticas · <strong>M</strong> câmera do replay.')+
+ section('Movimentação e saque','Solte as direções para retomar a corrida assistida. O círculo branco mostra a posição para o toque. <strong>Q</strong> troca o recebedor na defesa da dupla. No modo individual, o parceiro joga sozinho.</p><p>No saque ou depois de preparar o ataque com Espaço, as <strong>setas</strong> ajustam a mira. ↑ fundo, ↓ curta. WASD continua movendo o atleta durante o ataque.')+
+ section('Regras da partida','Até três toques alternados, sem mãos ou braços. A linha vale. A dupla que ganha o ponto saca. Os atletas alternam ao recuperar o saque. Troca de lado a cada seis pontos, com a câmera acompanhando sua dupla.'),button(paused?'pause':'home','Voltar')+button(paused?'resume':'quick',paused?'Continuar':'Partida rápida','play'),!paused)
 }
 function clearUI(kind){
  $('cinema').hidden=true;
@@ -60,48 +97,76 @@ function clearUI(kind){
  for(let id of ['bar','board','tip'])$(id).hidden=kind==='lab'
  $('point').hidden=true;$('lab').hidden=kind!=='lab'
 }
-let impact=[]
+let impact=[],boostImpact=[]
 function init(){
  if(!view){
  view=court($('game'))
  let p=view.people[0]
  impact=moves.map((name,n)=>{p.pose(0,0,0,n,0,.5);return p.contact(n)})
+ boostImpact=moves.map((_,n)=>{
+ const sp=specialOf(n)
+ if(!sp)return impact[n]
+ p.pose(0,0,0,n,0,.5,0,0,false,1,0,0,0,0,0,0,0,sp)
+ return p.contact(n)
+ })
 }
 }
-let labFeint=false
+let labFeint=false,labSpecial=0
 function lab(){
- labFeint=false
+ labFeint=false;labSpecial=0
  init();identity();view.ball.visible=true;clearUI('lab');view.venue(false,'Maré Alta',false);view.people.forEach((p,i)=>{p.root.visible=!i;p.root.position.set(0,0,4);p.root.rotation.set(0,0,0)})
  view.marker.visible=view.aim.visible=view.target.visible=false;labTime=0;labUI()
 }
 function labUI(){
- $('lab').innerHTML='<div class="meta">Treino de gestos &nbsp; / &nbsp; '+(labFeint?'V':shortcuts[labMove])+'</div><h2>'+(labFeint?'Finta':moves[labMove])+'</h2><p>'+(labFeint?'Disfarce a direção com o tronco antes de tocar de leve.':['Apoie um pé junto ao montinho e bata abaixo do centro da bola.','Flexione os joelhos, abra o peito e estenda as pernas para levantar a bola.','Ajuste a base e conduza a bola com a testa.','Eleve o joelho e amorteça com a parte da frente da coxa.','Abra o quadril e direcione com a parte interna do pé.','Salte, incline o tronco para trás e ataque com a sola do pé.','Ganhe altura e projete a testa para direcionar o ataque.','Para salvar o pingo, deslize sobre um joelho, estenda a outra perna e levante a bola com o peito do pé.','Simule a cabeçada forte e toque de leve para a bola cair logo depois da rede.','Salte e projete o tronco para cabecear com força entre os defensores.','Cruze a bola na diagonal curta para o lado oposto.','Ataque junto à linha do seu lado da quadra.','Mostre o ataque forte e quebre o ritmo com um toque curto de cabeça.','Gire o quadril para finalizar à esquerda com o pé.','Gire o quadril para finalizar à direita com o pé.','Reduza a força do shark e busque a frente da quadra.','Gire o tronco e use a parte de cima do ombro para largar a bola.'][labMove])+'</p>'+moves.map((n,i)=>button('move'+i,n,!labFeint&&i===labMove?'primary':'')).join('')+button('feint','Finta',labFeint?'primary':'')+'<br>'+button('slow',slow?'Velocidade normal':'Câmera lenta')+button('angle','Girar câmera')+(labFeint?'':button('capture',hasMotion(labMove)?'Vídeo aplicado ✓':'Usar meu vídeo'))
+ $('lab').innerHTML='<div class="meta">Treino de gestos &nbsp; / &nbsp; '+(labSpecial?['','Z','X','Z + ↓'][labSpecial]:labFeint?'V':shortcuts[labMove])+'</div><h2>'+(labFeint?'Finta':moves[labMove])+'</h2><p>'+(labFeint?'Disfarce a direção com o tronco antes de tocar de leve.':['Apoie um pé junto ao montinho e bata abaixo do centro da bola.','Abra os braços, dobre os cotovelos e projete o peito para amortecer a bola.','Ajuste a base e conduza a bola com a testa.','Eleve o joelho e amorteça com a parte da frente da coxa.','Abra os braços, levante o joelho e vire o pé para fora para usar a parte interna.','Suba o joelho, troque as pernas e bata com a sola para a frente e para baixo.','Ganhe altura e projete a testa para direcionar o ataque.','Para salvar o pingo, deslize sobre um joelho, estenda a outra perna e levante a bola com o peito do pé.','Suba como na cabeçada e abaixe o tronco no toque para a bola cair atrás da rede.','Salte e projete o tronco para cabecear com força entre os defensores.','Balance os ombros para um lado e cruze a cabeçada curta para o outro.','Ataque junto à linha do seu lado da quadra.','Pingo para trás. Passe por baixo da bola e toque de volta por cima do ombro.','Gire o quadril para finalizar à esquerda com o pé.','Gire o quadril para finalizar à direita com o pé.','Reduza a força do shark e busque a frente da quadra.','Gire o tronco e use a parte de cima do ombro para largar a bola.'][labMove])+'</p>'+specialNames.slice(1).map((name,i)=>button('special'+(i+1),name,'gold'+(labSpecial===i+1?' primary':''))).join('')+'<br>'+moves.map((n,i)=>button('move'+i,n,!labSpecial&&!labFeint&&i===labMove?'primary':'')).join('')+button('feint','Finta',labFeint?'primary':'')+'<br>'+button('slow',slow?'Velocidade normal':'Câmera lenta')+button('angle','Girar câmera')+(labFeint||labSpecial?'':button('capture',hasMotion(labMove)?'Vídeo aplicado ✓':'Usar meu vídeo'))
+ if(labSpecial){
+ $('lab').querySelector('h2').textContent=specialNames[labSpecial]
+ $('lab').querySelector('p').textContent=['','Suba alto e projete o tronco para cabecear com força para baixo.','Eleve o quadril e estenda a perna para bater com a sola no ponto mais alto.','Mostre a cravada e tire a força no último instante para encurtar a bola.'][labSpecial]
+ }
 }
-function showMove(dt){
+function showMove(dt,center=4,camera=null){
  labTime=(labTime+dt*(slow?.33:1))%2.7
  let t=labTime-1.35,p=view.people[0],diving=labMove===7
  view.mound.visible=false
- let pt=impact[labMove].clone().multiply(p.root.scale);pt.z+=4
+ let pt=(labSpecial?boostImpact:impact)[labMove].clone().multiply(p.root.scale);pt.z+=center
  let slide=diving?2.35*bound(t,-.44,0)+.314*(1-Math.exp(-max(0,t)*7.5)):0
  const aerial=jump(labMove),kick=footAttack(labMove)
  const step=bound((t+1.23)/.79,0,1),exit=bound((t-(kick?.84:.5))/.48,0,1)
  const approach=step*step*(3-2*step),follow=exit*exit*(3-2*exit)
  const speed=aerial?6*(1.12*step*(1-step)/.79+.34*exit*(1-exit)/.48):0
- p.root.position.z=4+slide+(aerial?1.12*(approach-1)+.34*follow:0)
- p.pose(labTime,speed,aerial?approach*6.9+follow*3:0,labMove,t,.5,0,0,false,1,0,0,0,labFeint?bound((-t-.096)*8,0,1):0)
+ p.root.position.z=center+slide+(aerial?1.12*(approach-1)+.34*follow:0)
+ p.pose(labTime,speed,aerial?approach*6.9+follow*3:0,labMove,t,.5,0,0,false,1,0,0,0,labFeint?bound((-t-.096)*8,0,1):0,0,0,0,labSpecial)
  let landing=diving?-.028:p.legsDown(labMove)
  if(aerial&&t>=-landing&&t-dt*(slow?.33:1)<-landing)takeOff(p,0)
  if((diving||jump(labMove))&&t>=landing&&t-dt*(slow?.33:1)<landing)footfall({...p,pos:p.root.position,dir:0},labMove,t)
  let y=pt.y+(t<0?(labMove===0?0:-4*t):(drop(labMove)?1.85:jump(labMove)?-1.4:5)*t)-4.9*t*t
- let lateral=[10,13].includes(labMove)?-4:[11,14].includes(labMove)?4:0
+ let lateral=labMove===10?5.4:labMove===13?-4:[11,14].includes(labMove)?4:0
  view.ball.rotation.x+=dt*(slow?2:8)
  view.ball.position.set(pt.x+max(0,t)*lateral,max(.112,y),pt.z+(t<0?(labMove===0?0:-1.2*t):t*(drop(labMove)?2.5:labMove===9?10:jump(labMove)||labMove===0?7:2.1)))
+ let effect=0
+ if((labSpecial||drop(labMove))&&t>=0){
+ const distance=labSpecial===3?1.06:labSpecial?5.1:labMove===12?1.42:1.69
+ const {duration,g,brake}=specialFlight(labSpecial,V(0,pt.y,1.3),V(0,.112,-distance),labMove===12)
+ if(t<duration)effect=labSpecial
+ const u=min(1,t/duration)
+ view.ball.position.set(pt.x+(labMove===12&&!labSpecial?2.5*u*(1+brake*(1-u)):0),mix(pt.y,.112,u)+.5*g*duration*duration*u*(1-u),pt.z+(1.3+distance)*u*(1+brake*(1-u)))
+ }
+ if(!labSpecial&&t>=0&&(labMove===10||kick)){
+ // Sample the same driven arc as a match, including the crossing height.
+ const short=labMove===10||labMove===15
+ const from=V(pt.x,pt.y,1.3),to=V(pt.x+(labMove===10?3.55:labMove===13?-3:labMove===14?3:0),.112,short?-2.57:-5.1)
+ const path=kick?sharkFlight(labMove,1,from,to,.73,11):headerFlight(10,1,false,from,to,.85,11)
+ const sample=arc(from,to,path.duration,0,labMove,0,1,1,path.g,path.brake).loc(min(t,path.duration))
+ view.ball.position.set(sample.x,sample.y,pt.z+1.3-sample.z)
+ }
  if(labMove===0&&t<0)view.ball.position.copy(pt)
+ if(camera){camera(view.cam);view.draw(dt,effect);return}
  view.cam.fov=view.cam.aspect<.85?52:46;view.cam.updateProjectionMatrix()
- let a=[diving?-1.917:.84,.22,-1.29,2.51][angle],d=max(diving?2.98:4.42,(view.cam.aspect<.85?2.86:4.1)/view.cam.aspect)
- view.cam.position.set(d*sin(a),diving?1.09:1.55,4+d*cos(a));view.cam.lookAt(0,diving?.78:1.25,diving?4.29:4);if(view.cam.aspect<.85)view.cam.translateY(-d*.185);else view.cam.translateX(diving?-.84:-.96);view.draw(dt)
+ let a=[diving?-1.917:.84,.22,-1.29,2.51][angle],d=max(diving?2.98:labSpecial?4.94:4.42,(view.cam.aspect<.85?2.86:4.1)/view.cam.aspect)
+ view.cam.position.set(d*sin(a),diving?1.09:1.55,4+d*cos(a));view.cam.lookAt(0,diving?.78:labSpecial?1.55:1.25,diving?4.29:4);if(view.cam.aspect<.85)view.cam.translateY(-d*.185);else view.cam.translateX(diving?-.84:-.96);view.draw(dt,effect)
 }
 function start(){
+ charge=[0,0]
  keys={...keys};entrance=[]
  tactics=new Tactics();init();identity();view.ball.visible=true;clearUI('play')
  teamStats=Array.from({length:2},()=>[0,0,0,0,0]);highlights=[];report=null;statOpen=false;$('live').hidden=true;sets=[0,0];score=[0,0];servers=[0,2];serve=0;flip=false;matchScores=[];lastWinner=-1;stats=[0,0,0];players=view.people.map((p,i)=>{p.root.visible=true;p.reset();p.served=false;if(i>1)p.rename(rival().split(' / ')[i-2]);return {...p,i,pos:p.root.position,vel:V(),phase:i,act:-1,at:-10,dir:sign(i)>0?PI:0}})
@@ -119,9 +184,20 @@ function announce(winner){
  say.voice=voice;say.lang='pt-BR';say.rate=1.13;say.volume=.78;speechSynthesis.cancel();speechSynthesis.speak(say)
 }
 function titleOfMatch(){return multi?multi.coop?'Cooperativo':multi.online?'Sala privada':'Duelo local':careerMode?event()[0]:names[conf.cup]}
+function updateMeters(){
+ charge.forEach((value,i)=>{
+ const bar=$('power'+i)
+ if(!bar)return
+ bar.style.setProperty('--pct',value+'%')
+ bar.classList.toggle('full',value===100)
+ bar.setAttribute('aria-valuenow',value)
+ bar.lastElementChild.textContent=value===100?'Especial':value+'%'
+ })
+}
 function board(){
  view.score(score,titleOfMatch(),rival(),homeNames())
- $('board').innerHTML='<header>'+titleOfMatch()+' &nbsp; / &nbsp; '+(conf.cup?rounds[stage]:'Até '+limit())+'</header>'+[homeNames(),rival()].map((n,i)=>'<div><label>'+n+'</label> <em>'+(serve===i?'●':'')+'</em><span>'+(best()>1?sets[i]:'')+'</span><b>'+score[i]+'</b></div>').join('')
+ $('board').innerHTML='<header>'+titleOfMatch()+' &nbsp; / &nbsp; '+(conf.cup?rounds[stage]:'Até '+limit())+'</header>'+[homeNames(),rival()].map((n,i)=>'<div><label>'+n+'</label> <em>'+(serve===i?'●':'')+'</em><span>'+(best()>1?sets[i]:'')+'</span><b>'+score[i]+'</b><small class="charge" role="meter" aria-label="Desempenho da dupla '+(i+1)+'" id="power'+i+'"><i></i><strong></strong></small></div>').join('')
+ updateMeters()
 }
 function controlled(i){if(multi)return multi.order[i]>=0;return i<2&&(!conf.mode||conf.mode-1===i)}
 function user(){if(multi)return multi.coop&&turn?select:active;return conf.mode?conf.mode-1:turn===0?active:select}
@@ -138,7 +214,7 @@ function ready(){
  rallyLength=0;present=0;director.reset(view);
  phase='ready';timer=0;turn=serve;active=servers[serve];select=serve?0:active;hits=0;queued=false;shot=0;flight=null;aimX=0;aimZ=-5.9;flash='';$('point').hidden=true
  for(let p of players){
- let s=sign(p.i);p.pos.set((p.i%2?1:-1)*1.93,0,s*(p.i===active?9.32:5.48));p.reset();p.vel.setScalar(0);p.dir=s===1?PI:0;p.act=-1;p.at=-10;p.gaze=p.guard=p.brake=p.cut=0;p.landAt=0;p.airMove=null;p.root.rotation.set(0,p.dir,0)
+ let s=sign(p.i);p.pos.set((p.i%2?1:-1)*1.93,0,s*(p.i===active?9.32:5.48));p.reset();p.vel.setScalar(0);p.dir=s===1?PI:0;p.act=-1;p.at=-10;p.gaze=p.guard=p.brake=p.cut=0;p.landAt=0;p.airMove=null;p.special=p.strikePower=0;p.root.rotation.set(0,p.dir,0)
  }
  view.ball.position.set(players[active].pos.x-offsetFor(0).x*sign(active),max(.125,height(0)),(9.32-.34-impact[0].z)*sign(active));board();beep(1420,.14,.035,1660)
 }
@@ -150,6 +226,7 @@ const gestureKeys={KeyZ:1,KeyX:2,KeyC:3,KeyV:4,KeyB:5,KeyF:7,KeyT:16}
 const hint=a=>[a.shortcut,a.label,a.id]
 const attackHints=attacks.filter(a=>directionalKeys.includes(a.key)).map(hint)
 const comboHints=attacks.filter(a=>comboShots.has(a.key)).map(hint)
+comboHints.push(['Z + ↑ + ←/→','Lob cruzado'])
 const combos={ArrowDown:8,ArrowUp:9,ArrowLeft:10,ArrowRight:11}
 const footAttack=n=>n===5||n>=13&&n<=15
 const drop=n=>n===8||n===12
@@ -169,17 +246,40 @@ function hitKey(n){
  if(!Number.isInteger(n)||n< -2||n>=moves.length)return
  if(phase==='ready'&&controlled(active)){if(n!==7)kick();return}
  if(phase!=='flight'||!controlled(active)||flight.miss)return
+ if(flight.beat?.delta!=null)return
  if(hits===0){
- if(drop(flight.kind)&&n!==7)return
- if(n!==7&&!(n===-2&&firstAttack()))return
+ // Confirm a foot slide on a tip even if a previous standing plan was selected.
+ // Z confirms the receiver's plan. Only the second touch treats Z as chest.
+ if(flight.defended||flight.override)return
+ if(n===1){
+ if(flight.pingo&&shot!==7){shot=7;queued=false;orientDive();setupBeat()}
+ if(shot!==7){
+ markTime(flight.beat,flight.age,flight.remoteTime)
+ flight.defended=true
+ return
+ }
+ n=7
+ }else if(n!==-2||!firstAttack())return
  }else if(hits===1){
  if(![1,3,4,-1].includes(n))return
  }else if(n===7||n<0)return
+ const beat=flight.beat
  let next=n<0?arrowAttack():n===2&&hits===2?6:n
  if(!n)next=shot
  let remaining=flight.timeTo(height(next))-flight.age
- if((next!==shot||!queued)&&remaining<(next===7?.19:jump(next)?.20:.085)){flash='Comando atrasado';flashUntil=now+.53;return}
- if(next===7&&flight.diveDir==null)orientDive()
+ if((next!==shot||!queued)&&remaining<(jump(next)?.20:.085)){flash='Comando atrasado';flashUntil=now+.53;return}
+ if(beat){
+ if((hits===1&&!strike(next))||next===7)markTime(beat,flight.age,flight.remoteTime)
+ else flight.beat=null
+ }
+ if(next===7){
+ if(flight.pingo&&beat){
+ // Match the displayed millisecond cue. Once the foot is committed,
+ // a held stick must not keep driving the runner past the ball.
+ flight.timedSlide=Math.abs(Math.round(beat.delta*1000))<=Math.round(beat.width*1000)
+ flight.shortDive=abs(beat.delta)>beat.width+(flight.special?.096:.134)
+ }
+ flight.defended=true;if(flight.diveDir==null)orientDive()}
  if(next>=8)aimCombo(next)
  if(!queued||next!==shot)flight.timing=remaining
  shot=next;queued=true
@@ -216,8 +316,33 @@ function footfall(p,number,t){
  beep(85,.16,.052,30)
 }
 
-const offsetFor=n=>impact[n].clone().multiply(players[active].root.scale)
-const height=n=>impact[n].y*players[active].root.scale.y
+const header=n=>n===6||n===9||n===10||n===11
+const canDrive=n=>header(n)||footAttack(n)
+function strikePower(n){
+ if(!canDrive(n)||phase!=='flight'||hits!==2||flight.armed||flight.quality<.59||!controlled(active))return 0
+ const u=bound((power(flight)-.4)/.60,0,1)
+ return u*u*(3-2*u)*bound((flight.quality-.59)/.25,0,1)
+}
+function isLob(n){
+ return n===6&&hits===2&&!flight.armed&&abs(aimX)>=1.2&&aimZ<=-6.55
+}
+function shotLabel(){
+ return specialNames[boostFor(shot)]||flight.trick||(isLob(shot)?'Lob':moves[shot])
+}
+const touchPoint=n=>boostFor(n)?boostImpact[n]:impact[n]
+function finishWing(n){
+ if((n!==10&&n!==12)||boostFor(n)||phase!=='flight')return 1
+ const p=players[active],x=controlled(active)?aimX:(flight.attack?.x??0)
+ const delta=x-contactSide()
+ const to=Math.sign(delta)||-Math.sign(p.pos.x)||1
+ return -sign(active)*to*Math.sign(p.root.scale.x)
+}
+function offsetFor(n){
+ const offset=touchPoint(n).clone().multiply(players[active].root.scale)
+ offset.x*=finishWing(n)
+ return offset
+}
+const height=n=>(touchPoint(n).y+.118*strikePower(n))*players[active].root.scale.y
 function plan(n){
  let f=flight,t=f.timeTo(height(n)),pos=f.loc(t),s=sign(active)
  let forward=hits===2||n===6||n===5?0:hits===1?(active%2?-.64:.64):.1
@@ -229,10 +354,10 @@ function plan(n){
  return {pos,dir,t}
 }
 function autoTouch(){
- return hits===0&&!drop(flight?.kind)
+ return hits===0&&shot!==7
 }
 function firstAttack(){
- return !!flight?.kind&&!drop(flight.kind)
+ return !!flight?.kind&&shot!==7&&!drop(flight.kind)
 }
 function aiming(){
  return (!turn||!!multi)&&controlled(active)&&(phase==='ready'||phase==='kick'||phase==='flight'&&queued&&(hits===2||nAttack()))
@@ -240,7 +365,7 @@ function aiming(){
 // Estimate where the descending ball will meet this receiver after one
 // step forward. Reject poses that are too high, too late or out of reach.
 function reception(p){
- const f=flight,land=f.timeTo(.112),net=f.v.z?-f.start.z/f.v.z:0
+ const f=flight,land=f.timeTo(.112),net=Number.isFinite(f.netTime)?f.netTime:0
  const dx=p.pos.x-f.start.x,dz=p.pos.z-f.start.z
  const speed=hypot(f.v.x,f.v.z),along=(dx*f.v.x+dz*f.v.z)/max(speed,.01)
  const ahead=bound(.52+.085*speed,.6,1.42)
@@ -257,69 +382,150 @@ function reception(p){
  }
  return best
 }
+function defensePlan(p){
+ const f=flight
+ if(f.pingo)return 7
+ const normal=reception(p)
+ // On short shots, slide only when the foot's extra reach can save a late run.
+ if(![10,15,16].includes(f.kind))return normal
+ const standing=plan(normal)
+ const spare=target=>max(0,target.t-f.age-max(0,f.delay-f.age)-.06)*6.35-p.pos.distanceTo(target.pos)
+ if(spare(standing)>-.4||abs(standing.pos.z)>3.5)return normal
+ const slide=plan(7)
+ if(slide.t-f.age>.29&&spare(slide)>spare(standing)+.35)return 7
+ f.diveDir=null
+ return normal
+}
 function prepareTouch(){
  const pad=multi?multi.sets[multi.order[active]]:keys
- queued=!controlled(active)||autoTouch()||(hits===2&&!!pad?.Space)
  if(!hits&&(!turn||multi&&!multi.coop)){
  if(controlled(active)){flight.miss=false;flight.shortDive=false}
- flight.diveDir=null;flight.override=false
- if(drop(flight.kind)){shot=7;orientDive()}
- else shot=reception(players[active])
+ flight.diveDir=null;flight.override=false;flight.defended=false
+ shot=defensePlan(players[active])
+ if(shot===7)orientDive()
  }
+ queued=!controlled(active)||autoTouch()||(hits===2&&!!pad?.Space)
 }
 
+function setupBeat(){
+ const f=flight
+ if(hits>1||f.miss){f.beat=null;return}
+ const target=plan(hits?1:shot)
+ f.beat=timingWindow(f,hits,target.t,players[active].pos.distanceTo(target.pos),shot===7)
+}
 function power(f){
  return f?.heldAt==null?.4:bound(((f.releasedAt??now)-f.heldAt)/.60,0,1)
 }
-function launch(from,end,Tm,to,h,forced=-1,kind=0,quality=1,force=.45){
+function powerBar(){
+ const pct=multi?.guest?flight.powerPct:Math.floor(100*power(flight))
+ if(pct==null||flight.armed)return ''
+ const full=pct===100&&canDrive(shot)&&hits===2&&flight.result<3
+ return '<i class="'+(full?'fullPower':'')+'"><b style="width:'+pct+'%"></b></i>'+(full?' 100%':'')
+}
+function launch(from,end,Tm,to,h,forced=-1,kind=0,quality=1,force=.45,free=false,special=0,gravity,brake=0,drive=0,lob=false){
  let wind=conf.night?0:(.105*sin(now*.57)+.075*cos(now*1.38))*(flip?-1:1)
  let previous=flight
- flight=arc(from,end,Tm,turn,kind,wind,quality,force)
+ flight=arc(from,end,Tm,turn,kind,wind,quality,force,gravity,brake)
  let f=flight;turn=to;hits=h;phase='flight'
- let a=players[to*2],b=players[to*2+1],pt=f.loc(f.timeTo(1.5));pt.y=0
+ f.free=free;f.special=special;f.drive=drive;f.lob=lob
+ // Short diagonals, shoulders and short Sharks can also drop just behind the net.
+ f.pingo=!h&&!free&&(drop(kind)||special===3||abs(end.z)<=1.8&&[10,15,16].includes(kind))
+ f.eligible=canBoost(charge[to],h,kind,quality,end.z)
+ f.armed=f.eligible
+ if(h)f.result=quality>=.84?1:quality>=.59?2:quality>=.32?3:4
+ let a=players[to*2],b=players[to*2+1],pt=f.loc(f.timeTo(f.pingo?.43:1.5));pt.y=0
  let dist=p=>p.pos.distanceTo(pt)+max(0,(p.landAt||0)-now)*3
  active=forced<0?(dist(a)<=dist(b)?a.i:b.i):forced
  if(!turn)select=active
  f.blocker=-1
  if(h===2){
- if(!controlled(active))f.attack=tactics.target(to,players,turn?conf.level:1)
+ if(!controlled(active)){
+ f.attack=tactics.target(to,players,turn?conf.level:1)
+ f.armed=f.eligible&&!!specialOf(f.attack.kind)
+ }
  const read=tactics.read(1-to)
  let nearest=players.slice(to?0:2,to?2:4).sort((a,b)=>abs(a.pos.x-end.x)-abs(b.pos.x-end.x))[0]
- if(!controlled(nearest.i)&&abs(end.z)<1.75&&random()<(to?.41:[.11,.35,.56][conf.level])*(1+read.power-read.short*.9))f.blocker=nearest.i
+ const blockOdds=to?.41:[.11,.35,.23][conf.level]
+ if(!controlled(nearest.i)&&abs(end.z)<1.75&&random()<blockOdds*(1+read.power-read.short*.9))f.blocker=nearest.i
  }
  shot=h===2?(f.attack?.kind??6):h===1?(controlled(active)?1:[1,1,3,4][Math.floor(random()*4)]):drop(kind)?7:1
  // The solo difficulty must never slow down the second human team.
- f.delay=turn&&!controlled(active)?[.26,.145,.078][conf.level]:.035
+ f.delay=turn&&!controlled(active)?[.26,.119,.062][conf.level]:.035
  // The automatic chase takes a moment to read an attack. Directional
  // input still starts immediately at the athlete's full running speed.
- if(!h&&jump(kind)&&!drop(kind)&&kind!==15){
+ if(!h&&!free&&jump(kind)&&!drop(kind)&&kind!==15){
  const human=controlled(active)
  const smash=human&&footAttack(kind)?bound((force-.3)*2,0,1):0
  f.chase=human?.80-.07*smash:.96
  f.delay+=human?.11+.06*smash:.025
+ if(!human&&turn){
+ const wide=abs(end.x)>2.65
+ const lateRead=lob?.237:footAttack(kind)?(wide?.062:.02):wide?.126:.038
+ f.delay+=.026+drive*lateRead*(conf.level===1?.77:1)
+ f.chase-=.035+.026*drive
+ if(lob)f.retreat=drive*bound((6.65-abs(players[active].pos.z))/2.5,0,1)
+ }
+ }
+ if(!h&&!free&&drop(kind)){
+ // The automatic first step waits for the disguised touch. A manual run
+ // still has full speed, including while waiting to commit the slide.
+ if(controlled(active)){
+ f.delay+=special?.169:kind===12?.174:.153
+ f.chase=special?.67:.693
+ }else{
+ f.delay+=special?.158:.088
+ f.chase=special?.77:.91
+ }
  }
  if(!controlled(active)&&!h){
  const p=players[active],read=tactics.read(to)
- if(!drop(kind))shot=reception(p)
- let net=-from.z/f.v.z
- if(p.i===previous?.blocker&&jump(kind)&&!drop(kind)&&net>0){
+ shot=defensePlan(p)
+ let net=f.netTime
+ if(!special&&p.i===previous?.blocker&&jump(kind)&&!drop(kind)&&net>0){
  let blockTime=net+.49/abs(f.v.z),cross=f.loc(blockTime)
  if(abs(cross.y-height(6))<.16&&abs(p.pos.x-cross.x)<.79&&abs(p.pos.z)<1.38){
  f.block=true;shot=6;f.delay=0
  }
  }
- if(kind!==0&&!f.block){
+ if(kind!==0&&!free&&!f.block){
  const d=dist(p),reach=d/(f.timeTo(1.45)+.05)
  if(shot===7)orientDive()
  let pressure=bound(.34+abs(end.x)*.073+reach*.123,.43,1.84)*(footAttack(kind)?1.34:kind===9?1.23:drop(kind)?1.13:1)
- if(drop(kind))pressure*=1-read.short*.34
+ if(drop(kind)){
+ pressure*=1-read.short*.28
+ // A disguised tip looks like a smash until the last instant. A player
+ // who has read several short shots is less likely to shift backwards.
+ const surprise=(special?.95:kind===12?.68:.44)*(1-.6*read.short)
+ f.backStep=surprise
+ f.delay+=.12*surprise
+ }
+ if(special)pressure*=special===3?1.84:1.53
  if(kind===12)f.delay+=.12
  if(kind===10||kind===11)pressure*=1-read.wing*Math.sign(end.x)*.3
- f.miss=random()<(turn?[.48,.29,.165][conf.level]:.15)*pressure+min(.22,.019*max(0,rallyLength-5))
+ const pro=turn&&conf.level===2
+ const error=turn?[.48,.208,.125][conf.level]:.15
+ // A receiver moving the wrong way loses more time. An athlete already
+ // set on the line of the ball still has a good chance to keep it alive.
+ if(turn&&drive){
+ const target=plan(shot),toBall=target.pos.clone().sub(p.pos)
+ const distance=toBall.length(),closing=p.vel.dot(toBall)/max(.1,distance)
+ const remaining=max(.08,target.t-f.delay)
+ const stretch=bound((distance-.32-closing*.085)/(remaining*6.1),0,1.35)
+ const seam=abs(end.x)<1.2&&abs(a.pos.x-b.pos.x)>2.65
+ const exposed=bound(stretch+.14*(seam?1:0)+.1*abs(end.x)/3.6,0,1.25)
+ f.delay+=max(0,-closing)*.012
+ const corner=abs(end.x)>2.65
+ const strain=(corner?.44:.12)+exposed*(corner?1.47:.99)+(f.retreat||0)*.93
+ pressure+=drive*strain*(pro?1:.48)
+ f.scramble=drive*exposed
+ }
+ const fatigue=min(pro?.072:.22,(pro?.007:.019)*max(0,rallyLength-5))
+ f.miss=random()<error*pressure+fatigue+(special&&pro?.065:0)
  if(f.miss&&shot===7){f.miss=false;f.shortDive=true}
  }
  }
  prepareTouch()
+ setupBeat()
  // First- and second-touch attacks also need their own neutral aim.
  if(controlled(active)){aimX=0;aimZ=-5.1}
 }
@@ -333,22 +539,36 @@ function execute(p,n){
  let quality=1,force=cpu?.35+random()*.54:power(flight)
  if(n){
  const target=plan(n),gap=p.pos.distanceTo(target.pos)
- const late=bound((jump(n)?.39:.235)-(flight.timing??1),0,.33)
- quality=bound(1-gap*(1.04-.46*skill(p.i,hits===1?1:0))-late*(1.5-.64*skill(p.i,4))-(1-flight.quality)*(hits?.44:.08),.19,1)
+ const passing=hits<2&&!jump(n)
+ const late=passing?0:bound((jump(n)?.39:.235)-(flight.timing??1),0,.33)
+ quality=bound(1-gap*(1.04-.46*skill(p.i,hits===1?1:0))-late*(1.5-.64*skill(p.i,4))-(1-flight.quality)*(passing?0:hits?.44:.08),.19,1)
+ if(!hits&&flight.defended&&!flight.beat)quality+=.45*(1-quality)
+ if(cpu&&!hits&&flight.scramble)quality-=.135*flight.scramble
+ if(passing)quality=passQuality(quality,hits,flight.quality,flight.beat,cpu,turn?conf.level:1,cpu?random():0)
  }
+ const sp=boostFor(n),drive=strikePower(n),lob=!cpu&&n>0&&isLob(n)&&flight.quality>=.59
+ if(!hits&&n>0&&!jump(n)){
+ if(earnCharge(turn,defenseReward(flight,quality,cpu)))updateMeters()
+ }
+ // Spending is tied to actual ball contact, never to pressing or missing.
+ if(sp){charge[turn]=0;updateMeters();specialSound(sp)}
+ p.special=sp;p.strikePower=drive;p.finishWing=finishWing(n)
  view.ball.position.copy(origin);p.act=n;p.at=now;p.facing=p.dir;p.airMove=null
  const trick=flight?.trick,decoy=flight?.decoy
  teamStats[turn][flight?.block?3:jump(n)||hits===2?2:hits===1?1:0]+=n?1:0
  if(trick)teamStats[turn][4]++
  director.touch(now,p.i,n,flight?.block)
- view.compress(n===1?.08:footAttack(n)||n===9?.21:.12)
+ director.last.special=sp;director.last.lob=lob
+ view.compress(drive>.7?.25:n===1?.08:footAttack(n)||n===9?.21:.12)
  audioHit(n)
+ if(drive>.7&&footAttack(n))beep(126,.09,.056,64)
  if(n===7){p.facing=p.dir}
- else if(jump(n)){p.landAt=now+p.legsDown(n);p.facing=p.dir}
+ else if(jump(n)){p.landAt=now+p.legsDown(sp?specialMoves[sp]:n);p.facing=p.dir}
  else view.puff(p.pos.x,p.pos.z,11)
  const block=!!flight?.block
  if(n===0||hits===2||strike(n)){
  let serving=n===0,attack=jump(n)
+ const free=!serving&&!block&&hits>0&&flight.quality<.59
  let read=flight?.attack
  let x=cpu?(read?.x??(random()-.5)*5.81):aimX,z=cpu?(read?.z??(5+random()*2)):-aimZ
  if(cpu||!flight?.manualAim){
@@ -357,10 +577,16 @@ function execute(p,n){
  if(n===15)z=2.21
  if(n===16)z=1.86
  }
+ if(cpu&&turn&&conf.level===2&&attack&&!drop(n)&&!block)force=.85+.14*quality
+ if(sp)force=sp===3?.23:1
  if(block){x=bound(origin.x-flight.v.x*.24,-3.28,3.28);z=2.61+random()*2.4;force=.18}
  let error=(cpu?(turn?[.83,.413,.174][conf.level]:.27):footAttack(n)?.33:.162)+(1-quality)*1.47+max(0,force-.78)*.85
- error*=1-.39*skill(p.i,7)
+ error*=(1-.39*skill(p.i,7))*(sp?.42:1-.44*drive)
  x+=(random()-.5)*error*2;z=max(1.02,z+(random()-.5)*error*2)
+ // Off the net the hitter can only send a high, readable return.
+ if(free){force=.1;x=bound(x*.52,-2.25,2.25);z=5.3+bound((z-4)*.22,-.85,.85)}
+ if(sp)({x,z}=specialTarget(sp,x,z,abs(origin.z)))
+ else if(!free&&drop(n))z=tipDepth(n,z)
  dest=V(x,.112,-s*z)
  tm=drop(n)?(n===12?1.055:1.15):n===16?1.24:n===9?.715:serving?1.81:block?1.06:attack?(footAttack(n)?.57:.772)+.039*z:1.53
  tm*=1-.082*skill(p.i,footAttack(n)?3:2)+(1-quality)*.13+(.4-force)*(drop(n)?.067:.21)
@@ -368,28 +594,34 @@ function execute(p,n){
  let clearance=2.37-.266*(1-quality)-.13*max(0,force-.64)
  let g=9.81+(footAttack(n)||n===9?1:serving?.42:0)*(.58+1.1*force)
  let need=(clearance-mix(origin.y,.112,frac))/(.5*g*frac*(1-frac))
+ if(cpu&&turn&&conf.level===2&&attack&&!drop(n)&&!free&&!block)tm*=1-.09*quality
  tm=max(tm,sqrt(max(0,need))+.012)
+ const trajectory=sp||(!free&&drop(n))?specialFlight(sp,origin,dest,n===12)
+ :!drive?null:footAttack(n)?sharkFlight(n,drive,origin,dest,tm,g):headerFlight(n,drive,lob,origin,dest,tm,g)
+ if(trajectory)tm=trajectory.duration
  const remainingHits=hits+1
- if(!serving&&remainingHits<3&&quality<.72&&abs(origin.z)>.94&&!block)tm=min(tm,.54)
+ if(free)tm=max(tm,1.88+.21*(1-quality))
+ else if(!serving&&remainingHits<3&&quality<.72&&abs(origin.z)>.94&&!block)tm=min(tm,.54)
  if(!turn&&(n===5||n>=13&&n<=15))stats[1]++
- if(!serving){tactics.learn(turn,x,z,n);rallyLength++}
- launch(origin,dest,tm,1-turn,0,-1,n,quality,force)
+ const attacker=turn
+ if(!serving)rallyLength++
+ launch(origin,dest,tm,1-turn,0,-1,free?2:sp?specialMoves[sp]:n,quality,force,free,sp,trajectory?.g,trajectory?.brake,drive,lob)
+ if(!serving&&!free)tactics.learn(attacker,x,z,n)
  flight.used=remainingHits;flight.lastPlayer=p.i
- if(decoy&&!controlled(active)){
- const fooled=random()<[.89,.64,.39][conf.level]
+ if(!free&&decoy&&!controlled(active)){
+ const fooled=random()<[.89,.64,.23][conf.level]
  if(fooled){flight.delay+=.19;flight.wrong=decoy;flight.block=false;if(shot===6)shot=3}
  }
  }else{
- let mate=players[p.i^1],x=hits===0?bound(mate.pos.x*.56+origin.x*.24,-2,2):bound(mate.pos.x,-2.65,2.65)
- let drift=(1-quality)*(random()-.5)*2.42
- dest=V(x+drift,hits===0?1.55:2.5,s*((hits===0?2.75:1.26)+(1-quality)*1.31))
+ const mate=players[p.i^1],path=passPath(hits,quality,origin,mate.pos,s,random())
+ dest=V(path.x,hits===0?1.55:2.5,path.z)
  let cushion=n===1?.094:n===3?.031:n===4?-.065:0
- tm=(hits===0?max(n===7?1.66:1.52,origin.distanceTo(dest)/4.4):1.31)+cushion-.23*(1-quality)
+ tm=(hits===0?max(n===7?1.66:1.52,min(1.74,origin.distanceTo(dest)/4.4)):1.31)+cushion-(hits?.16:.46)*path.loss-.17*path.scramble
  launch(origin,dest,tm,turn,hits+1,mate.i,n,quality)
  }
  if(s===1)stats[0]++
  stats[2]++
- flash=block?'Bloqueio de cabeça':trick||moves[n];flashUntil=now+.59
+ flash=block?'Bloqueio de cabeça':specialNames[sp]||trick||(lob?'Lob':moves[n]);flashUntil=now+.59
 }
 
 let pointReason=''
@@ -400,11 +632,15 @@ function pointNotice(winner,why){
  notice.hidden=false
  notice.innerHTML=mine?'<b><em>Seu ponto</em></b>':'<b>Ponto adversário</b>'
  notice.append(why+(swap?' • Troca de lado':''))
+ const reward=document.createElement('small')
+ reward.textContent=charge[winner]===100?'Especial pronto':'+'+pointReward+'% de especial'
+ notice.append(reward)
  return mine
 }
 function point(winner,why){
  if(phase==='point'||phase==='replay')return
  phase='point';lastWinner=winner;timer=0;score[winner]++
+ earnCharge(winner,pointReward)
  if(flight){
  flight.fall=V(flight.v.x*.15,1.05,flight.v.z*.15)
  if(view.ball.position.y>.2){flight.fall.z*=-.45;flight.fall.y=-.45}
@@ -446,7 +682,7 @@ function run(dt){
  let goal=null,eta=10
  if(phase==='flight'){
  f.age+=dt;B.copy(f.loc(f.age));view.ball.rotateOnWorldAxis(f.spin.clone().normalize(),dt*f.spin.length())
- if(autoTouch()&&(!turn||multi)&&!f.override&&!f.miss&&f.age>=(f.recheck||.10)&&f.timeTo(height(shot))-f.age>.21){
+ if(autoTouch()&&(!turn||multi)&&f.beat?.delta==null&&!f.override&&!f.miss&&f.age>=(f.recheck||.10)&&f.timeTo(height(shot))-f.age>.21){
  f.recheck=f.age+.08
  let pose=plan(shot),left=pose.t-f.age
  if(players[active].pos.distanceTo(pose.pos)>left*6.35+.12){
@@ -454,12 +690,20 @@ function run(dt){
  if(height(next)<height(shot))shot=next
  }
  }
+ if(hits===2&&turn&&!controlled(active)&&conf.level>0&&!f.committed&&f.quality>=.59&&f.age>=f.duration*.39){
+ f.committed=true
+ if(conf.level===2||random()<.50){
+ f.attack=tactics.finish(turn,players,f.loc(f.duration),f.eligible)
+ shot=f.attack.kind
+ f.armed=f.eligible&&!!specialOf(shot)
+ }
+ }
  goal=plan(shot);eta=goal.t-f.age
  if(!f.crossed&&f.start.z*B.z<=0){
  f.crossed=true
  if(abs(B.x)>3.89)point(1-f.team,'Fora das antenas')
  else{
- let crossing=f.loc(-f.start.z/f.v.z)
+ let crossing=f.loc(f.netTime)
  if(crossing.y<2.31){
  view.tapeHit(B.x,Math.sign(f.v.z));audioHit(-2)
  if(crossing.y<2.235&&crossing.y>1.19&&f.kind&&f.used<3){
@@ -483,11 +727,11 @@ function run(dt){
  if(phase==='flight'&&B.y<=.112){
  B.y=.112;view.puff(B.x,B.z,28)
  let inside=abs(B.x)<=4&&abs(B.z)<=8
- point(inside?(B.z>0?1:0):1-f.team,inside?'Bola no chão':'Bola fora')
+ point(inside?(B.z>0?1:0):1-f.team,inside?(f.timedSlide?'No tempo, mas fora de alcance':'Bola no chão'):'Bola fora')
  }
  }
  for(let p of players){
- let i=p.i,s=sign(i),isActive=active===i,manual=uid===i,action=p.act,t=now-p.at,wish=V(),speed=i<2||controlled(i)?6.35:[4.6,5.55,6.55][conf.level]+stage*.16
+ let i=p.i,s=sign(i),isActive=active===i,manual=uid===i,action=p.act,t=now-p.at,wish=V(),speed=i<2||controlled(i)?6.35:[4.6,5.86,6.55][conf.level]+stage*.16
  speed*=1+.128*skill(i,5)+(!hits?.072*skill(i,6):0)
  speed*=1-min(.16,max(0,rallyLength-4)*.013)
  let dir=s===1?PI:0
@@ -505,13 +749,21 @@ function run(dt){
  if(isActive&&goal){
  dest.copy(goal.pos);dir=goal.dir
  if(f.miss)dest.lerp(p.pos,.92)
- if(shot===7&&(queued||drop(f.kind))){
+ if(shot===7&&(queued||f.pingo)){
  let approach=bound(eta,0,.38)*2.35+(f.shortDive?.63:0)
  dest.x-=sin(dir)*approach;dest.z-=cos(dir)*approach
  }
- if(f.age<f.delay){dest.copy(p.pos);if(f.wrong)dest.x+=f.wrong*.53}
+ if(f.age<f.delay&&!f.timedSlide){
+ dest.copy(p.pos)
+ if(f.wrong)dest.x+=f.wrong*.53
+ if(f.backStep)dest.z+=s*f.backStep*.49
+ // A short first step towards the net costs a front defender time on a lob.
+ if(f.retreat&&f.age<.18)dest.z-=s*f.retreat*.39
+ }
  if(eta<.31)speed+=.42
- if(f.chase&&shot!==7&&!f.block&&!(manual&&(mx||mz||conf.assist)))speed*=f.chase
+ if(f.chase&&!f.timedSlide&&(shot!==7||drop(f.kind))&&!f.block&&!(manual&&(mx||mz||conf.assist)))speed*=f.chase
+ // A slide needs a planted support leg. Its last step cannot be a sprint.
+ if(shot===7&&queued&&f.pingo&&eta<.26)speed=min(speed,2.45+max(0,eta)*12)
  if(jump(shot)&&eta>0&&queued&&isActive&&(!manual||!conf.assist)){
  let sprint=p.pos.distanceTo(goal.pos)/max(.17,eta-.08)
  speed+=bound(sprint-speed+.3,0,1.26)
@@ -535,7 +787,8 @@ function run(dt){
  if(wish.length()>3.95||!(!hits||turn)&&sin(pursue)*sin(dir)+cos(pursue)*cos(dir)>.32)dir=pursue
  }
  wish.clampLength(0,speed/6.8).multiplyScalar(6.8)
- let finishAssist=isActive&&!conf.assist&&autoTouch()&&!f.override&&eta<.32&&wish.length()<1.85
+ const slide=isActive&&shot===7&&f.pingo&&f.defended&&!f.shortDive
+ const finishAssist=slide||isActive&&!conf.assist&&autoTouch()&&!f.override&&eta<.32&&wish.length()<1.85
  if(manual&&!finishAssist&&(mx||mz||conf.assist)){
  wish.set(mx,0,mz).normalize().multiplyScalar(speed)
  if(!isActive||eta>.55)dir=(mx||mz)&&!(!hits||turn)?atan2(mx,mz):atan2(B.x-p.pos.x,B.z-p.pos.z)
@@ -555,7 +808,12 @@ function run(dt){
  wish.multiplyScalar(recovery);wish.x+=sin(p.facing)*carry;wish.z+=cos(p.facing)*carry
  if(!recovery)dir=p.facing
  }
- if(isActive&&eta<.39&&eta>0&&(finishAssist||!(manual&&(conf.assist||x||z)))&&!f.miss){
+ if(slide&&!f.miss&&eta>-.056){
+ // Aim the supporting leg so the extended foot meets the descending ball.
+ // Keep the existing speed and deceleration limits, including on manual play.
+ dir=goal.dir
+ wish.copy(goal.pos).sub(p.pos).multiplyScalar(1/max(.055,eta)).clampLength(0,speed+.33)
+ }else if(isActive&&eta<.39&&eta>0&&(finishAssist||!(manual&&(conf.assist||x||z)))&&!f.miss){
  wish.copy(dest).sub(p.pos).multiplyScalar(1/max(.075,eta))
  // Track the moving slide target without lagging behind it at foot contact.
  if(shot===7&&queued){
@@ -593,11 +851,19 @@ function run(dt){
  const strideRate=bound(5.6-vel*.55,2.15,5.2)*(1+.11*Math.abs(cos(p.dir)*p.vel.x-sin(p.dir)*p.vel.z)/max(.1,vel))
  p.phase+=dt*min(15.8,vel*strideRate)
  let stride=Math.floor(before/PI)!==Math.floor(p.phase/PI)&&vel>1.1
- p.dir+=atan2(sin(dir-p.dir),cos(dir-p.dir))*(1-Math.exp(-dt*11));p.root.rotation.set(0,p.dir,0)
- let prep=phase==='flight'&&isActive&&queued&&!f.miss&&eta<.66&&eta>-.065&&p.pos.distanceTo(goal.pos)<max(1,eta*(jump(shot)?7.9:7)+.5)
- if(prep&&shot===7&&eta<.09&&eta>=0){
- if(p.act!==7||now-p.at>1)p.landAt=now+eta-.028
- p.act=7;p.at=now+eta;p.facing=p.dir
+ // Let the player finish absorbing the landing before turning to cover.
+ // Steering and the planned contact retain priority on the next ball.
+ const recovery=footAttack(action)?bound((t-.49)/.38,0,1):jump(action)?bound((t-p.legsDown(action))/.21,0,1):action===7?bound((t-.54)/.31,0,1):1
+ const liveBall=isActive&&phase==='flight'&&eta<.46
+ const limit=liveBall||action<0||t<0||t>1.04?Infinity:dt*9.6*recovery
+ const yaw=atan2(sin(dir-p.dir),cos(dir-p.dir))*(1-Math.exp(-dt*11))
+ p.dir+=bound(yaw,-limit,limit);p.root.rotation.set(0,p.dir,0)
+ // A committed slide must play through even if the foot falls short.
+ const diving=shot===7&&f?.defended
+ let prep=phase==='flight'&&isActive&&queued&&!f.miss&&eta<.66&&eta>-.065&&(diving||p.pos.distanceTo(goal.pos)<max(1,eta*(jump(shot)?7.9:7)+.5))
+ if(prep&&shot===7&&eta<(diving?.39:.09)&&eta>=0){
+ if(!f.landedSlide){p.landAt=now+eta-.028;f.landedSlide=true}
+ p.special=p.strikePower=0;p.act=7;p.at=now+eta;p.facing=p.dir
  }
  let side=(cos(p.dir)*p.vel.x-sin(p.dir)*p.vel.z)/max(vel,.1)
  let forward=(sin(p.dir)*p.vel.x+cos(p.dir)*p.vel.z)/max(vel,.1)
@@ -611,21 +877,22 @@ function run(dt){
  let reaction=phase==='point'?bound((timer-.15)/.47,0,1)*(lastWinner===(i>>1)?1:-1):0
  const fake=prep&&f.decoy&&eta>.096
  const gather=phase==='flight'&&isActive&&hits===2&&!queued&&!f.miss?bound((.63-eta)*4,0,1)*bound((eta+.05)*6,0,1):0
- let display=prep?shot:action,clock=prep?-eta:t
+ let display=prep?shot:action,clock=prep?-eta:t,sp=prep?boostFor(shot):p.special,drive=prep?strikePower(shot):p.strikePower
+ let wing=prep?finishWing(shot):p.finishWing
  // A player who has left the sand must finish landing even on a missed ball.
- if(prep&&jump(shot)&&eta<=p.legsDown(shot)){
- if(!p.airMove){takeOff(p,p.dir);p.airMove={}}
- p.airMove.n=shot;p.airMove.at=now+eta
+ if(prep&&jump(shot)&&eta<=p.legsDown(sp?specialMoves[sp]:shot)){
+ if(!p.airMove){takeOff(p,p.dir);p.airMove={};if(sp)view.puff(p.pos.x,p.pos.z,18)}
+ p.airMove.n=shot;p.airMove.special=sp;p.airMove.drive=drive;p.airMove.wing=wing;p.airMove.at=now+eta
  }else if(p.airMove&&!prep){
  const air=p.airMove
  if(now<air.at+1.05){
- display=air.n;clock=now-air.at
- if(!air.landed&&clock>=p.legsDown(air.n)){footfall(p,air.n,clock);air.landed=true}
+ display=air.n;sp=air.special;drive=air.drive;wing=air.wing;clock=now-air.at
+ if(!air.landed&&clock>=p.legsDown(sp?specialMoves[sp]:air.n)){footfall(p,air.n,clock);air.landed=true}
  }else p.airMove=null
  }
  const chest=display===1?(prep?chestTake():p.chest):0
- p.pose(now,vel,p.phase,display,clock,bound((B.y-1.4)*.35,0,1),side,reaction,true,forward,p.gaze,p.guard,p.brake,fake?f.decoy*bound((eta-.096)*8,0,1):0,gather,p.cut,chest)
- if(p.landAt&&now>=p.landAt){footfall(p,p.act,t);p.landAt=0}
+ p.pose(now,vel,p.phase,display,clock,bound((B.y-1.4)*.35,0,1),side,reaction,true,forward,p.gaze,p.guard,p.brake,fake?f.decoy*bound((eta-.096)*8,0,1):0,gather,p.cut,chest,sp,drive,wing)
+ if(p.landAt&&now>=p.landAt){footfall(p,p.act,t);if(p.special)view.puff(p.pos.x,p.pos.z,16);p.landAt=0}
  if(stride&&!p.landAt&&!p.airMove&&!prep&&!(footAttack(action)&&t<.78)&&!(action===7&&t<.95)){
  let pt=p.footAt(sin(p.phase)>0?1:0);view.puff(pt.x,pt.z,7);view.mark(pt.x,pt.z,p.dir,.28)
  }
@@ -646,7 +913,7 @@ function run(dt){
  }else if(eta<=0&&eta>-.056&&queued&&!f.shortDive&&p.pos.distanceTo(goal.pos)<.47){
  const reach=p.contact(shot).distanceTo(B)
  if(reach<(shot===7?.6:.52)&&!(jump(shot)&&B.z*sign(active)<.005)){
- p.pose(now,0,p.phase,shot,0,.5);execute(p,shot)
+ p.impactPose(now,p.phase,shot,boostFor(shot),strikePower(shot),finishWing(shot));execute(p,shot)
  }else if(eta<-.04)f.miss=true
  }else if(eta<=-.056)f.miss=true
  }else if(phase==='point'){
@@ -659,13 +926,13 @@ function run(dt){
  }else nextPoint()
  }
  }
- if(phase==='flight'||phase==='point'&&timer<.32)director.record(view,players,now)
+ if(phase==='flight'||phase==='point'&&timer<.32)director.record(view,players,now,phase==='flight'?flight.special:0)
 }
 function nAttack(){return jump(shot)}
 function render(dt){
  if(phase==='replay'){
  $('bar').hidden=true;$('tip').hidden=true
- $('cinema').hidden=false;$('lance').textContent=director.last.block?'Bloqueio de cabeça':moves[director.last.n];director.show(view,players,dt)
+ $('cinema').hidden=false;$('lance').textContent=director.last.block?'Bloqueio de cabeça':specialNames[director.last.special]||(director.last.lob?'Lob':moves[director.last.n]);director.show(view,players,dt)
  return
  }
  $('live').hidden=!statOpen;if(statOpen)$('live').innerHTML=numbers()
@@ -687,7 +954,9 @@ function render(dt){
  const target=choosing?courtTarget(...choosing,-5.9):pending?preview:null
  const targetZ=target?target.z:aimZ
  view.aim.visible=mine&&(aiming()||!!target)
- view.aim.position.set(target?target.x:aimX,.026,turn?-targetZ:targetZ)
+ const sp=boostFor(shot)
+ const mark=sp?specialTarget(sp,target?target.x:aimX,-targetZ,abs(view.target.position.z)):drop(shot)?{z:tipDepth(shot,-targetZ)}:null
+ view.aim.position.set(mark?.x??target?.x??aimX,.026,(turn?1:-1)*(mark?.z??-targetZ))
  let cam=view.cam,C=cam.position,near=bound((max(pl.pos.z,players[0].pos.z-.65,players[1].pos.z-.65,B.z-.52,goal?goal.pos.z-.45:0)-3.7)/4.8,0,1),follow=1-Math.exp(-dt*3.9)
  if(phoneView())phoneCam.follow(cam,players,pl,B,dt,side)
  else{
@@ -708,15 +977,14 @@ function render(dt){
  view.marker.visible=view.aim.visible=false
  }
  }
- view.draw(dt)
+ view.draw(dt,phase==='flight'?flight?.special:0)
  const myAim=view.aim.visible&&
  (useTouch()?(choosing||pending||phase==='kick'||phase==='flight'):phase==='flight'&&hits===2&&queued)
  touch.mark(myAim?view.aim.position.clone().project(cam):null)
  if(multi){multiHUD();return}
- let msg=phase==='point'?'':phase==='ready'||phase==='kick'?(controlled(active)?'<em>ESPAÇO</em> &nbsp; Sacar &nbsp; · &nbsp; Setas para mirar':turn?'Saque adversário':'Saque do parceiro'):turn?'Prepare a defesa':!controlled(active)?'Seu parceiro vai tocar':flight.miss?'Bola em jogo':(queued?'<em>✓ '+(flight.trick||moves[shot])+'</em>':'<em>Espaço</em> '+moves[shot])+' &nbsp; / &nbsp; '+['Recepção','Levantamento','Ataque'][hits]
+ let msg=phase==='point'?'':phase==='ready'||phase==='kick'?(controlled(active)?'<em>ESPAÇO</em> &nbsp; Sacar &nbsp; · &nbsp; Setas para mirar':turn?'Saque adversário':'Saque do parceiro'):turn?'Prepare a defesa':!controlled(active)?'Seu parceiro vai tocar':flight.miss?'Bola em jogo':(queued?'<em>✓ '+shotLabel()+'</em>':'<em>Espaço</em> '+moves[shot])+' &nbsp; / &nbsp; '+['Recepção','Levantamento','Ataque'][hits]
  if(phase==='flight'&&!turn&&controlled(active)&&!flight.miss){
- if(!hits&&drop(flight.kind))msg=queued?'<em>✓ Rasgada</em> &nbsp; · &nbsp; Defesa de pingo':'Pingo! &nbsp; <em>F &nbsp; Rasgada</em>'
- else if(!hits&&!flight.override)msg='Defesa automática &nbsp; · &nbsp; <em>'+moves[shot]+'</em>'
+ if(!hits&&!flight.override)msg='<em>Z</em> Defesa · '+moves[shot]
  else if(hits===1)msg=!queued?'<em>Z</em> Peito &nbsp; <em>X</em> Coxa &nbsp; <em>C</em> Chapa &nbsp; <em>V</em> De segunda':'<em>✓ '+moves[shot]+'</em> &nbsp; / &nbsp; '+(strike(shot)?'Ataque de segunda':'Levantamento')
  }
  if(phase==='flight'&&hits===2&&!turn&&!queued&&controlled(active))msg='<em>Segure o golpe</em> · Mire com as setas'
@@ -724,10 +992,11 @@ function render(dt){
  if(phase==='flight'&&flight.trick&&hits!==2)msg='<em>'+flight.trick+'</em> &nbsp; '+msg
  if(present>0)msg=homeNames()+' &nbsp; <em>×</em> &nbsp; '+rival()+' &nbsp; · &nbsp; <em>Espaço</em> Sacar'
  if(useTouch()&&phase!=='point'){
- msg=turn?'Prepare a defesa':!controlled(active)?'Seu parceiro vai tocar':phase==='ready'?serveHint():phase==='kick'?'Saque':queued?'✓ '+(flight.trick||moves[shot]):hits===2?'Segure o golpe e mire':hits===1?'Escolha o levantamento':drop(flight.kind)?'Pingo! Use a rasgada':'Defesa automática'
+ msg=turn?'Prepare a defesa':!controlled(active)?'Seu parceiro vai tocar':phase==='ready'?serveHint():phase==='kick'?'Saque':!hits&&!flight.override?'Defesa · '+moves[shot]:queued?'✓ '+shotLabel():hits===2?'Segure o golpe e mire':hits===1?'Escolha o levantamento':'Defesa'
  }
- if(phase==='flight'&&!turn&&controlled(active)&&queued&&jump(shot))msg+='<i><b style="width:'+Math.round(100*power(flight))+'%"></b></i>'
- let tip=$('tip');tip.hidden=!msg;let html=present?msg:'<em>'+ath[uid]+'</em> &nbsp; &nbsp; '+msg
+ if(phase==='flight'&&!turn&&controlled(active)&&queued&&jump(shot))msg+=powerBar()
+ if(!turn&&controlled(active))msg=touchTip()||msg
+ let tip=$('tip');tip.hidden=!msg;let html=present||msg.includes('class="rhythm')?msg:'<em>'+ath[uid]+'</em> &nbsp; &nbsp; '+msg
  if(tip.innerHTML!==html)tip.innerHTML=html
  keyboardBar(!turn&&controlled(active))
 }
@@ -747,7 +1016,7 @@ document.addEventListener('change',e=>{
  if(k==='site')setPlace(conf.site)
  if(k==='pointsIdx')conf.points=conf[k]?18:7
  if(k==='mode'&&state==='paused'&&phase==='flight'){
- if(!hits)prepareTouch()
+ if(!hits){prepareTouch();setupBeat()}
  else queued=!controlled(active)||!!flight.override
  }
 })
@@ -793,7 +1062,8 @@ document.addEventListener('click',e=>{
  else if(k==='keep'){draft.name||='Atleta';career.duo[editorId]=draft;persist();editor(editorId);$('saved').textContent=saveOK?'Atleta salvo neste navegador.':'Armazenamento local indisponível.'}
  else if(k==='quick'){conf.cup=0;setup()}
  else if(k.startsWith('cup')&&k!=='cups'){conf.cup=+k.slice(3);setPlace([0,0,1,4,3][conf.cup]);setup()}
- else if(k==='feint'||k.startsWith('move')){labFeint=k==='feint';labMove=labFeint?8:+k.slice(4);labTime=.44;labUI()}
+ else if(/^special[123]$/.test(k)){labSpecial=+k.slice(-1);labMove=specialMoves[labSpecial];labFeint=false;labTime=.44;labUI()}
+ else if(k==='feint'||k.startsWith('move')){labSpecial=0;labFeint=k==='feint';labMove=labFeint?8:+k.slice(4);labTime=.44;labUI()}
  else if(k==='slow'){slow=!slow;labUI()}
  else if(k==='angle')angle=(angle+1)%4
  else if(k==='start'||k==='retry'){stage=0;start()}
@@ -806,7 +1076,7 @@ const heldCodes=new Map()
 const setBindings=new Map([['KeyZ','KeyZ'],['KeyX','KeyC'],['KeyC','KeyV'],['KeyV','KeyE']])
 addEventListener('keydown',e=>{
  let k=e.code
- if($('studio')||$('prefs'))return
+ if($('studio')||$('prefs')||$('choices'))return
  if(state==='film'&&k==='KeyM'){highlights[clipIdx].alt=!highlights[clipIdx].alt;return}
  if(state==='film'&&['Escape','Space','Enter'].includes(k)){e.preventDefault();clipIdx=k==='Escape'?highlights.length:clipIdx+1;clipPlay();return}
  if(k==='Tab'&&state==='play')e.preventDefault()
@@ -815,6 +1085,8 @@ addEventListener('keydown',e=>{
  if(k==='Space'||k.startsWith('Arrow'))e.preventDefault()
  if(e.repeat)return
  const attacking=state==='play'?phase==='flight'&&hits===2:!e.shiftKey
+ // V on the second touch still uses the internal KeyE command.
+ if(state==='play'&&k==='KeyE')return
  if(state==='play'&&phase==='flight'&&hits===1&&setBindings.has(k))k=setBindings.get(k)
  else if(attacking&&attackBindings.has(k))k=attackBindings.get(k)
  else if(directionalKeys.includes(k)){
@@ -836,10 +1108,11 @@ addEventListener('keydown',e=>{
  n=h||v?directedShot(key,h*2.7,-5.1+v*2.4,-1.6):key==='KeyX'?6:5
  }
  if(n===8&&k!=='KeyY'&&!labFeint&&labMove===8&&labTime<.91)n=12
- if(n!=null){labFeint=k==='KeyY';labMove=n;labTime=.43;labUI()}return
+ if(n!=null){labSpecial=0;labFeint=k==='KeyY';labMove=n;labTime=.43;labUI()}return
  }
  })
 function playKey(k){
+ if(phase==='flight'&&hits===2&&flight?.armed&&(k==='KeyY'||k==='KeyT'))return
  if(multi&&k==='KeyQ')return
  if(phase==='replay'){
  if(k==='KeyM')director.alt=!director.alt
@@ -867,7 +1140,7 @@ function playKey(k){
  }
  if(k==='KeyQ'&&!multi&&!conf.mode&&phase==='flight'){
  if(turn)select^=1
- else if(!hits){active^=1;select=active;prepareTouch()}
+ else if(!hits){if(flight.defended||flight.beat?.delta!=null)return;active^=1;select=active;prepareTouch();setupBeat()}
  }
 }
 addEventListener('keyup',e=>{
@@ -885,7 +1158,7 @@ function frame(t){
  if(state==='play'&&!multi?.guest&&phase==='flight'&&footAttack(shot)&&flight.timeTo(height(shot))-flight.age<.33&&queued&&!flight.miss)dt*=.85
  if(state==='play'&&!['replay','point'].includes(phase)&&(!multi||multi.online)){
  const mine=multi?.online?multi.order[active]===multi.id:controlled(active)
- touch.show(!mine?'move':phase==='ready'||phase==='kick'?'serve':hits===0&&!firstAttack()?'receive':['defend','set','attack'][hits])
+ touch.show(!mine?'move':phase==='ready'||phase==='kick'?'serve':hits===0&&!firstAttack()?'receive':['defend','set','attack'][hits],hits===2&&flight?.eligible?(flight.armed?2:1):0)
  }else touch.off()
  if(state==='play')gamepads()
  if(state==='play'&&multi?.guest)guestFrame(t,dt)
@@ -926,6 +1199,7 @@ function editor(id=0){
  view.people[id].customize(draft)
  let inputs=[['build','Porte',['Atlético','Leve','Forte']],['tone','Pele',['Bronze','Castanha','Clara','Escura','Dourada']],['curls','Corte',['Baixo','Cacheado']],['color','Cabelo',['Preto','Castanho','Loiro','Prata']],['beard','Barba',['Rosto liso','Curta']],['ink','Tatuagem',['Sem','Faixas']],['gear','Acessório',['Sem','Óculos','Munhequeira']],['kit','Cores',['Maré','Cobalto','Coral','Violeta','Verde','Ouro']],['suit','Uniforme',['Bermuda','Short curto','Sunga']],['left','Pé de ataque',['Direito','Esquerdo']],['cheer','Comemoração',['Braços ao alto','Um braço','Punhos fechados']]]
  layer.innerHTML='<section class="panel editBox"><div class="meta">Vestiário &nbsp; / &nbsp; Nº '+(id+1)+'</div><h2>Minha dupla</h2><div class="row">'+labels().map((n,i)=>button('edit'+i,n,i===id?'primary':'')).join('')+'</div><div class="opts fields">'+['name','alias'].map((k,i)=>'<label>'+(i?'Apelido':'Nome')+'<input id="ed'+k+'" maxlength="14" value="'+draft[k]+'"></label>').join('')+'<label>Altura em cm<input id="edcm" type="number" value="'+draft.cm+'" min="160" max="205"></label>'+inputs.map(([k,n,v])=>selectList('ed'+k,n,v,draft[k])).join('')+'</div><div class="row">'+button('rotate','Girar')+button('home','Voltar')+button('keep','Salvar','primary')+'</div><p id="saved">Salve antes de trocar de atleta.</p></section>'
+ decorateChoices(layer)
 }
 document.addEventListener('input',e=>{
  if(state!=='edit'||!e.target.id.startsWith('ed'))return
@@ -980,7 +1254,7 @@ function campaign(){
  start()
 }
 function readTrick(k){
- if(k!=='KeyY'||phase!=='flight'||!controlled(active)||hits===0)return
+ if(k!=='KeyY'||phase!=='flight'||!controlled(active)||hits===0||flight.beat?.delta!=null)return
  const f=flight
  if(hits===1){hitKey(-1);f.fakeSet=true}
  else if(queued&&(shot===10||shot===11)){f.decoy=-Math.sign(aimX)}
@@ -1005,7 +1279,7 @@ function clipPlay(){
  const c=highlights[clipIdx]
  if(!c){layer.innerHTML=report;state='result';$('cinema').hidden=true;toolbox();return}
  clearUI('film');$('tip').hidden=$('bar').hidden=$('board').hidden=true
- $('cinema').hidden=false;$('lance').textContent=moves[c.last.n]+' · '+(clipIdx+1)+' / '+highlights.length
+ $('cinema').hidden=false;$('lance').textContent=(specialNames[c.last.special]||(c.last.lob?'Lob':moves[c.last.n]))+' · '+(clipIdx+1)+' / '+highlights.length
  c.begin(view,players,c.at)
 }
 function result(){
@@ -1018,7 +1292,7 @@ function result(){
  button('home','Menu')+(careerMode?button('career','Carreira','play'):button(advance?'advance':'retry',advance?'Avançar':conf.cup?'Recomeçar copa':'Revanche','play')),false)
  report=layer.innerHTML
 }
-const second={ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',Enter:'Space',KeyU:'KeyZ',KeyI:'KeyC',KeyO:'KeyV',KeyJ:'KeyX',KeyK:'KeyB',KeyN:'KeyF',KeyP:'KeyE',KeyL:'KeyY',KeyH:'KeyT'}
+const second={ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',Enter:'Space',KeyU:'KeyZ',KeyI:'KeyC',KeyO:'KeyV',KeyJ:'KeyX',KeyK:'KeyB',KeyP:'KeyE',KeyL:'KeyY',KeyH:'KeyT'}
 const axes={KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'}
 import {session,pack,unpack,invite,inviteCode,savedLobby} from './online.js'
 let pads=[{},{}],sent=0,netId=0,netCup=false,hold=false,roomCode='',nickname='',ping=0
@@ -1034,7 +1308,7 @@ function network(){
  const nick=nickname||(labels()[0]==='Caio'?'Caio '+(1000+Math.floor(random()*9000)):labels()[0])
  panel('Multijogador','Maré Alta • 6.0',
  (saved&&(!code||saved.code===code)?button('returnRoom','Voltar à sala '+saved.code,'primary'):'')+
- (can?'<div class="netGrid"><div><label>Seu apelido<input id="netNick" maxlength="14" value="'+clean(nick)+'"></label>'+button('find','Buscar adversário','primary')+'<p>Duelo rápido • cada pessoa controla uma dupla. Vence quem chegar a sete com dois de vantagem.</p></div><div>'+selectList('netMode','Sala privada',['Duelo • 2 pessoas','2 × 2 • 4 pessoas','Torneio • 4 pessoas'],0)+selectList('netSite','Quadra',places,conf.site)+button('createRoom','Criar sala')+'</div></div><div class="row join"><input id="netCode" aria-label="Código da sala" maxlength="8" placeholder="Código da sala" value="'+code+'">'+button('joinRoom','Entrar',code?'primary':'')+button('ranking','Ranking')+'</div><p class="sm" role="status" id="netMsg">'+(code?'Convite recebido. Use um apelido diferente do anfitrião.':location.hostname==='127.0.0.1'||location.hostname==='localhost'?'Servidor local • o link deste computador só funciona aqui.':'Use um apelido público. O placar e os apelidos podem aparecer no ranking.')+'</p>':'<p>Para jogar em rede, abra o endereço do servidor.</p>')+
+ (can?'<div class="netGrid"><div><h3>'+icon('online')+'Duelo rápido</h3><label>Seu apelido<input id="netNick" maxlength="14" value="'+clean(nick)+'"></label>'+button('find','Buscar adversário','primary')+'<p>Cada pessoa controla uma dupla. Vence quem chegar a sete com dois de vantagem.</p></div><div><h3>'+icon('team')+'Sala privada</h3>'+selectList('netMode','Formato',['Duelo • 2 pessoas','2 × 2 • 4 pessoas','Torneio • 4 pessoas'],0)+selectList('netSite','Quadra',places,conf.site)+button('createRoom','Criar sala')+'</div></div><div class="row join"><input id="netCode" aria-label="Código da sala" maxlength="8" placeholder="Código da sala" value="'+code+'">'+button('joinRoom','Entrar',code?'primary':'')+button('ranking','Ranking')+'</div><p class="sm" role="status" id="netMsg">'+(code?'Convite recebido. Use um apelido diferente do anfitrião.':location.hostname==='127.0.0.1'||location.hostname==='localhost'?'Servidor local • o link deste computador só funciona aqui.':'Use um apelido público. O placar e os apelidos podem aparecer no ranking.')+'</p>':'<p>Para jogar em rede, abra o endereço do servidor.</p>')+
  '<details class="lan"><summary>Jogar no mesmo aparelho</summary><div class="row">'+button('local','Dois no teclado')+button('coop','Dupla contra CPU')+'</div><p class="sm">J1 usa WASD, Espaço e F. Usa Z X C V no segundo e no terceiro toque. J2 usa setas, Enter e N. Levanta com U I O e ataca com J K H L. No cooperativo, cada um controla um atleta.</p></details>',
  button('home','Voltar'))
  if(!can)$('layer').querySelector('details').open=true
@@ -1097,7 +1371,11 @@ function updateRematch(again,changed=false){
  [...new Set(order.slice(n*2,n*2+2))].map(i=>'<span class="'+(ready[i]?'confirmed':'')+'">'+names[i]+(i===netId?' <small>Você</small>':'')+(ready[i]?'<b aria-label="Confirmado">✓</b>':'')+'</span>').join('')+'</div>'
  $('againGrid').innerHTML=side(0)+side(1)
  $('againCount').textContent=ready.filter(Boolean).length+' de '+names.length+' confirmados'
- if($('netRematchPartner'))$('netRematchPartner').value=order[order.indexOf(0)^1]
+ const partner=$('netRematchPartner')
+ if(partner){
+ partner.value=order[order.indexOf(0)^1]
+ partner.parentElement.setAttribute('aria-label',partner.getAttribute('aria-label')+', '+partner.selectedOptions[0]?.text)
+ }
  const vote=layer.querySelector('[data-do="voteAgain"]')
  vote.textContent=accepted?'Cancelar confirmação':'Revanche'
  vote.classList.toggle('primary',!accepted)
@@ -1184,6 +1462,7 @@ function onNet(m){
  multi.match=m.match
  if(m.checkpoint){
  const cp=m.checkpoint
+ if(validCharge(cp.charge))charge=cp.charge.slice()
  score=cp.score;serve=cp.serve;servers=cp.servers
  flip=!!(Math.floor((score[0]+score[1])/6)%2)
  matchVenue()
@@ -1192,10 +1471,14 @@ function onNet(m){
  }
  $('signal').hidden=false;$('signal').textContent=ping?ping+' ms':'Conectado'
  }
- if(m.type==='key'&&state==='play')input(m.id,m.k,m.on)
+ if(m.type==='key'&&state==='play'){
+ // A late defense packet must never turn into a chest set.
+ if(m.defense&&(phase!=='flight'||hits!==0))return
+ input(m.id,m.k,m.on,m.rh)
+ }
  if(m.type==='aim'&&multi?.online&&!multi.guest)placeShot(m.id,m.k,m.x,m.z,m.auto)
  if(m.type==='serve'&&multi?.online&&!multi.guest)placeServe(m.id,m.x,m.z)
- if(m.type==='pose'&&multi?.guest)receive(unpack(m),m.trick,m.kind,m.reason)
+ if(m.type==='pose'&&multi?.guest)receive(unpack(m),m.trick,m.kind,m.reason,m.rh,m.sp,m.pw)
  if(m.type==='rematch')updateRematch(m.again,m.changed)
  if(m.type==='end'){
  state='result';$('signal').hidden=true;touch.off()
@@ -1221,16 +1504,25 @@ function netFinish(){tx({type:'end',match:multi.match,score})}
 function sendFrame(t){
  if(!multi?.online||multi.guest||t-sent<48)return
  sent=t
- tx({type:'pose',b:pack(players),trick:flight?.trick||undefined,kind:phase==='flight'?flight.kind:undefined,
- reason:phase==='point'?pointReason:undefined,checkpoint:phase==='point'?{servers,served:players.map(p=>!!p.served)}:undefined,a:[
+ tx({type:'pose',b:pack(players),rh:beatData(),pw:phase==='flight'&&queued&&hits&&jump(shot)?Math.floor(100*power(flight)):undefined,sp:[...charge,+!!flight?.eligible,+!!flight?.armed,flight?.special||0],trick:flight?.trick||undefined,kind:phase==='flight'?flight.kind:undefined,
+ reason:phase==='point'?pointReason:undefined,checkpoint:phase==='point'?{servers,charge:charge.slice(),served:players.map(p=>!!p.served)}:undefined,a:[
 view.ball.position.toArray(),view.ball.quaternion.toArray(),score,turn,hits,active,shot,queued,phase,serve,aimX,aimZ,!!flight?.miss,phase==='flight'&&!flight.miss?view.target.position.toArray():null,stats[2],lastWinner]})
 }
-function receive(a,trick,kind,reason){
+function receive(a,trick,kind,reason,packet,sp,pw){
  if(!Array.isArray(a)||a.length!==17||a[6]<0||a[6]>3||!Number.isInteger(a[6])||a[7]<0||a[7]>=moves.length||!Number.isInteger(a[7])||a[1]?.length!==3||a[2]?.length!==4||a[3]?.length!==2||a[14]!==null&&(!Array.isArray(a[14])||a[14].length!==3||!a[14].every(Number.isFinite))||!Array.isArray(a[0])||a[0].length!==4||!a[0].every(p=>Array.isArray(p)&&p.length===70&&p.every(Number.isFinite))||![1,2,3].every(i=>Array.isArray(a[i])&&a[i].every(Number.isFinite))||![4,5,6,7,10,11,12,15,16].every(i=>Number.isFinite(a[i]))||!['ready','kick','flight','point'].includes(a[9]))return
  multi.prev=multi.cur||a;multi.cur=a;multi.at=performance.now()
  let old=score.join()+serve
  ;[score,turn,hits,active,shot,queued,phase,serve,aimX,aimZ]=a.slice(3,13)
- flight={miss:a[13],kind:Number.isInteger(kind)&&moves[kind]?kind:0,trick:Object.values(tricks).includes(trick)?trick:null};lastWinner=a[16]
+ flight={packet,miss:a[13],kind:Number.isInteger(kind)&&moves[kind]?kind:0,trick:Object.values(tricks).includes(trick)?trick:null};lastWinner=a[16]
+ flight.powerPct=Number.isInteger(pw)&&pw>=0&&pw<=100?pw:null
+ flight.result=packet?.[4]
+ if(Array.isArray(sp)&&sp.length===5&&validCharge(sp.slice(0,2))){
+ if(sp[0]!==charge[0]||sp[1]!==charge[1]){charge=sp.slice(0,2);updateMeters()}
+ flight.eligible=phase==='flight'&&hits===2&&sp[2]===1&&charge[turn]===100
+ flight.armed=flight.eligible&&sp[3]===1
+ flight.special=Number.isInteger(sp[4])&&specialNames[sp[4]]?sp[4]:0
+ if(stats[2]!==a[15]&&flight.special)specialSound(flight.special)
+ }
  if(phase!=='point')$('point').hidden=true
  else if($('point').hidden||old!==score.join()+serve)pointNotice(lastWinner,typeof reason==='string'?reason.slice(0,40):'')
  if(old!==score.join()+serve){board();view.cheer();audioHit(-1)}
@@ -1260,65 +1552,90 @@ function keyboardBar(mine){
  const attack=stage===2,setting=stage===1
  const side=attack&&!mobile&&!shared?(multi?.guest?view.target.position.x:contactSide()):0
  const wing=abs(side)<.25?0:Math.sign(side)*viewerSide()
- const cache=[mobile,who,!!shared,stage,serveNow,phase,shot,queued,!!conf.mode,!!multi,firstAttack(),flight?.trick,wing].join('|')
+ const boost=attack&&flight?.eligible,armed=boost&&flight.armed
+ const lob=attack&&queued&&isLob(shot)
+ const cache=[boost,armed,lob,mobile,who,!!shared,stage,serveNow,phase,shot,queued,!!conf.mode,!!multi,firstAttack(),flight?.trick,wing,!!beatData()?.[3]].join('|')
  if(bar.dataset.context===cache)return
  bar.dataset.context=cache
  const key=([k,name,id],lit=false)=>{
  if(wing&&id===10)k='Z + ↓ + '+(wing<0?'→':'←')
+ if(wing&&name==='Lob cruzado')k='Z + ↑ + '+(wing<0?'→':'←')
  if(wing&&id===11)k='Z + '+(wing<0?'←':'→')
  const click=!multi&&id!=null&&(mine||id===-3)
  const tag=click?'button':'span'
- const selected=stage===2&&flight.trick?name===flight.trick:stage>=0&&id!=null&&shot===id&&(queued||shot===7)
- return '<'+tag+(click?' type="button" data-play="'+id+'"':'')+' class="'+(selected?'on':lit?'suggest':'')+'"><kbd>'+k+'</kbd>'+name+'</'+tag+'>'
+ const selected=lob?name==='Lob cruzado':stage===0&&id===1?!!beatData()?.[3]:stage===2&&flight.trick?name===flight.trick:stage>=0&&id!=null&&shot===id&&(queued||shot===7)
+ return '<'+tag+(click?' type="button" data-play="'+id+'"':'')+' class="'+(armed&&[5,6,8].includes(id)?'gold':selected?'on':lit?'suggest':'')+'"><kbd>'+k+'</kbd>'+name+'</'+tag+'>'
  }
  let html=who?'<span class="owner">'+who+'</span>':''
  if(!mobile){
  if(shared){
- for(const [label,move,serveKey,f,z,c,v,e,x,b,t,y] of [['J1','WASD','Espaço','F','Z','X','C','V','Z','X','C','V'],['J2','Setas','Enter','N','U','I','O','P','J','K','H','L']]){
- const actions=[[move,'Mover / mirar'],[serveKey,'Sacar / atacar'],[f,'Rasgada']]
+ for(const [label,move,serveKey,z,c,v,e,x,b,t,y] of [['J1','WASD','Espaço','Z','X','C','V','Z','X','C','V'],['J2','Setas','Enter','U','I','O','P','J','K','H','L']]){
+ const player=label==='J1'?0:1
+ const actions=[[move,'Mover / mirar'],[serveKey,'Sacar / atacar'],...(stage<1?[[z,'Defesa']]:[])]
  const lifts=[[z,'Peito'],[c,'Coxa'],[v,'Chapa'],[e,'De segunda']]
- const shots=[[x,moves[6]],[b,moves[5]],[t,'Ombro'],[y,'Finta']]
+ const shots=armed&&multi.order[active]===player?[[x,'Cravada'],[b,'Shark Martelo'],[x+(player?' + ↓':' + S'),'Pingo Curto']]:[[x,moves[6]],[b,moves[5]],[t,'Ombro'],[y,'Finta']]
  html+='<div class="keyRow"><strong>'+label+'</strong>'+actions.map(a=>key(a)).join('')+
- (attack?'':'<strong>2º</strong>'+lifts.map(a=>key(a)).join(''))+
- (setting?'':'<strong>3º</strong>'+shots.map(a=>key(a)).join(''))+'</div>'
+ (attack||stage===0?'':'<strong>2º</strong>'+lifts.map(a=>key(a)).join(''))+
+ (setting||stage===0?'':'<strong>3º</strong>'+shots.map(a=>key(a)).join(''))+'</div>'
  }
  }else{
  const aim=serveNow||attack||queued&&setting&&strike(shot)
  const moving=[aim?'WASD':'WASD / Setas','Mover']
  const set=[['Z','Peito',1],['X','Coxa',3],['C','Chapa',4],['V','De segunda',-1]]
- const main=attack?[...attackHints,['Setas','Mirar'],['Espaço','Atacar',0]]:
+ const main=armed?[['Z','Cravada',6],['X','Shark Martelo',5],['Z + ↓','Pingo Curto',8],['Setas','Mirar']]:
+ attack?[...attackHints,['Setas','Mirar'],['Espaço','Atacar',0]]:
  setting?[...set,['Y','Finta']]:
  serveNow?[['Espaço','Sacar',0],['Setas','Mirar']]:
- [['F','Rasgada',7],...(stage===0&&firstAttack()?[['R','De primeira',-2]]:[]),...(stage===0&&!multi&&!conf.mode?[['Q','Trocar']]:[])]
+ [['Z','Defesa',1],...(stage===0&&firstAttack()?[['R','De primeira',-2]]:[]),...(stage===0&&!multi&&!conf.mode?[['Q','Trocar']]:[])]
  html+=key(moving)+main.map(a=>key(a,mine)).join('')
- if(attack)html+=comboHints.map(a=>key(a)).join('')
- else if(!setting)html+='<strong>2º toque</strong>'+set.map(a=>key(a.slice(0,2))).join('')+
+ if(attack&&!armed)html+=comboHints.map(a=>key(a)).join('')
+ else if(stage<0)html+='<strong>2º toque</strong>'+set.map(a=>key(a.slice(0,2))).join('')+
  '<strong>3º toque</strong>'+attackHints.map(a=>key(a.slice(0,2))).join('')
  html+=key(['Esc',multi?'Sair':'Pausa',-3])
  }
  }
  bar.innerHTML=html
 }
+function beatData(){
+ if(phase!=='flight'||!flight||flight.miss)return
+ return multi?.guest?remoteCue(flight.packet,performance.now()-multi.at):cuePacket(flight)
+}
+function touchTip(alt=false){
+ if(phase==='flight'&&hits===2&&!flight.miss&&charge[turn]===100){
+ if(flight.armed)return queued?specialNames[boostFor(shot)]:'Especial pronto · Escolha o golpe'
+ if(!flight.eligible)return ((flight.result??beatData()?.[4])>=3?'Bola de graça':'Fora da rede')+' · Especial guardado'
+ }
+ const packet=beatData()
+ if(!packet)return ''
+ if(!hits&&!packet[0]&&packet[3])return '✓ Defesa · '+moves[shot]
+ if(!hits&&packet[5])return 'Bola de graça · defesa assistida'
+ if(hits===2&&queued)return packet[4]>=3?'✓ Devolução alta · bola de graça':''
+ return timingTip(packet,useTouch(),alt,hits,moves[shot],specialNames[flight.special])
+}
 function multiHUD(){
  const a=multi.order[active],mine=!multi.online||a===multi.id,other=multi.coop&&turn
  const tag=other?'CPU':multi.online?(mine?'VOCÊ':turn?'EQUIPE B':'EQUIPE A'):'J'+(a+1)
  let alt=a===1&&!multi.online
- let cue=phase==='point'?(lastWinner?rival():homeNames())+' marcou':phase==='ready'||phase==='kick'?'Saque':!hits?shot===7?'Rasgada · '+(alt?'N':'F'):'Defesa automática':hits===1?'Levantar · '+(alt?'U I O P':'Z X C V'):'Atacar · '+(alt?'J K H L':'Z X C V')
+ let cue=phase==='point'?(lastWinner?rival():homeNames())+' marcou':phase==='ready'||phase==='kick'?'Saque':!hits?'Defesa · '+(alt?'U':'Z'):hits===1?'Levantar · '+(alt?'U I O P':'Z X C V'):'Atacar · '+(alt?'J K H L':'Z X C V')
  if(multi.online){
  cue=cue.split(' · ')[0]
  if(mine&&phase==='ready')cue=useTouch()?serveHint():'Espaço para sacar'
  if(mine&&phase==='flight'&&hits===2)cue=useTouch()?'Segure o golpe e mire':'Segure o golpe e mire com as setas'
  }
- if(phase==='flight'&&queued&&hits)cue=flight.trick||moves[shot]
+ if(phase==='flight'&&queued&&hits)cue=shotLabel()
  $('tip').hidden=false;$('tip').textContent=tag+'   /   '+ath[active]+'   ·   '+cue
+ const rhythm=mine&&!other&&touchTip(alt)
+ if(rhythm)$('tip').innerHTML=rhythm
+ else if(mine&&!other&&phase==='flight'&&hits&&queued&&jump(shot))$('tip').insertAdjacentHTML('beforeend',powerBar())
  keyboardBar(mine&&!other)
 }
-function input(id,k,on){
+function input(id,k,on,remote){
  if(state!=='play'||hold)return
  if(multi?.guest){
  if(on&&aimKey(k)){multi.preview=null;multi.sentAim=0}
  if(on&&combos[k])multi.preview=null
- tx({type:'key',k,on});return
+ const cue=on&&beatData()
+ tx({type:'key',k,on,defense:on&&k==='KeyZ'&&phase==='flight'&&!hits||undefined,rh:cue?.[0]?Math.round(cue[1]):undefined});return
  }
  if(multi){
  let set=multi.sets[id];if(!set)return
@@ -1328,7 +1645,10 @@ function input(id,k,on){
  }
  keys[k]=on
  if(!on){if(flight?.heldKey===k)flight.releasedAt=now;return}
+ const current=flight
+ if(current)current.remoteTime=remote
  playKey(k)
+ if(current)current.remoteTime=undefined
 }
 function localKey(k,on){
  let id=multi?.id||0
@@ -1345,8 +1665,8 @@ function gamepads(){
  if(j&&(!multi||multi.online))continue
  const p=controllers[j],down={},set=hits===1&&phase==='flight'
  if(p){
- const map=['Space',set?'KeyV':'KeyB',set?'KeyC':'KeyX','KeyF','KeyY','KeyE',null,'KeyT',null,null,null,null,'ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
- if(set)map[0]='KeyZ'
+ const map=['Space',set?'KeyV':'KeyB',set?'KeyC':'KeyX',null,'KeyY','KeyE',null,'KeyT',null,null,null,null,'ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
+ if(set||phase==='flight'&&!hits)map[0]='KeyZ'
  for(let i=0;i<map.length;i++)if(p.buttons[i]?.pressed&&map[i])down[map[i]]=true
  if(Math.abs(p.axes[0])>.4)down[p.axes[0]<0?'ArrowLeft':'ArrowRight']=true
  if(Math.abs(p.axes[1])>.4)down[p.axes[1]<0?'ArrowUp':'ArrowDown']=true
@@ -1412,7 +1732,7 @@ function placeShot(id,k,x,z,auto=false){
  if(!queued||!jump(shot)||!aimKey(k)||flight.heldKey!==k||flight.releasedAt!=null)return
  if(!Number.isFinite(x)||!Number.isFinite(z))return
  if(auto&&hits===2&&(k==='KeyX'||k==='KeyB')){
- const side=inputSide(),next=directedShot(k,x*side,z,contactSide()*side)
+ const side=inputSide(),next=flight.armed?(k==='KeyB'?5:z>=-3.45?8:6):directedShot(k,x*side,z,contactSide()*side)
  if(next!==shot&&flight.timeTo(height(next))-flight.age>.12){
  shot=next
  }
@@ -1450,7 +1770,7 @@ function settings(){
  }
  modal.querySelector('button').onclick=()=>modal.close()
  modal.onclose=()=>{modal.remove();last=performance.now()}
- info();modal.showModal()
+ decorateChoices(modal);info();modal.showModal()
 }
 if(location.protocol.startsWith('http')){
  const link=document.createElement('link');link.rel='manifest';link.href='/manifest.webmanifest';document.head.appendChild(link)

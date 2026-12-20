@@ -20,7 +20,7 @@ console.log(JSON.stringify(await ev(`(()=>{
 let results=[]
 for(let mode=0;mode<3;mode++)for(let l=0;l<3;l++){
  conf.mode=mode;conf.level=l;conf.points=7;keys.Space=true;start();let t=0;let count=0;let ss=[]
- while(state==='play'&&t<1700){keys.Space=phase==='ready';if(phase==='flight'&&!turn&&!queued)hitKey(hits===1?[1,3,4][count%3]:hits===0?7:[5,8,6,9,16,12,13,14,10,11,15][count%11]);run(1/90);t+=1/90;if(phase==='point'&&timer===0){ss.push(stats[2]-count);count=stats[2]}}
+ while(state==='play'&&t<1700){keys.Space=phase==='ready';if(phase==='flight'&&!turn&&!queued)hitKey(hits===1?[1,3,4][count%3]:hits===0?1:[5,8,6,9,16,12,13,14,10,11,15][count%11]);run(1/90);t+=1/90;if(phase==='point'&&timer===0){ss.push(stats[2]-count);count=stats[2]}}
  if(state!=='result')throw Error('game did not finish '+[mode,l,score,phase]);results.push([mode,l,score,stats,Math.round(t),Math.max(...ss)])
 }
 return [results,Array.from({length:moves.length},(_,i)=>{let a=checks.filter(([n])=>n===i);return [i,a.length,...[1,2].map(j=>a.reduce((s,r)=>s+r[j],0)/a.length)]})]

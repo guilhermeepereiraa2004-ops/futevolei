@@ -35,13 +35,14 @@ for(let [code,kind] of [['z',1],['x',3],['c',4],['v',6],['Space',0],['f',0],['',
  console.log('Set',code,r)
  if(kind?(r[0]!==(kind===6?0:2)||r[2]!==kind):r[1]!=='point')throw Error('invalid set')
 }
-for(let code of ['','Space','f']){
- await ev('keys={Space:true};start();turn=1;players[0].pos.set(-1.95,0,5.15);launch(V(-1.45,2.46,-1.22),V(-.58,.112,1.65),1.14,0,0,0,8);render(1)')
- if(!code)await shot('pingoF','render(.2)')
- if(code)await p.keyboard.press(code)
- let r=await ev('(()=>{for(let i=0;i<111;i++)run(1/90);return [hits,phase,flight.kind]})()')
+for(let code of ['','Space','f','early','z']){
+ await ev('keys={};start();turn=1;players[0].pos.set(-1.25,0,3.45);{const from=V(-1.45,2.46,-1.22),to=V(-.58,.112,1.65),t=specialFlight(0,from,to);launch(from,to,t.duration,0,0,0,8,.95,.4,false,0,t.g,t.brake)};render(1)')
+ if(code==='z')await ev('while(flight.age<flight.beat.at)run(1/90)')
+ if(!code)await shot('pingoZ','render(.2)')
+ if(code)await p.keyboard.press(code==='early'?'z':code)
+ let r=await ev('(()=>{const c=flight;for(let i=0;i<111&&phase==="flight"&&flight===c;i++)run(1/90);return [hits,phase,flight.kind]})()')
  console.log('Rasgada',code,r)
- if(code==='f'?(r[0]!==1||r[2]!==7):r[1]!=='point')throw Error('invalid rasgada')
+ if(code==='z'?(r[0]!==1||r[2]!==7):r[1]!=='point')throw Error('invalid rasgada')
 }
 }finally{await b.close()}
 })()`)

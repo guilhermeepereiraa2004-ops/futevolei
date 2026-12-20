@@ -18,7 +18,13 @@
 !/work/combos.cjs
 !/work/recepcao.cjs
 !/work/defesas.cjs
+!/work/tempo.cjs
+!/work/especiais.cjs
+!/work/tempo-online.cjs
 !/work/equilibrio.cjs
+!/work/desafio.cjs
+!/work/rasgada.cjs
+!/work/cabecadas.cjs
 !/work/evolucao.cjs
 !/work/rede.cjs
 !/work/previa3.cjs
@@ -75,6 +81,13 @@
 **/public6/
 !/work/modelo.cjs
 !/work/previa5.cjs
+!/work/fluidez.cjs
+!/work/preview-fluid.cjs
+!/work/preview-gestures.cjs
+!/work/preview-attacks.cjs
+!/work/preview-shark.cjs
+!/work/menus.css
+!/work/menus.cjs
 node_modules/
 .env
 .env.*
