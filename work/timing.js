@@ -68,7 +68,7 @@ export function timingTip(packet,mobile,alt,h,chosen,incoming,pad=false){
  if(!packet)return ''
  const [mode,left,width,locked,result,free]=packet
  if(free||h===2&&result>=3)return pad?'Bola de graça · '+pad[0]+' para devolver':mobile?'Bola de graça · toque para devolver':'Bola de graça · ataque ou Espaço'
- if(!mode)return result&&h===2?'Levantamento '+(result===1?'preciso':result===2?'afastado':'difícil')+' · '+(mobile?'Segure e mire':'Ataque e mire'):''
+ if(!mode)return result&&h===2?'Levantamento '+(result===1?'preciso':result===2?'afastado':'difícil')+' · '+(mobile?'Toque para atacar':'Ataque e mire'):''
  const defense=pad?pad[0]:alt?'U':'Z'
  const keys=mode===3?pad?'Levantar':(mobile?'Levantar':alt?'U I O':'Z X C'):(mobile?'Defesa':defense+' · Defesa')
  const good=abs(left)<=width

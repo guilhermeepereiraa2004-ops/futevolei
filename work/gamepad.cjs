@@ -51,6 +51,7 @@ function exercise(){
   const labels=$('bar').textContent
   check(labels.includes('B / ○Shark')&&labels.includes('X / □Voo da Águia')&&labels.includes('A / ✕Cabeçada')&&!labels.includes('LB / L1'),'attack hints')
   tap(i);check(queued&&shot===move,'attack '+i+' -> '+shot)
+  check(strikePower(shot)===(i===3?0:1),'full power on tap '+i)
  }
  prep(2);step(0,true);a.axes[1]=1;gamepads();check(shot===8&&flight.manualAim,'tip '+shot)
  step(0,false);check(flight.releasedAt!=null,'release')

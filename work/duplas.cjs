@@ -42,7 +42,12 @@ async function test(){
  await p.goto(link)
  if(!i)await click(p,'network')
  await p.fill('#netNick',users[i])
- if(!i)await p.selectOption('#netMode','1')
+ if(!i){
+ await p.selectOption('#netMode','1')
+ assert.equal(await p.inputValue('#netPoints'),'7')
+ await p.click('.choice:has(#netPoints)')
+ await p.getByRole('option',{name:'18 pontos'}).click()
+ }
  await click(p,i?'joinRoom':'createRoom')
  await p.waitForSelector('.pairRoom')
  if(!i){
@@ -55,6 +60,15 @@ async function test(){
  const [host,first,second,last]=pages
  await host.waitForSelector('#netPartner')
  await host.waitForSelector('.blue.chosen')
+ assert.equal(await host.inputValue('#netRoomPoints'),'18')
+ for(const n of [18,7,18]){
+ if(String(n)!==await host.inputValue('#netRoomPoints')){
+ await host.click('.choice:has(#netRoomPoints)')
+ await host.getByRole('option',{name:n+' pontos'}).click()
+ }
+ await Promise.all(pages.slice(1).map(p=>p.waitForFunction(n=>document.querySelector('#roomPoints')?.textContent.includes(n+' pontos'),n)))
+ }
+ assert.equal(await first.locator('#netRoomPoints').count(),0)
  assert(await host.isDisabled('[data-do=beginPairs]'))
  assert.equal(await first.locator('[data-do=beginPairs]').count(),0)
  await pick(second,1)
@@ -73,6 +87,7 @@ async function test(){
  for(const [i,p] of pages.entries()){
  await p.waitForSelector('#tip:visible')
  await p.waitForFunction(()=>document.querySelector('#bar').textContent.includes('Você controla'))
+ assert.match(await p.textContent('#board header'),/Até 18/i)
  const labels=await p.locator('#board label').allTextContents()
  assert.deepEqual(labels,['Beto / Lia','Guilherme / Davi'])
  assert((await p.textContent('#bar')).includes('Você controla '+users[i]+' '))

@@ -3,7 +3,7 @@ const setup=fs.readFileSync('work/sim.cjs','utf8').split("await shot('ready2'")[
 eval(setup+`
 const begin=(side=-1,team=0,shared=false)=>ev('keys={};multi=null;options.quality=1;'+(shared?'local(false);':'start();')+'turn='+team+';launch(V(1,1.5,'+(team?-2.7:2.7)+'),V('+side*1.6+',2.5,'+(team?-1.3:1.3)+'),1.31,'+team+',2,'+team*2+',1);present=0;run(.01);render(.016)')
 const tick='for(let i=0;i<10;i++)run(.01);render(.016);'
-const pos='[shot,aimX,aimZ,flight.trick||moves[shot],power(flight)]'
+const pos='[shot,aimX,aimZ,flight.trick||moves[shot],strikePower(shot)]'
 const down=async(...ks)=>{for(const k of ks)await p.keyboard.down(k)}
 const up=async(...ks)=>{for(const k of ks)await p.keyboard.up(k)}
 for(const side of [-1,1]){
@@ -21,7 +21,7 @@ for(const side of [-1,1]){
  assert.equal(held[0],n);assert.equal(held[3],label)
  assert(Math.abs(held[1])>Math.abs(first[1])&&(arrows.includes('ArrowLeft')?held[1]<0:held[1]>0))
  assert(arrows.includes('ArrowUp')?held[2]<first[2]:held[2]>first[2])
- assert(held[4]>first[4])
+ assert.equal(held[4],first[4]);assert.equal(first[4],n===16?0:1)
  assert(await p.isVisible('#shotCursor'))
  if(side<0&&n===10)await p.screenshot({path:'work/diagonal-pc.jpg',quality:90})
  await up(arrows[0])

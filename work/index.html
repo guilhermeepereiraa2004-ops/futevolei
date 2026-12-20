@@ -18,8 +18,6 @@ em{color:var(--l);font-style:normal}h1 em{display:block;padding-left:.33em}.btns
 #cinema{pointer-events:auto;position:absolute;bottom:6%;left:50%;transform:translateX(-50%);background:#041c24ee;padding:.7em .85em .7em 1.5em;border-radius:6px;letter-spacing:.1em;border-left:4px solid var(--l);white-space:nowrap}
 #cinema button{margin-left:1.35em;background:#ffffff16;font:inherit;text-transform:uppercase}
 #cinema b{color:var(--l);margin-right:1em}
-#tip i{display:inline-block;width:5.2em;height:.38em;background:#ffffff42;vertical-align:middle;margin-left:.7em}
-#tip i b{display:block;height:100%;background:var(--l)}
 #bar{gap:.4vw;font-size:clamp(10px,1.05vw,19px)}
 #lab button{background:#22424b}#lab button.primary{background:var(--l)}#lab button:hover{background:#44707c;color:white}
 @media(max-width:1100px){#tip{bottom:14vh}#bar{padding:.4vh 0}}
@@ -304,7 +302,6 @@ body:has(#pad.choosingShot) #tip{visibility:hidden}
 #keyDock #bar .gold kbd{color:#ffe488;background:#192b31}
 #bar .gold kbd{background:#1b2929;color:#ffdf71}
 #lab .gold.primary{outline:2px solid white}
-#tip i.fullPower b{background:#ffcf53;box-shadow:0 0 7px #ffc04f88}
 /*MENUS*/
 </style>
 <canvas id="game"></canvas><div id="back"></div><div id="hud" hidden><div id="vignette"></div><div id="board"></div><div id="live" hidden></div><div id="cinema" hidden><b>▷ REPLAY</b><span id="lance"></span><button data-do="skip"><kbd>Espaço</kbd> Pular</button></div><div id="point" hidden></div><div id="keyDock"><div id="tip"></div><div id="bar"></div></div><div id="lab" hidden></div></div>

@@ -2,6 +2,8 @@
 // A room has one authoritative browser and 1 or 3 guests.
 import {validCharge} from './specials.js'
 import {aimKey,comboShots} from './attacks.js'
+// Existing rooms and quick matchmaking keep the seven-point format.
+export const roomPoints=n=>n===18?18:7
 export const lobbyMs=10*60*1000
 const orders=[[0,1,2,3],[0,2,1,3],[0,3,1,2]]
 export const code8=()=>crypto.randomUUID().slice(0,8).toUpperCase()
@@ -21,9 +23,14 @@ export function room(code,io){
  const reject=(s,text)=>{send(s,{type:'fail',text});s.close(4001,'indisponivel')}
  let r=io.load()
  function save(){io.save(r)}
+ const limit=()=>roomPoints(r.points)
+ function finalScore([a,b]){
+ const high=Math.max(a,b),lead=Math.abs(a-b)
+ return high===limit()?lead>=2:high>limit()&&lead===2
+ }
  function lobby(){
  const away=Object.keys(r.missing).map(Number)
- all({type:'lobby',code,size:r.size,cup:r.cup,names:r.names,teams:r.teams,away})
+ all({type:'lobby',code,points:limit(),size:r.size,cup:r.cup,names:r.names,teams:r.teams,away})
  }
  function updateLobby(){
  if(!r.teams&&r.names.length===r.size&&!Object.keys(r.missing).length)return start()
@@ -59,13 +66,13 @@ export function room(code,io){
  all(startMessage())
  }
  function startMessage(){
- return {type:'start',code,cup:r.cup,match:matchId(),order:r.order,round:r.round,names:r.names,site:r.site,totals:r.totals,checkpoint:r.checkpoint}
+ return {type:'start',code,points:limit(),cup:r.cup,match:matchId(),order:r.order,round:r.round,names:r.names,site:r.site,totals:r.totals,checkpoint:r.checkpoint}
  }
  function proposal(order){
  r.rev=(r.rev||0)+1
  r.again={rev:r.rev,order,ready:r.names.map(()=>false)}
  }
- function result(){return {...r.last,code,cup:r.cup,order:r.order,again:r.again,names:r.names}}
+ function result(){return {...r.last,code,points:limit(),cup:r.cup,order:r.order,again:r.again,names:r.names}}
  function rematch(ws,id,m){
  const next=r.again
  if(m.type!=='rematch'&&m.type!=='partner')return
@@ -101,7 +108,7 @@ export function room(code,io){
  }
  }
  function vacancy(){
- return {type:'vacancy',code,cup:r.cup,names:r.names,order:r.again?.order||r.order,
+ return {type:'vacancy',code,points:limit(),cup:r.cup,names:r.names,order:r.again?.order||r.order,
  away:Object.keys(r.missing).map(Number),score:r.playing?r.checkpoint?.score||[0,0]:r.last?.score,playing:r.playing,more:r.more}
  }
  function refresh(){
@@ -128,7 +135,7 @@ export function room(code,io){
  }
  // Do not award a completed match to someone joining after match point.
  const last=r.checkpoint?.score
- if(r.playing&&last&&Math.max(...last)>=7&&Math.abs(last[0]-last[1])>=2)finish(last)
+ if(r.playing&&last&&finalScore(last))finish(last)
  r.names[id]=r.tokens[id]=null;r.totals[id]=0
  if(!r.tokens.some(Boolean)){r=null;save();return}
  if(id===0){
@@ -184,7 +191,7 @@ export function room(code,io){
  if(!nick)return reject(ws,'Digite um apelido.')
  if(m.type==='create'&&!r){
  r={game:crypto.randomUUID(),site:Number.isInteger(m.site)&&m.site>=0&&m.site<=6?m.site:0,
- auto:m.auto===true,size:m.mode===0?2:4,cup:m.mode===2,round:0,names:[],tokens:[],totals:[0,0,0,0],missing:{},started:false}
+ points:m.auto===true?7:roomPoints(m.points),auto:m.auto===true,size:m.mode===0?2:4,cup:m.mode===2,round:0,names:[],tokens:[],totals:[0,0,0,0],missing:{},started:false}
  if(r.size===4&&!r.cup)r.teams=[-1,-1,-1,-1]
  }else if(m.type!=='join'||!r)return reject(ws,'Essa sala não está disponível.')
  const id=r.started?r.names.indexOf(null):r.names.length
@@ -211,6 +218,10 @@ export function room(code,io){
  if(m.type==='ping')return send(ws,{type:'pong',at:Number(m.at)})
  if(r.refilling||r.started&&Object.keys(r.missing).length)return
  if(!r.playing){
+ if(m.type==='points'&&!r.started&&!r.auto&&meta.id===0&&[7,18].includes(m.points)){
+ r.points=m.points
+ save();lobby();return
+ }
  if(r.again)return rematch(ws,meta.id,m)
  if(r.teams&&!r.started)return teams(ws,meta.id,m)
  if(meta.id===0&&m.type==='next'&&r.more)start()
@@ -245,8 +256,8 @@ export function room(code,io){
  finish(m.score)
  }
  function finish(score){
- const [a,b]=score,high=Math.max(a,b)
- if(high<7||Math.abs(a-b)<2||high>7&&Math.abs(a-b)!==2)return
+ if(!finalScore(score))return
+ const [a,b]=score
  const won=a>b?0:1
  const entries=r.names.map((nick,i)=>{
  const team=r.order.indexOf(i)>>1
