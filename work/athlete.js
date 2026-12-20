@@ -1,6 +1,7 @@
 import {airborne,isShark} from './aerial.js'
 import {footPlant} from './stride.js'
-import {motionOverlay} from './motion.js'
+import {motionOverlay,hasMotion} from './motion.js'
+import {capturedPose} from './retarget.js'
 import * as T from 'three'
 const {sin,cos,PI,max,min,acos}=Math,clamp=x=>min(1,max(0,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x)),mix=(a,b,x)=>a+(b-a)*x
 const sphere=new T.SphereGeometry(1,16,12)
@@ -297,7 +298,7 @@ export function athlete(scene,id,name){
  const ramp=(a,b,t)=>smooth((t-a)/(b-a))
  const legsDown=(n)=>n===5?.42:n===9?.375:n===16?.285:n>=13&&n<=15?.42:.34
  let oldHip=vec(),old=bones.map(b=>b.quaternion.clone()),prevTime=-5
- function pose(time,speed,phase,type,t,look=0,side=0,win=0,live=false,travel=1,gaze=0,guard=0,brake=0,decoy=0,gather=0,cut=0){
+ function pose(time,speed,phase,type,t,look=0,side=0,win=0,live=false,travel=1,gaze=0,guard=0,brake=0,decoy=0,gather=0,cut=0,chest=0){
  // t is relative to ball impact in seconds
  const variant=(id%2?1:-1)
  const yawSide=side*(root.scale.x<0?-1:1)
@@ -387,7 +388,8 @@ export function athlete(scene,id,name){
  }
 
  if(air)w=airborne(style,t,land,hip,body,head,arms,legs,variant,decoy)
- motionOverlay(style,t,body,head,arms,legs,w)
+ if(hasMotion(style))motionOverlay(style,t,body,head,arms,legs,w)
+ else capturedPose(style,t,w,body,arms,legs,chest)
  // A short quaternion blend keeps a changed command from snapping the limbs.
  if(live){
  let delta=time-prevTime

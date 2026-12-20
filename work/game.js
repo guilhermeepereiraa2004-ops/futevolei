@@ -323,7 +323,11 @@ function launch(from,end,Tm,to,h,forced=-1,kind=0,quality=1,force=.45){
  // First- and second-touch attacks also need their own neutral aim.
  if(controlled(active)){aimX=0;aimZ=-5.1}
 }
+function chestTake(){
+ return hits===1?1:flight?.kind===0?2:jump(flight?.kind)?3:0
+}
 function execute(p,n){
+ if(n===1)p.chest=chestTake()
  let s=sign(p.i),origin=p.contact(n),cpu=!controlled(p.i),dest,tm
  if(!n&&(s*origin.z<=8||abs(origin.x)>4)){point(1-turn,'Falta de saque');return}
  let quality=1,force=cpu?.35+random()*.54:power(flight)
@@ -619,7 +623,8 @@ function run(dt){
  if(!air.landed&&clock>=p.legsDown(air.n)){footfall(p,air.n,clock);air.landed=true}
  }else p.airMove=null
  }
- p.pose(now,vel,p.phase,display,clock,bound((B.y-1.4)*.35,0,1),side,reaction,true,forward,p.gaze,p.guard,p.brake,fake?f.decoy*bound((eta-.096)*8,0,1):0,gather,p.cut)
+ const chest=display===1?(prep?chestTake():p.chest):0
+ p.pose(now,vel,p.phase,display,clock,bound((B.y-1.4)*.35,0,1),side,reaction,true,forward,p.gaze,p.guard,p.brake,fake?f.decoy*bound((eta-.096)*8,0,1):0,gather,p.cut,chest)
  if(p.landAt&&now>=p.landAt){footfall(p,p.act,t);p.landAt=0}
  if(stride&&!p.landAt&&!p.airMove&&!prep&&!(footAttack(action)&&t<.78)&&!(action===7&&t<.95)){
  let pt=p.footAt(sin(p.phase)>0?1:0);view.puff(pt.x,pt.z,7);view.mark(pt.x,pt.z,p.dir,.28)

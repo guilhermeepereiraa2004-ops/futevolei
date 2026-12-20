@@ -43,6 +43,11 @@
 !/work/impacto.cjs
 !/work/sequencia.cjs
 !/work/previa-ataques.cjs
+!/work/previa-captura.cjs
+!/work/capture/
+/work/capture/*
+!/work/capture/*.cjs
+!/work/capture/regions.json
 !/work/convite.cjs
 !/work/revanche.cjs
 !/work/revanche-duelo.cjs

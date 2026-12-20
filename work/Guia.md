@@ -2,6 +2,8 @@
 
 ## Onde jogar
 
+Para ver os movimentos adaptados da partida, abra **Treino de gestos**, selecione saque, peito, cabeçada ou Shark e reduza a velocidade. A recepção e o levantamento de peito usam variações diferentes durante o jogo. Se você já aplicou um vídeo próprio a um gesto, ele continua com prioridade. Use **Restaurar gesto** apenas se quiser remover esse ajuste pessoal.
+
 **[Jogar Maré Alta 6.0 pela internet](https://mare-alta-6.futevolei-br.workers.dev/)**
 
 Use o endereço acima para jogar com alguém em outra rede. O anfitrião deve manter a partida aberta. O servidor do Cloudflare continua acessível com o computador do desenvolvedor desligado, dentro dos limites do plano gratuito.

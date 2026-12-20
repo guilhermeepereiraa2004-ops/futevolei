@@ -19,3 +19,7 @@ Abra [127.0.0.1:4186](http://127.0.0.1:4186/). A compilação gera os arquivos l
 ## Testar
 
 Com o Chrome instalado, use `node work/impacto.cjs` para verificar os ataques e as aterrissagens e `node work/equilibrio.cjs` para simular defesas.
+
+## Animações
+
+[Captura de movimento](work/Captura.md) explica quais trechos foram aproveitados, os limites da estimativa por vídeo e como reproduzir o processamento local. Os ângulos filtrados já acompanham o jogo.
