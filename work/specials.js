@@ -1,7 +1,8 @@
+import {EAGLE} from './attacks.js'
 // The host owns the two team meters.
-export const specialNames=['','Cravada','Shark Martelo','Pingo Curto']
-export const specialMoves=[0,9,5,8]
-export const specialOf=n=>n===5||n>=13&&n<=15?2:n===8||n===12?3:n===6||n>=9&&n<=11?1:0
+export const specialNames=['','Cravada','Shark Martelo','Pingo Curto','Voo da Águia Especial']
+export const specialMoves=[0,9,5,8,EAGLE]
+export const specialOf=n=>n===EAGLE?4:n===5||n>=13&&n<=15?2:n===8||n===12?3:n===6||n>=9&&n<=11?1:0
 export const validCharge=a=>Array.isArray(a)&&a.length===2&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=100)
 
 export function defenseReward(f,quality,cpu){
@@ -36,11 +37,11 @@ export function specialTarget(id,x,z,depth){
 export function specialFlight(id,origin,end,paraguayan=false){
  const tip=id===0||id===3
  const z=Math.abs(end.z),depth=Math.abs(origin.z)
- const brake=id===3?.34:tip?.25:id===1?.18:.09
- const g=id===3?14.4:tip?11.8:id===1?14.4:13.2
+ const brake=id===4?.065:id===3?.34:tip?.25:id===1?.18:.09
+ const g=id===4?13.7:id===3?14.4:tip?11.8:id===1?14.4:13.2
  const u=crossingFraction(depth/(depth+z),brake)
  const clearance=(2.365-origin.y*(1-u)-end.y*u)/(.5*g*u*(1-u))
  const range=Math.hypot(end.x-origin.x,end.z-origin.z)
- const duration=id===3?.603:id===2?.345+.012*range:id===1?.372+.014*range:paraguayan?.708:.741
+ const duration=id===4?.305+.012*range:id===3?.603:id===2?.345+.012*range:id===1?.372+.014*range:paraguayan?.708:.741
  return {g,brake,duration:Math.max(duration,Math.sqrt(Math.max(0,clearance))+.006)}
 }

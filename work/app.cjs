@@ -16,7 +16,7 @@ function png(n){
 module.exports=(html,output)=>{
  const tag=crypto.createHash('sha256').update(html).digest('hex').slice(0,16)
  const sizes=[192,512]
- const manifest=JSON.stringify({name:'Maré Alta 6.0 • Futevôlei',short_name:'Maré Alta',display:'standalone',lang:'pt-BR',theme_color:'#07232d',background_color:'#07232d',start_url:'/',icons:sizes.map(n=>({src:'/icon'+n+'.png',sizes:n+'x'+n,type:'image/png'}))})
+ const manifest=JSON.stringify({name:'Maré Alta',short_name:'Maré Alta',display:'standalone',lang:'pt-BR',theme_color:'#07232d',background_color:'#07232d',start_url:'/',icons:sizes.map(n=>({src:'/icon'+n+'.png',sizes:n+'x'+n,type:'image/png'}))})
  const sw="const name='mare-alta-"+tag+"',urls=['/','/manifest.webmanifest','/icon192.png','/icon512.png'];"+`
  self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(urls)).then(()=>self.skipWaiting())))
  self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('mare-alta-')&&k!==name).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))

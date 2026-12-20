@@ -314,7 +314,7 @@ export function athlete(scene,id,name){
  eye.scale.y=1-.91*Math.exp(-((sin(time*.83+id*.92)*31)**2))
  }
  // Identical wind-up for the driven header and disguised short tip.
- if(special)type=special===2?5:9
+ if(special)type=special===4?EAGLE:special===2?5:9
  const style=type,land=legsDown(style),air=type===5||type===6||type>=8
  // Start aerial gestures from the current stride, including lateral cuts.
  if(air)type=-1
@@ -411,15 +411,15 @@ export function athlete(scene,id,name){
  if(style===10||style===12)angledHeader(style,t,wing,hip,body,head,arms,legs)
  if(style===8||special===3)softTip(t,hip,body,head,arms,legs)
  if(special){
- const hammer=special===2
- const rise=ramp(hammer?-.38:-.35,0,t)*(1-ramp(0,hammer?.405:.357,t))
+ const eagle=special===4,kick=special===2||eagle
+ const rise=ramp(kick?-.38:-.35,0,t)*(1-ramp(0,kick?.405:.357,t))
  const snap=ramp(-.082,.055,t)*(1-ramp(.075,.29,t))
- hip.position.y+=(hammer?.295:.265)*rise
- if(hammer){
+ hip.position.y+=(eagle?.32:kick?.295:.265)*rise
+ if(kick){
  // Load the kicking leg before extending it through the ball.
  const load=ramp(-.29,-.15,t)*(1-ramp(-.15,-.012,t))
  legs[0].knee.rotation.x+=.32*load
- legs[0].thigh.rotation.x+=.08*load+.125*snap
+ legs[0].thigh.rotation.x+=(eagle?-1:1)*(.08*load+.125*snap)
  legs[0].foot.rotation.x-=.12*snap
  body.rotation.y+=.13*rise-.21*snap
  }else{

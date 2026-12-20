@@ -31,6 +31,7 @@
 !/work/server.cjs
 !/work/sessions.cjs
 !/work/quarta.cjs
+!/work/gamepad.cjs
 !/work/momentos.cjs
 !/work/torneio.cjs
 !/work/previa4.cjs

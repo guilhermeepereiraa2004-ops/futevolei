@@ -13,7 +13,8 @@ function boostFor(n){
  return phase==='flight'&&hits===2&&flight?.armed?specialOf(n):0
 }
 function specialSound(id){
- if(id===3)beep(465,.074,.034,260)
+ if(id===4){beep(121,.18,.11,40);beep(980,.083,.036,185)}
+ else if(id===3)beep(465,.074,.034,260)
  else{beep(id===2?148:182,.15,.10,44);beep(760,.045,.04,120)}
 }
 import {arc,headerFlight,sharkFlight,Tactics} from './rally.js'
@@ -27,6 +28,7 @@ const phoneCam=mobileCamera()
 import {options,pref,presets,phoneView} from './performance.js'
 import {court} from './court.js'
 const $=s=>document.getElementById(s),layer=$('layer'),hud=$('hud'),tools=$('tools'),back=$('back')
+import {padControls,padHints} from './gamepad.js'
 import {controller,useTouch,keyboardInput} from './touch.js'
 const icons={
  online:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18Z',
@@ -48,10 +50,12 @@ function toolbox(){
 }
 function panel(title,sub,body,end='',cover=true){
  if(cover)state='menu'
- back.hidden=!cover;hud.hidden=cover;layer.className='dark';layer.innerHTML='<section class="panel"><div class="meta">'+sub+'</div><h2>'+title+'</h2>'+body+(end?'<div class="end">'+end+'</div>':'')+'</section>';decorateChoices(layer);layer.scrollTop=0;toolbox()
+ back.hidden=!cover;hud.hidden=cover;layer.className='dark';layer.innerHTML='<section class="panel"><div class="meta">'+sub+'</div><h2>'+title+'</h2>'+body+(end?'<div class="end">'+end+'</div>':'')+padNav+'</section>';decorateChoices(layer);layer.scrollTop=0;toolbox()
 }
+const padNav='<div class="padNav" hidden></div>'
 const button=(id,t,c='')=>'<button data-do="'+id+'" class="'+c+'">'+t+'</button>'
 function home(){
+ $('leaveGame')?.close()
  if(careerMode&&careerBefore){Object.assign(conf,careerBefore);careerBefore=null}
  if(socket){socket.close();socket=null}
  hold=false;$('waiting').hidden=$('signal').hidden=true
@@ -64,8 +68,8 @@ function home(){
  const modes=[['quick','Partida rápida','play'],['network','Multijogador','online'],
   ['career','Carreira','medal'],['cups','Campeonatos','cup'],['edit0','Minha dupla','team'],
   ['train','Treino de gestos','train'],['help','Como jogar','book']]
- layer.innerHTML='<main class="home"><div class="brand"><svg aria-hidden="true" viewBox="0 0 76 36"><path d="M0 31Q24 -10 58 6Q32 5 25 23Q39 9 61 14L75 18Q47 15 31 32H18L23 23L13 31Z"/></svg>Futevôlei <span>6.0</span></div>'+
- '<h1>MARÉ <em>ALTA</em></h1><nav aria-label="Menu principal" class="btns">'+modes.map(([k,t,i],j)=>button(k,icon(i)+'<span>'+t+'</span>',j?'':'primary')).join('')+'</nav></main>'+
+ layer.innerHTML='<main class="home"><div class="brand"><svg aria-hidden="true" viewBox="0 0 76 36"><path d="M0 31Q24 -10 58 6Q32 5 25 23Q39 9 61 14L75 18Q47 15 31 32H18L23 23L13 31Z"/></svg>Futevôlei<span id="padStatus" role="status" hidden></span></div>'+
+ '<h1>MARÉ <em>ALTA</em></h1><nav aria-label="Menu principal" class="btns">'+modes.map(([k,t,i],j)=>button(k,icon(i)+'<span>'+t+'</span>',j?'':'primary')).join('')+'</nav>'+padNav+'</main>'+
  '<div class="location">'+icon('pin')+'Ipanema <span>Rio de Janeiro</span></div>'
  layer.scrollTop=0
  toolbox()
@@ -79,13 +83,14 @@ function option(k,label,opts){
 }
 function setup(){
  let cup=conf.cup
- panel(names[cup],cup?'Campeonato • Quartas de final':'Amistoso • 2 × 2','<div class="opts matchOptions">'+option('mode','Quem você controla',['Dupla • troca automática','Só '+labels()[0]+' • nº 1','Só '+labels()[1]+' • nº 2'])+(cup?'':option('opponent','Dupla adversária • 2026',pairs))+option('site','Cenário',places)+option('assist','Deslocamento',['Corrida assistida','Manual • setas ou WASD'])+option('level','Dificuldade',['Iniciante','Intermediário','Profissional'])+(!cup?option('pointsIdx','Set único',['7 pontos','18 pontos']):'')+option('replays','Replay dos ataques',['Câmera lenta','Desligado'])+option('voice','Narração de pontos',['Desligada',window.speechSynthesis?.getVoices().some(v=>v.localService&&/^pt[-_]BR/i.test(v.lang))?'Voz local • PT-BR':'PT-BR se disponível'])+'</div>'+(cup?'<p>Quartas e semifinal em set único de 18. '+(cup===2?'Final em set único de 21.':'Final em melhor de três, com decisão em 15.')+' Vantagem de dois.</p>':'')+'<details class="lan tips"><summary>Regras e controles</summary><p class="sm">Ganhe o set com dois pontos de vantagem. Use <strong>setas ou WASD</strong> para correr. Na primeira bola, use <strong>Z</strong> ou <strong>Defesa</strong>. O jogo escolhe o fundamento, inclusive a rasgada. Se aparecer a barra, aperte no verde. Para levantar, escolha <strong>Z</strong> peito, <strong>X</strong> coxa ou <strong>C</strong> chapa. Para atacar de segunda, use <strong>V</strong>. <strong>Espaço</strong> saca ou ataca.</p></details>',button(cup?'cups':'home','Voltar')+button('start','Entrar em quadra','play'))
+ panel(names[cup],cup?'Campeonato • Quartas de final':'Amistoso • 2 × 2','<div class="opts matchOptions">'+option('mode','Quem você controla',['Dupla • troca automática','Só '+labels()[0]+' • nº 1','Só '+labels()[1]+' • nº 2'])+(cup?'':option('opponent','Dupla adversária • 2026',pairs))+option('site','Cenário',places)+option('assist','Deslocamento',['Corrida assistida','Manual • setas ou WASD'])+option('level','Dificuldade',['Iniciante','Intermediário','Profissional'])+(!cup?option('pointsIdx','Set único',['7 pontos','18 pontos']):'')+option('replays','Replay dos ataques',['Câmera lenta','Desligado'])+option('voice','Narração de pontos',['Desligada',window.speechSynthesis?.getVoices().some(v=>v.localService&&/^pt[-_]BR/i.test(v.lang))?'Voz local • PT-BR':'PT-BR se disponível'])+'</div>'+(cup?'<p>Quartas e semifinal em set único de 18. '+(cup===2?'Final em set único de 21.':'Final em melhor de três, com decisão em 15.')+' Vantagem de dois.</p>':'')+'<details class="lan tips"><summary>Regras e controles</summary><p class="sm">Ganhe o set com dois pontos de vantagem. Use <strong>setas ou WASD</strong> para correr. Na primeira bola, use <strong>Z</strong> ou <strong>Defesa</strong>. O jogo escolhe o fundamento, inclusive a rasgada. Se aparecer a barra, aperte no verde. Para levantar, escolha <strong>Z</strong> peito, <strong>X</strong> coxa ou <strong>C</strong> chapa. Para atacar de segunda, use <strong>V</strong>. <strong>Espaço</strong> saca ou ataca.</p><p class="sm">No controle, segure <strong>A / ✕</strong> para mirar o saque e solte. Aperte o mesmo botão para defender. A barra inferior mostra as opções de cada toque.</p></details>',button(cup?'cups':'home','Voltar')+button('start','Entrar em quadra','play'))
 }
 function help(paused=false){
  const section=(name,text,open=false)=>'<details class="lan chapter"'+(open?' open':'')+'><summary>'+name+'</summary><p>'+text+'</p></details>'
  panel('Como jogar','Maré Alta • Guia de quadra',
  section('Defesa e levantamento','<strong>Setas ou WASD</strong> movem o atleta. Na primeira bola use <strong>Z</strong> ou toque em <strong>Defesa</strong>. O jogo escolhe peito, cabeça, coxa, chapa ou rasgada de acordo com a altura da bola e o alcance do jogador. Quando aparecer a barra, aperte no verde, inclusive nos pingos. As bolas fáceis continuam assistidas.</p><p><strong>Levantamento manual</strong> · Escolha no verde. Vale o primeiro toque. <strong>Z</strong> peito, <strong>X</strong> coxa ou <strong>C</strong> chapa. Para atacar de segunda, use <strong>V</strong> antes de a bola chegar. Sem escolha, a bola cai. Toques adiantados ou atrasados afastam a bola da rede. Se ela vier muito ruim, ataque para devolver uma bola alta. <strong>Espaço</strong> saca ou ataca.',true)+
- section('Ataques e especiais','<strong>Cabeçada forte</strong> · Segure Z ou Cabeça por 0,6 s até a barra de força encher. Mire no meio, na paralela ou na diagonal para o fundo oposto para fazer um lob. A força depende da qualidade do levantamento.</p><p><strong>Especial da dupla</strong> · Uma boa defesa vale 10%, uma perfeita vale 35% e uma perfeita em bola muito difícil ou rasgada vale 60%. Cada ponto soma mais 5%. Aos 100%, os golpes especiais aparecem automaticamente no próximo bom levantamento perto da rede. A carga só é gasta no contato. <strong>Z</strong> Cravada, <strong>X</strong> Shark Martelo, <strong>Z + ↓</strong> Pingo Curto.')+
+ section('Ataques e especiais','<strong>Cabeçada forte</strong> · Segure Z ou Cabeça por 0,6 s até a barra de força encher. Mire no meio, na paralela ou na diagonal para o fundo oposto para fazer um lob. A força depende da qualidade do levantamento.</p><p><strong>Especial da dupla</strong> · Uma boa defesa vale 10%, uma perfeita vale 35% e uma perfeita em bola muito difícil ou rasgada vale 60%. Cada ponto soma mais 5%. Aos 100%, os golpes especiais aparecem automaticamente no próximo bom levantamento perto da rede. A carga só é gasta no contato. <strong>Z</strong> Cravada, <strong>X</strong> Shark Martelo, <strong>Z + ↓</strong> Pingo Curto e <strong>V</strong> Voo da Águia Especial. No controle, use <strong>X / □</strong> para o Voo da Águia normal ou especial.')+
+ section('Controle USB ou Bluetooth','Conecte o controle ao aparelho e pressione um botão. Use o analógico esquerdo ou o direcional nos menus e na quadra. <strong>A / ✕</strong> confirma e <strong>B / ○</strong> volta. Segure <strong>A / ✕</strong> para mirar o saque e solte para sacar. Na recepção, aperte <strong>A / ✕</strong> no verde para defender, inclusive de rasgada. Use <strong>RB / R1</strong> para devolver de primeira.</p><p>No segundo toque, use <strong>A / ✕</strong> para peito, <strong>X / □</strong> para coxa, <strong>B / ○</strong> para chapa e <strong>Y / △</strong> para atacar de segunda.</p><p>No ataque, segure <strong>A / ✕</strong> para cabeçada, <strong>B / ○</strong> para Shark, <strong>Y / △</strong> para ombro ou <strong>X / □</strong> para Voo da Águia. Mire com o analógico e solte. Puxe para baixo na cabeçada para o pingo. Puxe duas vezes para baixo segurando <strong>A / ✕</strong> para o pingo para trás. <strong>Start / Options</strong> pausa a partida local.')+
  section('Controles do celular','Segure Sacar, mire com o direcional e solte o botão para sacar. Um toque rápido mantém o saque padrão. No terceiro toque, segure <strong>Cabeça, Shark, Ombro ou Voo da Águia</strong> e mire com o analógico. Solte o botão para confirmar. Com Cabeça, mire no centro para a porrada de meio, puxe para baixo para o pingo ou cruze curto para a diagonal curta. Para o <strong>Pingo paraguaio</strong>, deslize rápido para baixo no botão Voo da Águia. Em Gráficos e controles, você também pode ativar o seletor com os '+attacks.length+' ataques.')+
  section('Ataques no teclado','No terceiro toque segure <strong>Z</strong> (cabeçada), <strong>X</strong> (shark), <strong>C</strong> (ombro) ou <strong>V</strong> (Voo da Águia) e mire com as setas. Combine duas setas para alcançar os cantos. Segure a direção para ir mais longe. Solte a letra para fixar o alvo e a força.</p><p>Com <strong>Z</strong>, use ↑ para a porrada de meio e ↓ para o pingo. Cruze ↓ e uma seta lateral para a diagonal curta no lado oposto. Mire no mesmo lado para a paralela. Toque ↓ duas vezes com Z pressionado para o pingo paraguaio.</p><p><strong>X + ← / →</strong> direciona o shark. <strong>X + ↓</strong> encurta. <strong>C</strong> larga de ombro. Segure para aumentar a força. A carga máxima reduz a precisão. <strong>R</strong> tenta a devolução de primeira após um ataque.</p><p>No segundo toque, <strong>Y</strong> simula o levantamento e ataca. No terceiro, <strong>V</strong> executa o Voo da Águia. O atleta gira de costas para a rede e bate com a parte externa do pé. <strong>Tab</strong> estatísticas · <strong>M</strong> câmera do replay.')+
  section('Movimentação e saque','Solte as direções para retomar a corrida assistida. O círculo branco mostra a posição para o toque. <strong>Q</strong> troca o recebedor na defesa da dupla. No modo individual, o parceiro joga sozinho.</p><p>No saque ou depois de preparar o ataque com Espaço, as <strong>setas</strong> ajustam a mira. ↑ fundo, ↓ curta. WASD continua movendo o atleta durante o ataque.')+
@@ -118,10 +123,10 @@ function lab(){
  view.marker.visible=view.aim.visible=view.target.visible=false;labTime=0;labUI()
 }
 function labUI(){
- $('lab').innerHTML='<div class="meta">Treino de gestos &nbsp; / &nbsp; '+(labSpecial?['','Z','X','Z + ↓'][labSpecial]:shortcuts[labMove])+'</div><h2>'+moves[labMove]+'</h2><p>'+(['Apoie um pé junto ao montinho e bata abaixo do centro da bola.','Abra os braços, dobre os cotovelos e projete o peito para amortecer a bola.','Ajuste a base e conduza a bola com a testa.','Eleve o joelho e amorteça com a parte da frente da coxa.','Abra os braços, levante o joelho e vire o pé para fora para usar a parte interna.','Suba o joelho, troque as pernas e bata com a sola para a frente e para baixo.','Ganhe altura e projete a testa para direcionar o ataque.','Para salvar o pingo, deslize sobre um joelho, estenda a outra perna e levante a bola com o peito do pé.','Suba como na cabeçada e abaixe o tronco no toque para a bola cair atrás da rede.','Salte e projete o tronco para cabecear com força entre os defensores.','Balance os ombros para um lado e cruze a cabeçada curta para o outro.','Ataque junto à linha do seu lado da quadra.','Pingo para trás. Passe por baixo da bola e toque de volta por cima do ombro.','Gire o quadril para finalizar à esquerda com o pé.','Gire o quadril para finalizar à direita com o pé.','Reduza a força do shark e busque a frente da quadra.','Gire o tronco e use a parte de cima do ombro para largar a bola.','Vire de costas para a rede, troque as pernas no ar e bata com a parte de fora do pé.'][labMove])+'</p>'+specialNames.slice(1).map((name,i)=>button('special'+(i+1),name,'gold'+(labSpecial===i+1?' primary':''))).join('')+'<br>'+moves.map((n,i)=>button('move'+i,n,!labSpecial&&i===labMove?'primary':'')).join('')+'<br>'+button('slow',slow?'Velocidade normal':'Câmera lenta')+button('angle','Girar câmera')+(labMove===EAGLE||labSpecial?'':button('capture',hasMotion(labMove)?'Vídeo aplicado ✓':'Usar meu vídeo'))
+ $('lab').innerHTML='<div class="meta">Treino de gestos &nbsp; / &nbsp; '+(labSpecial?['','Z','X','Z + ↓','V'][labSpecial]:shortcuts[labMove])+'</div><h2>'+moves[labMove]+'</h2><p>'+(['Apoie um pé junto ao montinho e bata abaixo do centro da bola.','Abra os braços, dobre os cotovelos e projete o peito para amortecer a bola.','Ajuste a base e conduza a bola com a testa.','Eleve o joelho e amorteça com a parte da frente da coxa.','Abra os braços, levante o joelho e vire o pé para fora para usar a parte interna.','Suba o joelho, troque as pernas e bata com a sola para a frente e para baixo.','Ganhe altura e projete a testa para direcionar o ataque.','Para salvar o pingo, deslize sobre um joelho, estenda a outra perna e levante a bola com o peito do pé.','Suba como na cabeçada e abaixe o tronco no toque para a bola cair atrás da rede.','Salte e projete o tronco para cabecear com força entre os defensores.','Balance os ombros para um lado e cruze a cabeçada curta para o outro.','Ataque junto à linha do seu lado da quadra.','Pingo para trás. Passe por baixo da bola e toque de volta por cima do ombro.','Gire o quadril para finalizar à esquerda com o pé.','Gire o quadril para finalizar à direita com o pé.','Reduza a força do shark e busque a frente da quadra.','Gire o tronco e use a parte de cima do ombro para largar a bola.','Vire de costas para a rede, troque as pernas no ar e bata com a parte de fora do pé.'][labMove])+'</p>'+specialNames.slice(1).map((name,i)=>button('special'+(i+1),name,'gold'+(labSpecial===i+1?' primary':''))).join('')+'<br>'+moves.map((n,i)=>button('move'+i,n,!labSpecial&&i===labMove?'primary':'')).join('')+'<br>'+button('slow',slow?'Velocidade normal':'Câmera lenta')+button('angle','Girar câmera')+(labMove===EAGLE||labSpecial?'':button('capture',hasMotion(labMove)?'Vídeo aplicado ✓':'Usar meu vídeo'))
  if(labSpecial){
  $('lab').querySelector('h2').textContent=specialNames[labSpecial]
- $('lab').querySelector('p').textContent=['','Suba alto e projete o tronco para cabecear com força para baixo.','Eleve o quadril e estenda a perna para bater com a sola no ponto mais alto.','Mostre a cravada e tire a força no último instante para encurtar a bola.'][labSpecial]
+ $('lab').querySelector('p').textContent=['','Suba alto e projete o tronco para cabecear com força para baixo.','Eleve o quadril e estenda a perna para bater com a sola no ponto mais alto.','Mostre a cravada e tire a força no último instante para encurtar a bola.','Suba mais alto, gire de costas e bata com a parte externa do pé para acelerar a bola para o fundo da quadra.'][labSpecial]
  }
 }
 function showMove(dt,center=4,camera=null){
@@ -317,7 +322,9 @@ const canDrive=n=>header(n)||footAttack(n)
 function strikePower(n){
  if(!canDrive(n)||phase!=='flight'||hits!==2||flight.armed||flight.quality<.59||!controlled(active))return 0
  const u=bound((power(flight)-.4)/.60,0,1)
- return u*u*(3-2*u)*bound((flight.quality-.59)/.25,0,1)
+ const loaded=u*u*(3-2*u)
+ // A quick outside-foot strike still carries pace on a good set.
+ return (n===EAGLE?.32+.68*loaded:loaded)*bound((flight.quality-.59)/.25,0,1)
 }
 function isLob(n){
  return n===6&&hits===2&&!flight.armed&&abs(aimX)>=1.2&&aimZ<=-6.55
@@ -946,7 +953,7 @@ function render(dt){
  if(!mine)view.target.visible=false
  const preview=multi?.guest&&multi.preview
  const pending=preview&&preview.active===active&&preview.hits===hits&&phase===preview.phase&&preview.until>performance.now()
- const choosing=phase==='ready'&&touch.serveTarget
+ const choosing=phase==='ready'&&(pads.serveTarget(padSlot())||touch.serveTarget)
  const target=choosing?courtTarget(...choosing,-5.9):pending?preview:null
  const targetZ=target?target.z:aimZ
  view.aim.visible=mine&&(aiming()||!!target)
@@ -987,7 +994,8 @@ function render(dt){
  if(phase==='flight'&&flashUntil>now&&(turn||flash==='Comando atrasado'))msg=flash+' &nbsp; · &nbsp; '+msg
  if(phase==='flight'&&flight.trick&&hits!==2)msg='<em>'+flight.trick+'</em> &nbsp; '+msg
  if(present>0)msg=homeNames()+' &nbsp; <em>×</em> &nbsp; '+rival()+' &nbsp; · &nbsp; <em>Espaço</em> Sacar'
- if(useTouch()&&phase!=='point'){
+ if(usingPad()&&!turn&&controlled(active)&&padCue())msg=padCue()
+ else if(useTouch()&&phase!=='point'){
  msg=turn?'Prepare a defesa':!controlled(active)?'Seu parceiro vai tocar':phase==='ready'?serveHint():phase==='kick'?'Saque':!hits&&!flight.override?'Defesa · '+moves[shot]:queued?'✓ '+shotLabel():hits===2?'Segure o golpe e mire':hits===1?'Escolha o levantamento':'Defesa'
  }
  if(phase==='flight'&&!turn&&controlled(active)&&queued&&jump(shot))msg+=powerBar()
@@ -1059,7 +1067,7 @@ document.addEventListener('click',e=>{
  else if(k==='keep'){draft.name||='Atleta';career.duo[editorId]=draft;persist();editor(editorId);$('saved').textContent=saveOK?'Atleta salvo neste navegador.':'Armazenamento local indisponível.'}
  else if(k==='quick'){conf.cup=0;setup()}
  else if(k.startsWith('cup')&&k!=='cups'){conf.cup=+k.slice(3);setPlace([0,0,1,4,3][conf.cup]);setup()}
- else if(/^special[123]$/.test(k)){labSpecial=+k.slice(-1);labMove=specialMoves[labSpecial];labTime=.44;labUI()}
+ else if(/^special[1234]$/.test(k)){labSpecial=+k.slice(-1);labMove=specialMoves[labSpecial];labTime=.44;labUI()}
  else if(k.startsWith('move')){labSpecial=0;labMove=+k.slice(4);labTime=.44;labUI()}
  else if(k==='slow'){slow=!slow;labUI()}
  else if(k==='angle')angle=(angle+1)%4
@@ -1109,7 +1117,7 @@ addEventListener('keydown',e=>{
  }
  })
 function playKey(k){
- if(phase==='flight'&&hits===2&&flight?.armed&&(k==='KeyY'||k==='KeyT'))return
+ if(phase==='flight'&&hits===2&&flight?.armed&&k==='KeyT')return
  if(multi&&k==='KeyQ')return
  if(phase==='replay'){
  if(k==='KeyM')director.alt=!director.alt
@@ -1150,7 +1158,7 @@ addEventListener('blur',()=>{heldCodes.clear();keys={};if(multi?.online){for(con
 // Only the assigned receiver can time a touch. Show the same target while
 // the other team prepares the return, including serves and second-ball attacks.
 function syncTouch(){
- if(state!=='play'||hold||phase==='replay'||phase==='point'||(multi&&!multi.online))return touch.off()
+ if(state!=='play'||hold||phase==='replay'||phase==='point'||usingPad()||(multi&&!multi.online))return touch.off()
  const mine=multi?.online?multi.order[active]===multi.id:controlled(active)
  if(!mine){
  const defending=sign(active)!==viewerSide()||(phase==='flight'&&hits===0)
@@ -1164,10 +1172,10 @@ function syncTouch(){
 let last=performance.now()
 function frame(t){
  let elapsed=(t-last)/1000,dt=min(.085,elapsed);last=t
+ gamepads()
  if(hold||$('prefs')&&!multi?.online){requestAnimationFrame(frame);return}
  if(view&&['play','edit','lab','film'].includes(state))view.gfx.tick(elapsed)
  if(state==='play'&&!multi?.guest&&phase==='flight'&&footAttack(shot)&&flight.timeTo(height(shot))-flight.age<.33&&queued&&!flight.miss)dt*=.85
- if(state==='play')gamepads()
  if(state==='play'&&multi?.guest)guestFrame(t,dt)
  else if(state==='play'){
  for(let rem=dt;rem>0&&state==='play';rem-=1/90)run(min(1/90,rem))
@@ -1300,7 +1308,7 @@ function result(){
 const second={ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',Enter:'Space',KeyU:'KeyZ',KeyI:'KeyC',KeyO:'KeyV',KeyJ:'KeyX',KeyK:'KeyB',KeyP:'KeyE',KeyL:'KeyY',KeyH:'KeyT'}
 const axes={KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'}
 import {session,pack,unpack,invite,inviteCode,savedLobby} from './online.js'
-let pads=[{},{}],sent=0,netId=0,netCup=false,hold=false,roomCode='',nickname='',ping=0
+let sent=0,netId=0,netCup=false,hold=false,roomCode='',nickname='',ping=0
 function restoreLobby(saved){
  if(!saved||socket)return
  hold=false;ping=0
@@ -1311,10 +1319,10 @@ function network(){
  const can=location.protocol.startsWith('http')
  const code=inviteCode(),saved=can&&savedLobby(false)
  const nick=nickname||(labels()[0]==='Caio'?'Caio '+(1000+Math.floor(random()*9000)):labels()[0])
- panel('Multijogador','Maré Alta • 6.0',
+ panel('Multijogador','Maré Alta',
  (saved&&(!code||saved.code===code)?button('returnRoom','Voltar à sala '+saved.code,'primary'):'')+
  (can?'<div class="netGrid"><div><h3>'+icon('online')+'Duelo rápido</h3><label>Seu apelido<input id="netNick" maxlength="14" value="'+clean(nick)+'"></label>'+button('find','Buscar adversário','primary')+'<p>Cada pessoa controla uma dupla. Vence quem chegar a sete com dois de vantagem.</p></div><div><h3>'+icon('team')+'Sala privada</h3>'+selectList('netMode','Formato',['Duelo • 2 pessoas','2 × 2 • 4 pessoas','Torneio • 4 pessoas'],0)+selectList('netSite','Quadra',places,conf.site)+button('createRoom','Criar sala')+'</div></div><div class="row join"><input id="netCode" aria-label="Código da sala" maxlength="8" placeholder="Código da sala" value="'+code+'">'+button('joinRoom','Entrar',code?'primary':'')+button('ranking','Ranking')+'</div><p class="sm" role="status" id="netMsg">'+(code?'Convite recebido. Use um apelido diferente do anfitrião.':location.hostname==='127.0.0.1'||location.hostname==='localhost'?'Servidor local • o link deste computador só funciona aqui.':'Use um apelido público. O placar e os apelidos podem aparecer no ranking.')+'</p>':'<p>Para jogar em rede, abra o endereço do servidor.</p>')+
- '<details class="lan"><summary>Jogar no mesmo aparelho</summary><div class="row">'+button('local','Dois no teclado')+button('coop','Dupla contra CPU')+'</div><p class="sm">J1 usa WASD, Espaço e F. Usa Z X C V no segundo e no terceiro toque. J2 usa setas, Enter e N. Levanta com U I O e ataca com J K H L. No cooperativo, cada um controla um atleta.</p></details>',
+ '<details class="lan"><summary>Jogar no mesmo aparelho</summary><div class="row">'+button('local','Duelo local')+button('coop','Dupla contra CPU')+'</div><p class="sm">J1 usa WASD, Espaço e F. Usa Z X C V no segundo e no terceiro toque. J2 usa setas, Enter e N. Levanta com U I O e ataca com J K H L. No cooperativo, cada um controla um atleta. Também é possível jogar com dois controles ou um controle e o teclado de J2.</p></details>',
  button('home','Voltar'))
  if(!can)$('layer').querySelector('details').open=true
 }
@@ -1550,7 +1558,7 @@ function guestFrame(t,dt){
 // Show the controls for the current play on either side of the net.
 function keyboardBar(mine){
  const bar=$('bar'),shared=multi&&!multi.online
- const mobile=!shared&&useTouch()
+ const gamepad=usingPad(),mobile=!shared&&!gamepad&&useTouch()
  hud.classList.toggle('touchUI',mobile)
  const who=multi?.online?'Você controla '+ath.filter((_,i)=>multi.order[i]===multi.id).join(' / ')+' ':''
  const serveNow=mine&&(phase==='ready'||phase==='kick')
@@ -1560,35 +1568,52 @@ function keyboardBar(mine){
  const wing=abs(side)<.25?0:Math.sign(side)*viewerSide()
  const boost=attack&&flight?.eligible,armed=boost&&flight.armed
  const lob=attack&&queued&&isLob(shot)
- const cache=[boost,armed,lob,mobile,who,!!shared,stage,serveNow,phase,shot,queued,!!conf.mode,!!multi,firstAttack(),flight?.trick,wing,!!beatData()?.[3]].join('|')
+ const cache=[padSlot(),pads.labels(0)?.[0],pads.labels(1)?.[0],boost,armed,lob,mobile,who,!!shared,stage,serveNow,phase,shot,queued,!!conf.mode,!!multi,firstAttack(),flight?.trick,wing,!!beatData()?.[3]].join('|')
  if(bar.dataset.context===cache)return
  bar.dataset.context=cache
  const key=([k,name,id],lit=false)=>{
- if(wing&&id===10)k='Z + ↓ + '+(wing<0?'→':'←')
+ if(!gamepad&&wing&&id===10)k='Z + ↓ + '+(wing<0?'→':'←')
  if(wing&&name==='Lob cruzado')k='Z + ↑ + '+(wing<0?'→':'←')
  if(wing&&id===11)k='Z + '+(wing<0?'←':'→')
  const click=!multi&&id!=null&&(mine||id===-3)
  const tag=click?'button':'span'
  const selected=lob?name==='Lob cruzado':stage===0&&id===1?!!beatData()?.[3]:stage===2&&flight.trick?name===flight.trick:stage>=0&&id!=null&&shot===id&&(queued||shot===7)
- return '<'+tag+(click?' type="button" data-play="'+id+'"':'')+' class="'+(armed&&[5,6,8].includes(id)?'gold':selected?'on':lit?'suggest':'')+'"><kbd>'+k+'</kbd>'+name+'</'+tag+'>'
+ return '<'+tag+(click?' type="button" data-play="'+id+'"':'')+' class="'+(armed&&[5,6,8,EAGLE].includes(id)?'gold':selected?'on':lit?'suggest':'')+'"><kbd>'+k+'</kbd>'+name+'</'+tag+'>'
  }
  let html=who?'<span class="owner">'+who+'</span>':''
  if(!mobile){
  if(shared){
  for(const [label,move,serveKey,z,c,v,e,x,b,t,y] of [['J1','WASD','Espaço','Z','X','C','V','Z','X','C','V'],['J2','Setas','Enter','U','I','O','P','J','K','H','L']]){
  const player=label==='J1'?0:1
+ if(pads.active(player)){
+ const playing=multi.order[active]===player
+ const hints=padHints(playing?stage:-1,playing&&serveNow,armed,firstAttack(),false,pads.labels(player))
+ html+='<div class="keyRow"><strong>'+label+' · Controle</strong>'+key(['Analógico','Mover / mirar'])+hints.map(a=>key(a,playing)).join('')+'</div>'
+ continue
+ }
  const actions=[[move,'Mover / mirar'],[serveKey,'Sacar / atacar'],...(stage<1?[[z,'Defesa']]:[])]
  const lifts=[[z,'Peito'],[c,'Coxa'],[v,'Chapa'],[e,'De segunda']]
- const shots=armed&&multi.order[active]===player?[[x,'Cravada'],[b,'Shark Martelo'],[x+(player?' + ↓':' + S'),'Pingo Curto']]:[[x,moves[6]],[b,moves[5]],[t,'Ombro'],[y,moves[EAGLE]]]
+ const shots=armed&&multi.order[active]===player?[[x,'Cravada'],[b,'Shark Martelo'],[x+(player?' + ↓':' + S'),'Pingo Curto'],[y,specialNames[4]]]:[[x,moves[6]],[b,moves[5]],[t,'Ombro'],[y,moves[EAGLE]]]
  html+='<div class="keyRow"><strong>'+label+'</strong>'+actions.map(a=>key(a)).join('')+
  (attack||stage===0?'':'<strong>2º</strong>'+lifts.map(a=>key(a)).join(''))+
  (setting||stage===0?'':'<strong>3º</strong>'+shots.map(a=>key(a)).join(''))+'</div>'
+ }
+ }else if(gamepad){
+ const face=pads.labels(0)
+ const hints=padHints(stage,serveNow,armed,firstAttack(),!multi&&!conf.mode,face)
+ const title=serveNow?'Saque':setting?'Levantamento':attack?(armed?'Especial':'Ataque'):'Defesa'
+ html+='<strong>'+title+'</strong>'+hints.map(a=>key(a,true)).join('')
+ html+=key(['Analógico',serveNow||attack?'Mirar':setting?'Mover / mirar':'Mover'])
+ html+=key([face[6],multi?.online?'Sair':'Pausa'])
+ if(phase==='ready'&&!multi?.online){
+  const row=(title,n)=>'<div><strong>'+title+'</strong>'+padHints(n,false,false,false,false,face).slice(0,4).map(a=>key(a)).join('')+'</div>'
+  html+='<div class="padGuide">'+row('2º toque',1)+row('3º toque',2)+'</div>'
  }
  }else{
  const aim=serveNow||attack||queued&&setting&&strike(shot)
  const moving=[aim?'WASD':'WASD / Setas','Mover']
  const set=[['Z','Peito',1],['X','Coxa',3],['C','Chapa',4],['V','De segunda',-1]]
- const main=armed?[['Z','Cravada',6],['X','Shark Martelo',5],['Z + ↓','Pingo Curto',8],['Setas','Mirar']]:
+ const main=armed?[['Z','Cravada',6],['X','Shark Martelo',5],['Z + ↓','Pingo Curto',8],['V',specialNames[4],EAGLE],['Setas','Mirar']]:
  attack?[...attackHints,['Setas','Mirar'],['Espaço','Atacar',0]]:
  setting?[...set,['Y',tricks.KeyY]]:
  serveNow?[['Espaço','Sacar',0],['Setas','Mirar']]:
@@ -1616,7 +1641,7 @@ function touchTip(alt=false){
  if(!hits&&!packet[0]&&packet[3])return '✓ Defesa · '+moves[shot]
  if(!hits&&packet[5])return 'Bola de graça · defesa assistida'
  if(hits===2&&queued)return packet[4]>=3?'✓ Devolução alta · bola de graça':''
- return timingTip(packet,useTouch(),alt,hits,moves[shot],specialNames[flight.special])
+ return timingTip(packet,!usingPad()&&useTouch(),alt,hits,moves[shot],specialNames[flight.special],pads.labels(padSlot()))
 }
 function multiHUD(){
  const a=multi.order[active],mine=!multi.online||a===multi.id,other=multi.coop&&turn
@@ -1628,6 +1653,7 @@ function multiHUD(){
  if(mine&&phase==='ready')cue=useTouch()?serveHint():'Espaço para sacar'
  if(mine&&phase==='flight'&&hits===2)cue=useTouch()?'Segure o golpe e mire':'Segure o golpe e mire com as setas'
  }
+ if(mine&&!other&&usingPad()&&padCue())cue=padCue()
  const hiddenHeader=multi.online&&viewerSide()!==sign(active)&&hits===2&&header(shot)
  if(phase==='flight'&&queued&&hits&&!hiddenHeader)cue=shotLabel()
  $('tip').hidden=false;$('tip').textContent=tag+'   /   '+ath[active]+'   ·   '+cue
@@ -1665,22 +1691,21 @@ function localKey(k,on){
  }
  input(id,k,on)
 }
+const padSlot=()=>multi&&!multi.online?multi.order[active]:0
+const usingPad=()=>pads.active(padSlot())
+function padCue(){
+ const face=pads.labels(padSlot())
+ if(phase==='ready')return 'Segure '+face[0]+' e mire · Solte para sacar'
+ if(phase==='kick')return 'Saque'
+ if(phase!=='flight'||flight.miss)return ''
+ if(hits&&queued)return '✓ '+shotLabel()
+ return !hits?face[0]+' · Defesa':hits===1?'Escolha o levantamento':'Segure o golpe e mire com o analógico'
+}
 function gamepads(){
- if(!navigator.getGamepads)return
- const controllers=Array.from(navigator.getGamepads()).filter(Boolean)
- for(let j=0;j<2;j++){
- if(j&&(!multi||multi.online))continue
- const p=controllers[j],down={},set=hits===1&&phase==='flight'
- if(p){
- const map=['Space',set?'KeyV':'KeyB',set?'KeyC':'KeyX',null,'KeyY','KeyE',null,'KeyT',null,null,null,null,'ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
- if(set||phase==='flight'&&!hits)map[0]='KeyZ'
- for(let i=0;i<map.length;i++)if(p.buttons[i]?.pressed&&map[i])down[map[i]]=true
- if(Math.abs(p.axes[0])>.4)down[p.axes[0]<0?'ArrowLeft':'ArrowRight']=true
- if(Math.abs(p.axes[1])>.4)down[p.axes[1]<0?'ArrowUp':'ArrowDown']=true
- }
- for(let k of new Set([...Object.keys(down),...Object.keys(pads[j])]))if(!!down[k]!==!!pads[j][k])input(multi?.id&&multi.online?multi.id:j,k,!!down[k])
- pads[j]=down
- }
+ const shared=!!multi&&!multi.online
+ const owner=state==='play'&&controlled(active)?(multi?multi.order[active]:0):-1
+ pads.poll({state,phase,hits,owner,shared,id:multi?.id||0,armed:flight?.armed,blocked:hold,
+  solo:!multi&&!conf.mode,round:phase+'|'+active+'|'+hits})
 }
 // Wire X is a court coordinate. Depth is always relative to the net.
 function courtTarget(h,v,center=-5.1){
@@ -1697,10 +1722,10 @@ function placeServe(id,x,z){
  aimX=bound(x,-3.9,3.9);aimZ=bound(z,-7.9,-1.4)
  kick()
 }
-function touchServe(h,v){
+function touchServe(h,v,id=multi?.id||0){
  if(state!=='play'||hold||phase!=='ready')return
  const {x,z}=courtTarget(h,v,-5.9)
- if(!multi?.guest)return placeServe(multi?.id||0,x,z)
+ if(!multi?.guest)return placeServe(id,x,z)
  if(multi.order[active]!==multi.id)return
  // The host receives the target and the kick as one command.
  multi.preview={x,z,active,hits,phase,until:performance.now()+600}
@@ -1747,10 +1772,10 @@ function placeShot(id,k,x,z,auto=false){
  flight.manualAim=true
  aimX=bound(x,-3.9,3.9);aimZ=bound(z,-7.9,-1.4)
 }
-function touchAim(k,h,v,final,auto=false){
+function touchAim(k,h,v,final,auto=false,id=multi?.id||0){
  if(state!=='play'||hold||phase!=='flight'||flight.miss)return
  const {x,z}=courtTarget(h,v)
- if(!multi?.guest)return placeShot(multi?.id||0,k,x,z,auto)
+ if(!multi?.guest)return placeShot(id,k,x,z,auto)
  if(multi.order[active]!==multi.id)return
  // Draw immediately while the host processes the input. Always send
  // the final position ahead of key-up, even in the same frame.
@@ -1762,12 +1787,30 @@ function touchAim(k,h,v,final,auto=false){
  }
 }
 const touch=controller(localKey,touchAim,touchServe)
+function padPause(){
+ if(!multi?.online){pause();return}
+ const modal=document.createElement('dialog')
+ modal.className='panel';modal.id='leaveGame'
+ modal.innerHTML='<h2>Sair da partida?</h2><p>O jogo continua enquanto você decide. Se sair, outra pessoa poderá ocupar sua vaga.</p><div class="row"><button class="primary">Continuar</button><button>Sair da sala</button></div>'
+ const [stay,leave]=modal.querySelectorAll('button')
+ stay.onclick=()=>modal.close()
+ leave.onclick=()=>{modal.close();home()}
+ modal.onclose=()=>modal.remove()
+ document.body.appendChild(modal);modal.showModal()
+}
+const pads=padControls({
+ input,pause:padPause,resume,
+ keyboardSlot:k=>multi&&!multi.online&&state==='play'?(second[k]?1:0):null,
+ activate(){keyboardInput();touch.off()},
+ serve:(id,h,v)=>touchServe(h,v,id),
+ aim:(id,k,h,v,final)=>touchAim(k,h,v,final,true,id)
+})
 function settings(){
  if($('prefs')||multi?.online)return
  touch.off();keys={}
  const modal=document.createElement('dialog')
  modal.id='prefs'
- modal.innerHTML='<div class="meta">Maré Alta / 6.0</div><h2>Gráficos e controles</h2><div class="opts">'+selectList('cfgQuality','Qualidade',presets,options.quality)+selectList('cfgMobile','Botões na tela',['Automático','Sempre','Desativados'],options.mobile)+selectList('cfgAttackMode','Ataques no celular',['Analógico • 4 botões','Seletor • '+attacks.length+' ataques'],options.attackmode)+selectList('cfgCamera','Câmera de jogo',['Dinâmica','Estável','Próxima'],options.camera)+'</div><p id="perf"></p><p>O modo automático ajusta a resolução, as sombras e a torcida para manter a partida fluida. Para economizar bateria, escolha Econômico.</p><button class="primary">Concluir</button>'
+ modal.innerHTML='<div class="meta">Maré Alta</div><h2>Gráficos e controles</h2><div class="opts">'+selectList('cfgQuality','Qualidade',presets,options.quality)+selectList('cfgMobile','Botões na tela',['Automático','Sempre','Desativados'],options.mobile)+selectList('cfgAttackMode','Ataques no celular',['Analógico • 4 botões','Seletor • '+attacks.length+' ataques'],options.attackmode)+selectList('cfgCamera','Câmera de jogo',['Dinâmica','Estável','Próxima'],options.camera)+'</div><p id="perf"></p><p>Controle USB ou Bluetooth · Pressione um botão do controle para ativar.</p><p>O modo automático ajusta a resolução, as sombras e a torcida para manter a partida fluida. Para economizar bateria, escolha Econômico.</p><button class="primary">Concluir</button>'
  document.body.appendChild(modal)
  const info=()=>{$('perf').textContent=view?.gfx.label||'Os ajustes são salvos neste navegador.'}
  modal.onchange=e=>{

@@ -121,7 +121,7 @@ export function controller(send,aim,serve){
  // last special shot, so the player can prepare it before the ball arrives.
  function drawAttack(){
  if(boost===2){
- actions.innerHTML='<button data-key="KeyX" class="hot">Cravada</button><button data-key="KeyB">Shark<small>Martelo</small></button><button data-key="Attack8">Pingo Curto</button>'
+ actions.innerHTML='<button data-key="KeyX" class="hot">Cravada</button><button data-key="KeyB">Shark<small>Martelo</small></button><button data-key="Attack8">Pingo Curto</button><button data-key="KeyY">Águia<small>Especial</small></button>'
  return
  }
  if(!options.attackmode){
@@ -177,7 +177,7 @@ export function controller(send,aim,serve){
  const k=Math.hypot(x,y)>19?direction(x,y):null
  if(Math.hypot(x,y)<5&&!press.dragged)return
  press.dragged=true
- if(!press.fromMenu&&(press.k!=='KeyY'||press.auto))press.combo=flicks[press.k]?.[k]
+ if(!press.fromMenu&&(press.k!=='KeyY'||press.auto&&boost!==2))press.combo=flicks[press.k]?.[k]
  const reach=Math.max(46,Math.min(76,innerWidth*.155,innerHeight*.17))
  const extent=space=>Math.max(14,Math.min(reach,space*.8))
  steer(x/extent(x>0?innerWidth-press.x:press.x),y/extent(y>0?innerHeight-press.y:press.y))

@@ -10,8 +10,8 @@ export function ballEffects(scene,cam,ball){
  const palette=`
  uniform float mode,age;
  varying vec2 v;
- vec3 hot(){return mode<1.5?vec3(1.,.75,.09):mode<2.5?vec3(.08,.96,1.):vec3(1.,.43,.98);}
- vec3 edge(){return mode<1.5?vec3(1.,.22,.01):mode<2.5?vec3(.03,.26,.94):vec3(.54,.04,1.);}
+ vec3 hot(){return mode>3.5?vec3(.76,1.,.19):mode<1.5?vec3(1.,.75,.09):mode<2.5?vec3(.08,.96,1.):vec3(1.,.43,.98);}
+ vec3 edge(){return mode>3.5?vec3(.015,.89,.51):mode<1.5?vec3(1.,.22,.01):mode<2.5?vec3(.03,.26,.94):vec3(.54,.04,1.);}
  `
  function add(name,geometry,vertexShader,fragmentShader){
  const material=new T.ShaderMaterial({uniforms,vertexShader:'varying vec2 v;\n'+vertexShader,fragmentShader:palette+fragmentShader,
@@ -35,6 +35,11 @@ export function ballEffects(scene,cam,ball){
  // Two blue filaments twist around the path of the kick.
  d=abs(d-.43*abs(sin(9.*x-age*19.))*smoothstep(0.,.17,x));
  w*=.68;
+ }else if(mode>3.5){
+ // Two light strokes spread out from the ball like swept wings.
+ float wing=.76*smoothstep(.02,.75,x);
+ accent=1.-smoothstep(.015,.095,abs(d-wing));
+ w*=.75;
  }else{
  // Pearls of light along the bending tip.
  float u=fract(x*5.-age*2.)-.5;
@@ -59,9 +64,10 @@ export function ballEffects(scene,cam,ball){
  `,`
  void main(){
  float r=length(v-.5)*2.;
- float wave=mode<2.5?min(age*5.,1.):fract(age*4.);
- float ring=mode<2.5?.29+.61*wave:.9-.61*wave;
- float pulse=(1.-smoothstep(.005,.049,abs(r-ring)))*(mode<2.5?1.-wave:sin(3.14159*wave));
+ bool impact=mode<2.5||mode>3.5;
+ float wave=impact?min(age*5.,1.):fract(age*4.);
+ float ring=impact?.29+.61*wave:.9-.61*wave;
+ float pulse=(1.-smoothstep(.005,.049,abs(r-ring)))*(impact?1.-wave:sin(3.14159*wave));
  float rim=1.-smoothstep(.01,.052,abs(r-.273));
  float halo=1.-smoothstep(.23,.84+.08*sin(28.*age),r);
  vec3 c=mix(edge(),hot(),max(rim,pulse));

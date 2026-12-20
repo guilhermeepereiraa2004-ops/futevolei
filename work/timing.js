@@ -64,16 +64,17 @@ export function remoteCue(packet,elapsed){
  return [mode,locked?left:left-min(100,max(0,elapsed)),width,locked,result,free]
 }
 const results=['','Boa','Afastada','No sufoco','Desvio']
-export function timingTip(packet,mobile,alt,h,chosen,incoming){
+export function timingTip(packet,mobile,alt,h,chosen,incoming,pad=false){
  if(!packet)return ''
  const [mode,left,width,locked,result,free]=packet
- if(free||h===2&&result>=3)return mobile?'Bola de graça · toque para devolver':'Bola de graça · ataque ou Espaço'
+ if(free||h===2&&result>=3)return pad?'Bola de graça · '+pad[0]+' para devolver':mobile?'Bola de graça · toque para devolver':'Bola de graça · ataque ou Espaço'
  if(!mode)return result&&h===2?'Levantamento '+(result===1?'preciso':result===2?'afastado':'difícil')+' · '+(mobile?'Segure e mire':'Ataque e mire'):''
- const keys=mode===3?(mobile?'Levantar':alt?'U I O':'Z X C'):(mobile?'Defesa':alt?'U · Defesa':'Z · Defesa')
+ const defense=pad?pad[0]:alt?'U':'Z'
+ const keys=mode===3?pad?'Levantar':(mobile?'Levantar':alt?'U I O':'Z X C'):(mobile?'Defesa':defense+' · Defesa')
  const good=abs(left)<=width
  const label=locked?(good?'No tempo':left>0?'Cedo':'Tarde'):good?'Agora':left<0?'Tarde':mode===3&&result>1?results[result]:'No verde'
  const pos=max(0,min(100,70-left/10))
  const state=good?'good':left<0||locked?'late':''
- const cue=locked?chosen:mode===2?(mobile?'Defesa':alt?'U':'Z')+' · Rasgada':incoming?(mobile?'':alt?'U · ':'Z · ')+incoming:keys
+ const cue=locked?chosen:mode===2?(mobile?'Defesa':defense)+' · Rasgada':incoming?(mobile?'':defense+' · ')+incoming:keys
  return '<span class="rhythm '+state+'"><span>'+cue+' · <strong>'+label+'</strong></span><span class="rail"><span style="width:'+width/5+'%"></span><b style="left:'+pos.toFixed(1)+'%"></b></span></span>'
 }

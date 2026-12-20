@@ -25,7 +25,7 @@ console.log(await ev(\`(()=>{
  home();start()
  const mock={axes:[0,0],buttons:[{pressed:true}]}
  Object.defineProperty(navigator,'getGamepads',{value:()=>[mock],configurable:true})
- gamepads();assert(phase==='kick','gamepad')
+ gamepads();assert(phase==='ready','hold to aim');mock.buttons[0].pressed=false;gamepads();assert(phase==='kick','gamepad')
  delete navigator.getGamepads
  home();careerMode=true
  for(let i=0;i<16;i++){campaign();sets=[best()-1,0];score=[limit()-1,0];point(0,'');nextPoint();assert(state==='result','stage')}

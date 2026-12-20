@@ -1,18 +1,21 @@
-# Maré Alta 6.0 | Futevôlei 2026
+# Maré Alta
 
 ## Especial da dupla
 
 Cada ponto marcado soma **5%** à barra da dupla, além da carga das defesas. Defesas boas valem 10%, perfeitas valem 35% e perfeitas em bolas muito difíceis ou com rasgada valem 60%. A recepção de saque e as defesas automáticas de bolas fáceis ou de graça não dão carga extra.
 
-Aos **100%**, o especial é ativado automaticamente. No próximo levantamento de pelo menos 84% a até 2,10 m da rede, escolha um dos três golpes. Um levantamento ruim ou uma tentativa sem contato preserva a carga. Se o especial fizer ponto, a barra já recomeça com 5%.
+Aos **100%**, o especial é ativado automaticamente. No próximo levantamento de pelo menos 84% a até 2,10 m da rede, escolha um dos quatro golpes. Um levantamento ruim ou uma tentativa sem contato preserva a carga. Se o especial fizer ponto, a barra já recomeça com 5%.
 
 | Golpe | Teclado | Jogada |
 | --- | --- | --- |
 | Cravada | Z | Cabeçada forte para baixo com rastro dourado |
 | Shark Martelo | X | Batida com a sola no alto e duas faixas azuis em espiral |
 | Pingo Curto | Z + ↓ | Toque curto atrás da rede com rastro violeta e anéis de luz |
+| Voo da Águia Especial | V | Salto mais alto e chute com a parte externa do pé, com rastro verde |
 
-No celular, quando aparecerem os três golpes, segure o golpe e mire pelo analógico. No computador, use as setas. A faixa verde para defender um especial é menor. No **Treino de gestos** os três ataques ficam disponíveis o tempo todo, inclusive em câmera lenta.
+O **Voo da Águia** ganha velocidade com a força do chute e a qualidade do levantamento. Para usar o especial, mantenha o mesmo comando do golpe normal, **V** no teclado ou **X / □** no controle. No celular, toque em **Águia Especial**.
+
+No celular, quando aparecerem os quatro golpes, segure o golpe e mire pelo analógico. No computador, use as setas. A faixa verde para defender um especial é menor. No **Treino de gestos** os quatro ataques ficam disponíveis o tempo todo, inclusive em câmera lenta.
 
 ## Como defender o pingo
 
@@ -24,7 +27,7 @@ No **Profissional**, a máquina observa o deslocamento da dupla durante o levant
 
 Para ver os movimentos adaptados da partida, abra **Treino de gestos**, selecione saque, peito, cabeçada ou Shark e reduza a velocidade. A recepção e o levantamento de peito usam variações diferentes durante o jogo. Se você já aplicou um vídeo próprio a um gesto, ele continua com prioridade. Use **Restaurar gesto** apenas se quiser remover esse ajuste pessoal.
 
-**[Jogar Maré Alta 6.0 pela internet](https://mare-alta-6.futevolei-br.workers.dev/)**
+**[Jogar Maré Alta pela internet](https://mare-alta-6.futevolei-br.workers.dev/)**
 
 Use o endereço acima para jogar com alguém em outra rede. O anfitrião deve manter a partida aberta. O servidor do Cloudflare continua acessível com o computador do desenvolvedor desligado, dentro dos limites do plano gratuito.
 
@@ -32,7 +35,7 @@ Para testar no computador, abra o endereço [local do jogo](http://127.0.0.1:418
 
 O progresso é salvo no navegador por endereço. Usar o HTML direto, mudar a porta ou abrir outro perfil cria um save separado. A partida em andamento não é salva.
 
-## Jogar em rede na versão 6.0
+## Jogar em rede
 
 Entre em **Multijogador** e escolha um apelido. **Buscar adversário** procura outra pessoa no mesmo servidor para um duelo. Se preferir combinar uma partida com amigos, escolha a modalidade e a quadra, clique em **Criar sala** e use **Copiar link**. Quem receber o convite deve abrir o endereço, definir um apelido diferente e tocar em **Entrar**. Também vale digitar o código de oito caracteres. No duelo e no torneio, a partida começa quando todos estiverem presentes.
 
@@ -128,10 +131,26 @@ O elenco de 16 duplas corresponde às primeiras parcerias do [ranking profission
 
 ## Multijogador
 
-- **Duelo local** permite duas pessoas no mesmo teclado, cada uma com uma dupla. **Dupla contra CPU** permite que cada pessoa controle um atleta do mesmo time.
+- **Duelo local** permite duas pessoas com controles ou no mesmo teclado, cada uma com uma dupla. **Dupla contra CPU** permite que cada pessoa controle um atleta do mesmo time.
 - J1 usa WASD para deslocamento e combinações, Espaço para saque, Z / X / C para levantar e V para atacar de segunda, Z / X / C / V para cabeçada, shark, ombro e Voo da Águia no terceiro toque, Z para defesa e Y para simular o levantamento.
 - J2 usa setas para deslocamento e combinações, Enter para saque, U / I / O para levantar, J / K para cabeçada e shark, H para ombro, U para defesa, P para atacar de segunda e L para o Voo da Águia no terceiro toque. A câmera compartilhada mantém o time 2 no fundo.
-- Controles no mapeamento padrão da Gamepad API usam analógico esquerdo ou direcional. A ou × saca, defende e levanta de peito, X ou quadrado cabeceia e levanta de coxa, B ou círculo faz shark e levanta de chapa. LB / L1 executa o Voo da Águia no terceiro toque, RB / R1 ataca de segunda. Pressione um botão no controle após entrar em quadra.
+
+### Controle USB ou Bluetooth
+
+Conecte um controle de mapeamento padrão ao aparelho, abra o jogo e pressione um botão se o navegador ainda não tiver reconhecido o controle. Os atalhos aparecem ao conectar e continuam visíveis ao usar o mouse. Quando o navegador identifica Xbox ou PlayStation, as dicas mostram os botões correspondentes. Nos menus, use o direcional ou o analógico esquerdo, A / ✕ para confirmar e B / ○ para voltar. Em partida local, o primeiro controle é J1 e o segundo é J2. J2 também pode usar o teclado.
+
+| Lance | Xbox / PlayStation |
+| --- | --- |
+| Mover | Analógico esquerdo ou direcional |
+| Sacar | Segure A / ✕, mire e solte |
+| Defender | Aperte A / ✕ na faixa verde. O jogo escolhe o gesto. RB / R1 devolve de primeira quando disponível. |
+| Levantar | A / ✕ peito, X / □ coxa, B / ○ chapa, Y / △ ataque de segunda |
+| Atacar | A / ✕ cabeçada, X / □ Voo da Águia, Y / △ ombro, B / ○ Shark |
+| Pingar | A / ✕ com o analógico para baixo. Para o pingo para trás, segure A / ✕ e puxe o analógico duas vezes para baixo. |
+| Pausa ou saída online | Start / Options |
+| Replay | A / ✕ pula, X / □ troca a câmera |
+
+Segure o botão do ataque, mire com um dos analógicos ou o direcional e solte para fixar a direção e a força. As dicas na tela acompanham o toque da vez.
 - **Sala privada** requer o servidor. No mesmo endereço, entre em Multijogador, preencha apelidos diferentes, escolha o formato, crie uma sala e compartilhe o código. No 2 × 2, as equipes são escolhidas na sala antes de o anfitrião iniciar a partida. Cada participante vê a própria dupla em primeiro plano, mesmo após uma troca de parceiro. Esquerda e direita seguem a tela de cada jogador. No saque e na mira, para cima busca o fundo e para baixo encurta. Cada navegador usa os comandos de J1 da partida individual. No duelo, cada pessoa controla uma dupla. Mantenha a aba do anfitrião ativa. Se alguém sair, os demais podem convidar outra pessoa pelo mesmo link.
 - **Torneio** reúne quatro pessoas em três partidas a sete, mudando as duplas a cada rodada. Cada vitória vale 100 pontos mais o saldo do confronto. Para a classificação geral do servidor, cada vitória vale três pontos e a derrota vale um. No modo local esse ranking por apelido dura até reiniciar o servidor. Não há contas nem verificação competitiva dos resultados. A partida roda no navegador do anfitrião.
 - Por padrão o servidor só aceita conexões deste computador. Para acesso entre máquinas é preciso um servidor acessível a todos, com o mesmo jogo e suporte a WebSocket em `/quadra`. O processo respeita as variáveis HOST e PORT. Para uso público são necessários hospedagem, HTTPS e WSS. A publicação em nuvem é separada do servidor Node local.
@@ -163,7 +182,7 @@ Os quatro campeonatos usam uma chave simplificada. O jogador disputa quartas, se
 
 - **TAFC** usa sets únicos de 18 nas duas primeiras fases e a opção de final em melhor de três sets prevista no item 6.8. Os dois primeiros vão a 18 e o decisivo a 15.
 - **Estação Open** usa final em set único de 21, formato encontrado em [regulamento de uma etapa no Tatuapé](https://embed.letzplay.me/estacao/tourneys/5422). A [Prefeitura de Itacaré](https://itacare.ba.gov.br/itacare-recebe-etapa-final-do-campeonato-brasileiro-de-futevolei-em-dezembro/) confirma o circuito de 2026. Não foi possível confirmar esse formato para a final nacional de 2026.
-- **Brasil Open** usa o mesmo formato de jogo escolhido para o TAFC. A versão 6.0 usa Salvador como sede simulada. Uma referência de edição anterior é o [registro do evento em Belo Horizonte](https://www.rankftv.com/campeonatos/53cc266e-107d-4040-9261-d65082ca851e). Não foi verificado um regulamento técnico completo dessa edição.
+- **Brasil Open** usa o mesmo formato de jogo escolhido para o TAFC. O jogo usa Salvador como sede simulada. Uma referência de edição anterior é o [registro do evento em Belo Horizonte](https://www.rankftv.com/campeonatos/53cc266e-107d-4040-9261-d65082ca851e). Não foi verificado um regulamento técnico completo dessa edição.
 - **Mundial** é um campeonato internacional fictício com o formato do TAFC. Não foi possível identificar uma edição e entidade organizadora únicas a partir desse nome.
 - **Partida rápida** permite um set a 7 ou 18. A opção curta é para praticar.
 

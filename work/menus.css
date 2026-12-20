@@ -11,6 +11,20 @@
 }
 .lobby .home{display:block;margin:auto 0;width:clamp(370px,33vw,610px)}
 .lobby .brand{display:flex;font:clamp(14px,1.2vw,22px) c;text-transform:uppercase;letter-spacing:.24em;gap:.74em}
+body.gamepad :is(button,summary,.choice,input):focus{outline:3px solid var(--l);outline-offset:2px;box-shadow:0 0 0 3px #041d2c}
+.padNav:not([hidden]),#bar .padGuide,#bar .padGuide div{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 1em}
+.padNav:not([hidden]){margin-top:14px;font:clamp(13px,1vw,17px) c;letter-spacing:.03em;color:white;text-shadow:0 1px 3px #03202e}
+.padNav span{white-space:nowrap}
+.padNav kbd{font:inherit;background:#08222feb;color:var(--l);border:1px solid #badb745c;min-width:1.8em;padding:.2em .38em;border-radius:5px}
+.lobby .padNav:not([hidden]){justify-content:flex-start}
+#bar .padGuide{width:100%;padding-top:6px;border-top:1px solid #ffffff29;gap:5px 2em;color:#e0edf1}
+#bar .padGuide div{gap:4px .7em}
+@media(max-height:520px),(max-width:740px){
+ #bar .padGuide{display:none}
+ .padNav:not([hidden]){font-size:12px;gap:3px .62em;margin-top:6px}
+}
+#leaveGame{width:min(90vw,440px);margin:auto}
+#leaveGame::backdrop{background:#051824a8}
 .lobby .brand svg{width:2.75em}
 .lobby .brand span{font:1em c;color:var(--l);letter-spacing:.08em;border-left:1px solid #ffffff60;padding-left:.94em}
 .lobby h1{font:clamp(92px,min(11.3vw,16.6dvh),244px)/.785 t;letter-spacing:-.008em;margin:.23em 0 .245em -.03em;text-shadow:0 7px 30px #01132330}

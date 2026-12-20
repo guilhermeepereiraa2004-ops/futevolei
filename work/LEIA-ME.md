@@ -1,4 +1,4 @@
-# Maré Alta 6.0
+# Maré Alta
 
 O jogo pronto está no arquivo HTML da entrega. Para editar e recompilar, instale Node.js 22 ou 24 e extraia o ZIP. Dentro da pasta que contém package.json, execute `npm ci` e `node build.cjs`. A geração cria ou atualiza `../outputs/Maré Alta.html`. O desenvolvimento usou Node.js 24 e Chrome no Windows.
 
@@ -7,6 +7,7 @@ O servidor local é opcional. Após compilar, execute `node server.cjs` na pasta
 - sala.js contém as regras compartilhadas pelo Worker e pelo servidor local. online.js controla o convite, os pacotes de poses, a medição da conexão e a retomada da sala.
 - worker.mjs usa Durable Objects com SQLite. Cada código de sala é isolado. As poses seguem pelos WebSockets e o Neon recebe um registro por rodada encerrada. resultados.mjs fornece os comandos parametrizados. A chave da partida evita duplicar resultados.
 - O diretório public6 é gerado por build.cjs e contém apenas o conteúdo publicado. Não coloque segredos ali. O arquivo de configuração é wrangler.jsonc. Veja Publicacao.md para o modo gratuito e as etapas de publicação.
+- gamepad.js lê controles padrão do navegador. Execute `node work/gamepad.cjs` para conferir os menus, o saque, os toques e a troca de controle com dispositivos simulados.
 - menus.css define os menus e o enquadramento de hero.webp. choices.js apresenta as opções dos campos do jogo com navegação por teclado, mouse e toque. Depois da compilação, execute `node work/menus.cjs` na raiz para testar a interface.
 - stride.js determina o apoio de cada tornozelo no espaço da quadra e resolve quadril, joelho e tornozelo.
 - performance.js mede o ritmo de renderização e controla a qualidade. touch.js trata o direcional e os gestos com o dedo.

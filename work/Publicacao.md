@@ -1,4 +1,4 @@
-# Maré Alta 6.0 • publicação gratuita
+# Maré Alta • publicação gratuita
 
 O jogo está publicado em [mare-alta-6.futevolei-br.workers.dev](https://mare-alta-6.futevolei-br.workers.dev/). O projeto mare-alta-6 no Neon Free está ligado ao Worker por um segredo do Cloudflare. O acesso de jogo foi limitado a SELECT e INSERT em mare6_partidas. A atualização do servidor pode interromper partidas em andamento.
 

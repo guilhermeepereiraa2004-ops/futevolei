@@ -106,7 +106,7 @@ export function studio(id,name,finish){
  clips.set(id,smooth)
  try{localStorage.setItem(key(id),JSON.stringify(smooth))}catch{}
  modal.close()
- }catch(e){console.warn(e);info.textContent=/Poucos|navegador/.test(e.message)?e.message:'Não foi possível abrir o módulo local de movimento. Confira o servidor 6.0.'}
+ }catch(e){console.warn(e);info.textContent=/Poucos|navegador/.test(e.message)?e.message:'Não foi possível abrir o módulo local de movimento. Confira a conexão com o servidor.'}
  finally{detector?.close();busy=false;go.disabled=false;$('#sourceFilm').disabled=false}
  }
  modal.showModal()

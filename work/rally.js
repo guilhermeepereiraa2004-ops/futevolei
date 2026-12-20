@@ -2,7 +2,7 @@ import * as T from 'three'
 import {crossingFraction} from './specials.js'
 const {min,max,sqrt,sin,abs,random}=Math
 const clamp=(v,a,b)=>min(b,max(a,v))
-import {footAttack as foot} from './attacks.js'
+import {EAGLE,footAttack as foot} from './attacks.js'
 // Blend towards a driven header only when the player charges the shot.
 // A deep cross-court lob keeps its arc and descends behind a shallow pair.
 export function headerFlight(n,drive,lob,origin,end,base,gravity){
@@ -19,7 +19,7 @@ export function sharkFlight(n,drive,origin,end,base,gravity){
  const distance=Math.hypot(origin.x-end.x,origin.z-end.z)
  const short=n===15,brake=.085*drive
  const g=gravity+((short?12.6:13.2)-gravity)*drive
- const target=(short?.469:.414)+.017*distance
+ const target=n===EAGLE?.356+.015*distance:(short?.469:.414)+.017*distance
  const u=crossingFraction(abs(origin.z)/(abs(origin.z)+abs(end.z)),brake)
  const clearance=(2.343-origin.y*(1-u)-end.y*u)/(.5*g*u*(1-u))
  return {g,brake,duration:max(base+(target-base)*drive,sqrt(max(0,clearance))+.006)}
