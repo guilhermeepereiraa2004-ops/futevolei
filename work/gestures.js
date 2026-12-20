@@ -99,6 +99,31 @@ export function angledHeader(n,t,wing,hip,body,head,arms,legs){
  }
  }
 }
+// Pivot about the court vertical, independent of the pelvis tilt. Apply
+// after arm bracing so the palms and shoulders turn as a unit.
+const vertical=new T.Vector3(0,1,0),pivot=new T.Quaternion()
+export function eagleTurn(t,hip,body,head,legs){
+ const leg=legs[0]
+ if(t<=-.63||t>=1.04)return 0
+ const coil=ease(-.58,-.24,t)*(1-ease(-.24,.055,t))
+ const open=ease(-.22,-.018,t)*(1-ease(.052,.29,t))
+ // Turn more gradually on take-off. Peak just before the kick, then
+ // settle sideways and hold that angle until the hip takes the landing.
+ const peak=115*Math.PI/180,side=Math.PI/2
+ const turn=peak*ease(-.56,-.08,t)
+  -(peak-side)*ease(-.08,.36,t)-side*ease(.615,1.04,t)
+ pivot.setFromAxisAngle(vertical,turn)
+ hip.quaternion.premultiply(pivot)
+ hip.position.applyQuaternion(pivot)
+ body.rotateY(-.42*coil+.26*open)
+ head.rotateY(-.28*coil+.26*open)
+ // Roll the outer edge into the strike, sharing rotation up the leg.
+ leg.thigh.rotation.y+=.19*open
+ leg.foot.rotation.y+=.48*open
+ leg.foot.rotation.z-=.26*open
+ legs[1].thigh.rotation.y+=.18*open
+ return turn
+}
 // Let the shoulders follow the strike. The hands stay on their own side
 // of the torso as the elbows flex outward to share the landing with the hip.
 const torso=new T.Quaternion(),invTorso=new T.Quaternion(),bone=new T.Quaternion()

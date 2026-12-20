@@ -8,7 +8,7 @@ const down=async(...ks)=>{for(const k of ks)await p.keyboard.down(k)}
 const up=async(...ks)=>{for(const k of ks)await p.keyboard.up(k)}
 for(const side of [-1,1]){
  const cross=side<0?'ArrowRight':'ArrowLeft',line=side<0?'ArrowLeft':'ArrowRight'
- for(const [key,arrows,n,label] of [['z',['ArrowDown',cross],10,'Diagonal curta'],['z',[line,'ArrowUp'],11,'Paralela'],['x',[cross,'ArrowDown'],15,'Shark curto'],['c',['ArrowUp',cross],16,'Largada de ombro'],['v',[line,'ArrowDown'],8,'Finta']]){
+ for(const [key,arrows,n,label] of [['z',['ArrowDown',cross],10,'Diagonal curta'],['z',[line,'ArrowUp'],11,'Paralela'],['x',[cross,'ArrowDown'],15,'Shark curto'],['c',['ArrowUp',cross],16,'Largada de ombro'],['v',[line,'ArrowDown'],17,'Voo da Águia']]){
  await begin(side)
  if(side===1)await down(...arrows,key)
  else await down(key,...arrows)
@@ -54,7 +54,7 @@ await down('h','ArrowLeft')
 assert(await ev('shot===16&&aimX< -2'))
 await up('h','ArrowLeft')
 console.log('Shared keyboard OK')
-for(const [code,n,id] of [['z',6,'KeyX'],['x',5,'KeyB'],['c',16,'KeyT'],['v',8,'KeyY']]){
+for(const [code,n,id] of [['z',6,'KeyX'],['x',5,'KeyB'],['c',16,'KeyT'],['v',17,'KeyY']]){
  await ev('multi=null;keys={};start();turn=0;launch(V(1,1.5,2.7),V(-1.6,1.5,1.3),1.31,0,1,0,1)')
  await down('c')
  assert.equal(await ev('shot'),4)
@@ -62,7 +62,7 @@ for(const [code,n,id] of [['z',6,'KeyX'],['x',5,'KeyB'],['c',16,'KeyT'],['v',8,'
  await up('c')
  assert(await ev('!keys.KeyV&&!queued'))
  await down(code)
- assert.deepEqual(await ev('[shot,flight.heldKey,!!flight.trick]'),[n,id,code==='v'])
+ assert.deepEqual(await ev('[shot,flight.heldKey,!!flight.trick]'),[n,id,false])
  await ev('launch(V(-1.6,2.5,1.3),V(1,.112,-6),1.1,1,0,2,6)')
  await up(code)
  assert(await ev('!keys.'+id))

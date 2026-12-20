@@ -3,7 +3,7 @@ const setup=fs.readFileSync('work/sim.cjs','utf8').split("await shot('ready2'")[
 function measure(){
  const results=[]
  options.quality=1;conf.mode=0;conf.assist=0;multi=null
- for(const [n,lead] of [[-1,0],[1,.23],[3,.22],[4,.19],[7,.34],[5,.24],[9,.24],[5,.7],[9,.7],[16,.7]]){
+ for(const [n,lead] of [[-1,0],[1,.23],[3,.22],[4,.19],[7,.34],[5,.24],[9,.24],[5,.7],[9,.7],[16,.7],[17,.24],[17,.7]]){
  keys={};start();turn=n===7?1:0;conf.replays=1;present=0
  const p=players[0],dt=1/90
  p.pos.set(-1.62,0,n===7?3.6:2.4)

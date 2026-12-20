@@ -1,5 +1,6 @@
-import {sharkLanding,angledHeader,chestPass,insideFoot,softTip} from './gestures.js'
-import {airborne,isShark} from './aerial.js'
+import {EAGLE,footAttack} from './attacks.js'
+import {eagleTurn,sharkLanding,angledHeader,chestPass,insideFoot,softTip} from './gestures.js'
+import {airborne} from './aerial.js'
 import {footPlant} from './stride.js'
 import {motionOverlay,hasMotion} from './motion.js'
 import {capturedPose} from './retarget.js'
@@ -297,7 +298,7 @@ export function athlete(scene,id,name){
  }
  const steps=footPlant(hip,root,legs)
  const ramp=(a,b,t)=>smooth((t-a)/(b-a))
- const legsDown=(n)=>n===5?.42:n===9?.375:n===16?.285:n>=13&&n<=15?.42:.34
+ const legsDown=(n)=>footAttack(n)?.42:n===9?.375:n===16?.285:.34
  const oldHip=vec(),old=bones.map(b=>b.quaternion.clone())
  const entryHip=vec()
  let prevTime=-5,previous=-1,entered=0,span=0
@@ -404,7 +405,7 @@ export function athlete(scene,id,name){
 
  if(air)w=airborne(style,t,land,hip,body,head,arms,legs,variant,decoy)
  if(hasMotion(style))motionOverlay(style,t,body,head,arms,legs,w)
- else capturedPose(style,t,w,body,arms,legs,chest)
+ else if(style!==EAGLE)capturedPose(style,t,w,body,arms,legs,chest)
  if(style===1)chestPass(t,body,head,arms)
  if(style===4)insideFoot(t,hip,body,head,arms,legs[0])
  if(style===10||style===12)angledHeader(style,t,wing,hip,body,head,arms,legs)
@@ -434,10 +435,10 @@ export function athlete(scene,id,name){
  const rise=ramp(-.31,0,t)*(1-ramp(0,.32,t))
  const snap=strikePower*(t<0?-.16*ramp(-.22,-.09,t)*(1-ramp(-.09,0,t)):.27*ramp(0,.068,t)*(1-ramp(.068,.26,t)))
  hip.position.y+=.118*strikePower*rise
- if(isShark(style)){
+ if(footAttack(style)){
  const leg=legs[0]
  leg.knee.rotation.x+=1.55*Math.max(0,-snap)
- leg.thigh.rotation.x+=snap*.27
+ leg.thigh.rotation.x+=snap*(style===EAGLE?-.27:.27)
  leg.foot.rotation.x+=snap*.28
  body.rotation.y-=snap*.64
  }else{
@@ -446,7 +447,8 @@ export function athlete(scene,id,name){
  for(const {upper} of arms)upper.rotation.x+=snap*.78
  }
  }
- if(isShark(style))sharkLanding(t,hip,body,head,arms)
+ if(footAttack(style))sharkLanding(t,hip,body,head,arms)
+ const pivotYaw=style===EAGLE?eagleTurn(t,hip,body,head,legs):0
  // A late command can begin halfway through a jump. Crossfade from the
  // current stride, finishing before contact even on a short approach.
  let transition=1
@@ -483,14 +485,14 @@ export function athlete(scene,id,name){
  // Transfer weight with the pose instead of dropping the foot constraint
  // the instant a late jump or slide is requested.
  if(air||live||style===4){
- const kick=isShark(style)
+ const kick=footAttack(style)
  const ground=dive?1-ramp(-.5,-.39,t)+ramp(.78,.92,t):serve||type===3||type===4?1-ramp(-.39,-.27,t)+ramp(.32,.5,t):1
  const left=!air?ground:kick?1-ramp(-.388,-.322,t)+ramp(.59,.71,t):1-ramp(-land+.012,-land+.078,t)+ramp(land-.012,land+.102,t)
  const right=!air?(type===4?1:ground):kick?1-ramp(-.5,-.405,t)+ramp(.53,.65,t):1-ramp(-land+.005,-land+.058,t)+ramp(land+.019,land+.132,t)
  const transfer=air&&t<0?min(1,transition*2.5):transition
  supportL=mix(fromL,left,transfer)
  supportR=mix(fromR,right,transfer)
- steps.plant(time,speed,phase,side,travel,supportL,brake,supportR)
+ steps.plant(time,speed,phase,side,travel,supportL,brake,supportR,t>.5?pivotYaw:0)
  }
  }
  // Preserve the planted feet at impact, including the supporting leg
@@ -504,6 +506,7 @@ export function athlete(scene,id,name){
  for(let i=first;i<planted.length;i++)planted[i].quaternion.copy(plantedQ[i])
  }
  function contact(type){
+ if(type===EAGLE)return legs[0].foot.localToWorld(vec(-.162,-.027,.107))
  if(type===12)type=8
  if(type>=13&&type<=15)type=5
  if(type===16)return body.localToWorld(vec(-.188,.594,.121))

@@ -14,7 +14,7 @@ for(const id of [1,2,3])for(const side of [-1,1])for(const depth of [1.1,1.8,2.3
  assert(y*(1-u)+u*.112+g*.5*duration**2*u*(1-u)>2.36)
 }
 // The net test uses the same horizontal deceleration on both halves.
-const {arc}=require('./rally.js'),{Vector3}=require('three')
+const {arc,headerFlight,sharkFlight}=require('./rally.js'),{Vector3}=require('three')
 for(const id of [0,1,2,3])for(const sign of [-1,1])for(const depth of [.7,1.35,2.1,3.15]){
  const from=new Vector3(1.7,[2.35,2.53,2.93,2.67][id],sign*depth)
  const end=new Vector3(-3.5,.112,-sign*[1.45,5.1,5.1,1.06][id])
@@ -24,6 +24,30 @@ for(const id of [0,1,2,3])for(const sign of [-1,1])for(const depth of [.7,1.35,2
  assert(Math.abs(crossing.z)<1e-5&&crossing.y>=2.36)
  assert(path.loc(duration).distanceTo(end)<1e-5)
  assert(Math.abs(path.loc(path.timeTo(.43)).y-.43)<1e-5)
+}
+// A short attack must keep moving along the chosen line all the way to
+// the sand, even on a cross-court shot or with a mirrored player.
+for(const side of [-1,1])for(const x of [-3.1,1.65,3.1])for(const [kind,id,y,z] of [
+ [8,0,2.35,1.72],[12,0,2.38,1.45],[8,3,2.65,1.3],[10,0,2.42,2.57],[15,0,2.66,2.21]
+]){
+ const a=new Vector3(1.65,y,side*1.3),b=new Vector3(x,.112,-side*z)
+ const path=kind===10?headerFlight(kind,1,false,a,b,.85,11)
+ :kind===15?sharkFlight(kind,1,a,b,.73,11):specialFlight(id,a,b,kind===12)
+ for(const wind of [0,.18,-.18]){
+ const ball=arc(a,b,path.duration,side>0?0:1,kind,wind,1,.8,path.g,path.brake)
+ const crossing=ball.loc(ball.netTime)
+ assert(Math.abs(crossing.z)<1e-6&&crossing.y>2.31)
+ let prev=a,first
+ for(let i=1;i<=60;i++){
+ const p=ball.loc(i*path.duration/60),step=(prev.z-p.z)*side
+ first??=step
+ assert(step>.48*first,'short shot stalled '+kind)
+ const lateral=p.x-a.x-(b.x-a.x)*(p.z-a.z)/(b.z-a.z)
+ assert(Math.abs(lateral)<(wind?.025:1e-6),'sideways hook '+kind)
+ prev=p
+ }
+ assert(prev.distanceTo(b)<1e-6)
+ }
 }
 // A checkpoint, including both meters, must survive room recovery.
 {

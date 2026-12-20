@@ -4,14 +4,15 @@ eval(setup+`
 console.log(await ev(\`(()=>{
  const assert=(ok,n)=>{if(!ok)throw Error(n)}
  let actions=[]
- for(let k of ['KeyY','reverse','second']){
+ for(let k of ['KeyY','switch','second']){
  start();turn=0;players[0].pos.set(-1.6,0,2.45)
  launch(V(1,1.55,2.7),V(-1.5,k==='second'?1.55:2.5,1.36),1.47,0,k==='second'?1:2,0,1)
- if(k==='reverse')hitKey(5)
+ if(k==='switch')hitKey(5)
  readTrick('KeyY')
- actions.push(flight.trick)
+ actions.push(flight.trick||moves[shot])
+ if(k!=='second')assert(shot===EAGLE&&!flight.decoy,'eagle '+k)
  for(let j=0;j<215&&!turn&&phase==='flight';j++)run(1/90)
- assert(turn===1&&teamStats[0][4]===1,'trick '+k)
+ assert(turn===1&&teamStats[0][4]===(k==='second'?1:0),'trick '+k)
  }
  start();turn=0;launch(V(-1.1,1.4,2),V(-.65,.112,-4),.66,1,0,2,6)
  flight.used=2;flight.lastPlayer=0;flight.miss=true

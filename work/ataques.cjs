@@ -56,7 +56,9 @@ for(const key of ['Attack9','Attack12','KeyT','KeyY','Attack15','KeyB']){
  await p.waitForFunction(()=>window.check('flight.manualAim'))
  await touch('End')
  const [x,z,end]=await ev('(()=>{const x=aimX,z=aimZ;players[active].pos.copy(plan(shot).pos);execute(players[active],shot);return [x,z,flight.loc(flight.timeTo(.112)).toArray()]})()')
- assert(x>1&&z<-5.5&&Math.abs(x-end[0])<.65&&Math.abs(z-end[2])<.65,key+' missed '+[x,z,end])
+ // The backwards tip always drops just behind the net, even with a deep aim.
+ const depth=key==='Attack12'?-1.45:z
+ assert(x>1&&z<-5.5&&Math.abs(x-end[0])<.65&&Math.abs(depth-end[2])<.65,key+' missed '+[x,z,end])
 }
 await ev('options.mobile=2;touch.off();'+prep)
 for(const {label,shortcut,id} of attacks){
@@ -87,6 +89,18 @@ await ev(online.replace('ID','0'))
 const result=await ev('('+JSON.stringify(received)+').forEach(onNet);[aimX,aimZ,shot,flight.releasedAt]')
 console.log('guest',result)
 assert(result[0]<-1&&result[1]>-4.5&&result[2]===9&&result[3]!=null)
+// The guest's aim must be preserved in both directions, even after release.
+for(const side of [-1,1]){
+ received=[]
+ for(const m of [{type:'key',k:'KeyY',on:true},{type:'aim',k:'KeyY',x:side*3.2,z:-4.8},{type:'key',k:'KeyY',on:false}]){
+  r.message(guest,JSON.stringify(m))
+ }
+ await ev(online.replace('ID','0'))
+ const [kind,decoy,dest,clearance]=await ev('('+JSON.stringify(received)+').forEach(onNet);multiHUD();(()=>{const fake=flight.decoy,actor=players[active],src=flight;actor.pos.set(-1.56,0,-2.15);for(let i=0;i<145&&flight===src;i++)run(1/90);return [flight.kind,fake,flight.loc(flight.duration).x,flight.loc(flight.netTime).y]})()')
+ assert.equal(kind,17)
+ assert(!decoy)
+ assert(dest*side>2.5&&clearance>2.28,[dest,clearance])
+}
 assert.deepEqual(errors,[])
 console.log('Selector, names, analog and guest relay OK')
 }finally{await b.close()} })()`)

@@ -1,6 +1,7 @@
 // Local joint angles (radians), time relative to impact. Smooth, monotone
 // tangents keep the kick moving through contact without bending joints past
 // the authored extremes. All tracks are built once, outside the frame loop.
+import {EAGLE,footAttack} from './attacks.js'
 const {min,max,abs}=Math
 const mix=(a,b,w)=>a+(b-a)*w
 function fade(a,b,t){
@@ -133,9 +134,21 @@ const sweep=track([
  [1.51,-.33,.56,-1.11,.18,.57,-1.04],
  [1.86,.24,.40,-1.02,.34,.43,-1.09]
 ])
-export const isShark=n=>n===5||(n>=13&&n<=15)
+// Reverse scissor. The free leg leads until the striking knee clears
+// the hip. Extend through the ball, then fold for the side landing.
+const eagle=track([
+ [-.32,.31,.46,.14,.27,-1.1,1.56,.24,.18],
+ [-.20,.36,.55,.18,.38,-1.12,1.12,.32,.12],
+ [-.12,-.18,.98,.22,.34,-1.10,.66,.34,.02],
+ [-.07,-.85,.91,.24,.12,-.98,.47,.30,.11],
+ [0,-1.70,.135,.255,.45,-.58,.52,.21,.41],
+ [.061,-1.98,.106,.206,.36,-.15,.74,.17,.47],
+ [.163,-1.88,.36,.195,.28,.12,1.06,.167,.29],
+ [.30,-1.52,.95,.24,.018,-.37,1.31,.215,.12],
+ [.435,-1.147,1.252,.29,.21,-.55,1.44,.26,.34]
+])
 export function airborne(n,t,land,hip,body,head,arms,legs,side,feint){
- const overheadKick=isShark(n),u=t/land
+ const overheadKick=footAttack(n),u=t/land
  const w=overheadKick?fade(-.65,-.47,t)*(1-fade(.78,1.04,t)):fade(-1.8,-1.22,u)*(1-fade(1.33,1.91,u))
  if(!w)return 0
  const turn=(bone,x,y,z)=>bone.rotation.set(mix(bone.rotation.x,x,w),mix(bone.rotation.y,y,w),mix(bone.rotation.z,z,w))
@@ -145,6 +158,10 @@ export function airborne(n,t,land,hip,body,head,arms,legs,side,feint){
  const hammer=drive?1:shoulder?-.78:0
  const swing=overheadKick?brace(t):sweep(u)
  const kicks=overheadKick?scissor(t):tuck(u)
+ if(n===EAGLE&&t>-.32&&t<.435){
+  const kick=eagle(t),blend=fade(-.32,-.25,t)*(1-fade(.315,.435,t))
+  for(let i=0;i<kick.length;i++)kicks[i]=mix(kicks[i],kick[i],blend)
+ }
  const hit=fade(-.85,-.08,u)*(1-fade(.10,.91,u))
  // Weight shifts onto one leg on a header. On a Shark the near arm
  // braces first, then the torso rolls back over the planted legs.

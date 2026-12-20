@@ -3,6 +3,7 @@ const {min,max,abs,sin,cos}=Math
 const lerp=(a,b,t)=>a+(b-a)*t
 const sat=v=>min(1,max(0,v))
 const smooth=x=>sat(x)**2*(3-2*sat(x))
+import {footAttack} from './attacks.js'
 export class Director {
  constructor(){this.frames=[]}
  reset(view){
@@ -97,7 +98,7 @@ export function sfx(audio,n){
  for(let i=0;i<46;i++)burst(.14+Math.random()*1.05,.085,1080+Math.random()*900,1,.029)
  return
  }
- const soft=[1,3,7,8,12,16].includes(n),foot=n===0||n===4||n===5||n>=13&&n<=15
+ const soft=[1,3,7,8,12,16].includes(n),foot=n===0||n===4||footAttack(n)
  burst(0,.134,foot?1510:soft?420:840,.8,soft?.125:.22)
  burst(.014,.29,n===-2?360:soft?91:foot?186:135,2.4,.55)
  let osc=audio.createOscillator(),gain=audio.createGain()

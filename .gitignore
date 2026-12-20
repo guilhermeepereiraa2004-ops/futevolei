@@ -86,6 +86,8 @@
 !/work/preview-gestures.cjs
 !/work/preview-attacks.cjs
 !/work/preview-shark.cjs
+!/work/preview-eagle.cjs
+!/work/preview-curvas.cjs
 !/work/menus.css
 !/work/menus.cjs
 node_modules/

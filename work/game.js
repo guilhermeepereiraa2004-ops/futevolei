@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {moves,shortcuts,attacks,comboShots,aimKey,tricks,directedShot,directionalKeys,arrowVector,attackBindings} from './attacks.js'
+import {EAGLE,isShark,footAttack,moves,shortcuts,attacks,comboShots,aimKey,tricks,directedShot,directionalKeys,arrowVector,attackBindings} from './attacks.js'
 import {timingWindow,markTime,passQuality,passPath,cuePacket,remoteCue,timingTip} from './timing.js'
 import {specialNames,specialMoves,specialOf,defenseReward,canBoost,tipDepth,specialTarget,specialFlight,validCharge} from './specials.js'
 let charge=[0,0]
@@ -86,8 +86,8 @@ function help(paused=false){
  panel('Como jogar','Maré Alta • Guia de quadra',
  section('Defesa e levantamento','<strong>Setas ou WASD</strong> movem o atleta. Na primeira bola use <strong>Z</strong> ou toque em <strong>Defesa</strong>. O jogo escolhe peito, cabeça, coxa, chapa ou rasgada de acordo com a altura da bola e o alcance do jogador. Quando aparecer a barra, aperte no verde, inclusive nos pingos. As bolas fáceis continuam assistidas.</p><p><strong>Levantamento manual</strong> · Escolha no verde. Vale o primeiro toque. <strong>Z</strong> peito, <strong>X</strong> coxa ou <strong>C</strong> chapa. Para atacar de segunda, use <strong>V</strong> antes de a bola chegar. Sem escolha, a bola cai. Toques adiantados ou atrasados afastam a bola da rede. Se ela vier muito ruim, ataque para devolver uma bola alta. <strong>Espaço</strong> saca ou ataca.',true)+
  section('Ataques e especiais','<strong>Cabeçada forte</strong> · Segure Z ou Cabeça por 0,6 s até a barra de força encher. Mire no meio, na paralela ou na diagonal para o fundo oposto para fazer um lob. A força depende da qualidade do levantamento.</p><p><strong>Especial da dupla</strong> · Uma boa defesa vale 10%, uma perfeita vale 35% e uma perfeita em bola muito difícil ou rasgada vale 60%. Cada ponto soma mais 5%. Aos 100%, os golpes especiais aparecem automaticamente no próximo bom levantamento perto da rede. A carga só é gasta no contato. <strong>Z</strong> Cravada, <strong>X</strong> Shark Martelo, <strong>Z + ↓</strong> Pingo Curto.')+
- section('Controles do celular','Segure Sacar, mire com o direcional e solte o botão para sacar. Um toque rápido mantém o saque padrão. No terceiro toque, segure <strong>Cabeça, Shark, Ombro ou Finta</strong> e mire com o analógico. Solte o botão para confirmar. Com Cabeça, mire no centro para a porrada de meio, puxe para baixo para o pingo ou cruze curto para a diagonal curta. Para o <strong>Pingo paraguaio</strong>, deslize rápido para baixo no botão Finta. Em Gráficos e controles, você também pode ativar o seletor com os '+attacks.length+' ataques.')+
- section('Ataques no teclado','No terceiro toque segure <strong>Z</strong> (cabeçada), <strong>X</strong> (shark), <strong>C</strong> (ombro) ou <strong>V</strong> (finta) e mire com as setas. Combine duas setas para alcançar os cantos. Segure a direção para ir mais longe. Solte a letra para fixar o alvo e a força.</p><p>Com <strong>Z</strong>, use ↑ para a porrada de meio e ↓ para o pingo. Cruze ↓ e uma seta lateral para a diagonal curta no lado oposto. Mire no mesmo lado para a paralela. Toque ↓ duas vezes com Z pressionado para o pingo paraguaio.</p><p><strong>X + ← / →</strong> direciona o shark. <strong>X + ↓</strong> encurta. <strong>C</strong> larga de ombro. Segure para aumentar a força. A carga máxima reduz a precisão. <strong>R</strong> tenta a devolução de primeira após um ataque.</p><p>No segundo toque, <strong>Y</strong> simula o levantamento e ataca. No terceiro, <strong>V</strong> disfarça o pingo ou a direção do ataque. Depois de X, V inverte o shark. <strong>Tab</strong> estatísticas · <strong>M</strong> câmera do replay.')+
+ section('Controles do celular','Segure Sacar, mire com o direcional e solte o botão para sacar. Um toque rápido mantém o saque padrão. No terceiro toque, segure <strong>Cabeça, Shark, Ombro ou Voo da Águia</strong> e mire com o analógico. Solte o botão para confirmar. Com Cabeça, mire no centro para a porrada de meio, puxe para baixo para o pingo ou cruze curto para a diagonal curta. Para o <strong>Pingo paraguaio</strong>, deslize rápido para baixo no botão Voo da Águia. Em Gráficos e controles, você também pode ativar o seletor com os '+attacks.length+' ataques.')+
+ section('Ataques no teclado','No terceiro toque segure <strong>Z</strong> (cabeçada), <strong>X</strong> (shark), <strong>C</strong> (ombro) ou <strong>V</strong> (Voo da Águia) e mire com as setas. Combine duas setas para alcançar os cantos. Segure a direção para ir mais longe. Solte a letra para fixar o alvo e a força.</p><p>Com <strong>Z</strong>, use ↑ para a porrada de meio e ↓ para o pingo. Cruze ↓ e uma seta lateral para a diagonal curta no lado oposto. Mire no mesmo lado para a paralela. Toque ↓ duas vezes com Z pressionado para o pingo paraguaio.</p><p><strong>X + ← / →</strong> direciona o shark. <strong>X + ↓</strong> encurta. <strong>C</strong> larga de ombro. Segure para aumentar a força. A carga máxima reduz a precisão. <strong>R</strong> tenta a devolução de primeira após um ataque.</p><p>No segundo toque, <strong>Y</strong> simula o levantamento e ataca. No terceiro, <strong>V</strong> executa o Voo da Águia. O atleta gira de costas para a rede e bate com a parte externa do pé. <strong>Tab</strong> estatísticas · <strong>M</strong> câmera do replay.')+
  section('Movimentação e saque','Solte as direções para retomar a corrida assistida. O círculo branco mostra a posição para o toque. <strong>Q</strong> troca o recebedor na defesa da dupla. No modo individual, o parceiro joga sozinho.</p><p>No saque ou depois de preparar o ataque com Espaço, as <strong>setas</strong> ajustam a mira. ↑ fundo, ↓ curta. WASD continua movendo o atleta durante o ataque.')+
  section('Regras da partida','Até três toques alternados, sem mãos ou braços. A linha vale. A dupla que ganha o ponto saca. Os atletas alternam ao recuperar o saque. Troca de lado a cada seis pontos, com a câmera acompanhando sua dupla.'),button(paused?'pause':'home','Voltar')+button(paused?'resume':'quick',paused?'Continuar':'Partida rápida','play'),!paused)
 }
@@ -111,14 +111,14 @@ function init(){
  })
 }
 }
-let labFeint=false,labSpecial=0
+let labSpecial=0
 function lab(){
- labFeint=false;labSpecial=0
+ labSpecial=0
  init();identity();view.ball.visible=true;clearUI('lab');view.venue(false,'Maré Alta',false);view.people.forEach((p,i)=>{p.root.visible=!i;p.root.position.set(0,0,4);p.root.rotation.set(0,0,0)})
  view.marker.visible=view.aim.visible=view.target.visible=false;labTime=0;labUI()
 }
 function labUI(){
- $('lab').innerHTML='<div class="meta">Treino de gestos &nbsp; / &nbsp; '+(labSpecial?['','Z','X','Z + ↓'][labSpecial]:labFeint?'V':shortcuts[labMove])+'</div><h2>'+(labFeint?'Finta':moves[labMove])+'</h2><p>'+(labFeint?'Disfarce a direção com o tronco antes de tocar de leve.':['Apoie um pé junto ao montinho e bata abaixo do centro da bola.','Abra os braços, dobre os cotovelos e projete o peito para amortecer a bola.','Ajuste a base e conduza a bola com a testa.','Eleve o joelho e amorteça com a parte da frente da coxa.','Abra os braços, levante o joelho e vire o pé para fora para usar a parte interna.','Suba o joelho, troque as pernas e bata com a sola para a frente e para baixo.','Ganhe altura e projete a testa para direcionar o ataque.','Para salvar o pingo, deslize sobre um joelho, estenda a outra perna e levante a bola com o peito do pé.','Suba como na cabeçada e abaixe o tronco no toque para a bola cair atrás da rede.','Salte e projete o tronco para cabecear com força entre os defensores.','Balance os ombros para um lado e cruze a cabeçada curta para o outro.','Ataque junto à linha do seu lado da quadra.','Pingo para trás. Passe por baixo da bola e toque de volta por cima do ombro.','Gire o quadril para finalizar à esquerda com o pé.','Gire o quadril para finalizar à direita com o pé.','Reduza a força do shark e busque a frente da quadra.','Gire o tronco e use a parte de cima do ombro para largar a bola.'][labMove])+'</p>'+specialNames.slice(1).map((name,i)=>button('special'+(i+1),name,'gold'+(labSpecial===i+1?' primary':''))).join('')+'<br>'+moves.map((n,i)=>button('move'+i,n,!labSpecial&&!labFeint&&i===labMove?'primary':'')).join('')+button('feint','Finta',labFeint?'primary':'')+'<br>'+button('slow',slow?'Velocidade normal':'Câmera lenta')+button('angle','Girar câmera')+(labFeint||labSpecial?'':button('capture',hasMotion(labMove)?'Vídeo aplicado ✓':'Usar meu vídeo'))
+ $('lab').innerHTML='<div class="meta">Treino de gestos &nbsp; / &nbsp; '+(labSpecial?['','Z','X','Z + ↓'][labSpecial]:shortcuts[labMove])+'</div><h2>'+moves[labMove]+'</h2><p>'+(['Apoie um pé junto ao montinho e bata abaixo do centro da bola.','Abra os braços, dobre os cotovelos e projete o peito para amortecer a bola.','Ajuste a base e conduza a bola com a testa.','Eleve o joelho e amorteça com a parte da frente da coxa.','Abra os braços, levante o joelho e vire o pé para fora para usar a parte interna.','Suba o joelho, troque as pernas e bata com a sola para a frente e para baixo.','Ganhe altura e projete a testa para direcionar o ataque.','Para salvar o pingo, deslize sobre um joelho, estenda a outra perna e levante a bola com o peito do pé.','Suba como na cabeçada e abaixe o tronco no toque para a bola cair atrás da rede.','Salte e projete o tronco para cabecear com força entre os defensores.','Balance os ombros para um lado e cruze a cabeçada curta para o outro.','Ataque junto à linha do seu lado da quadra.','Pingo para trás. Passe por baixo da bola e toque de volta por cima do ombro.','Gire o quadril para finalizar à esquerda com o pé.','Gire o quadril para finalizar à direita com o pé.','Reduza a força do shark e busque a frente da quadra.','Gire o tronco e use a parte de cima do ombro para largar a bola.','Vire de costas para a rede, troque as pernas no ar e bata com a parte de fora do pé.'][labMove])+'</p>'+specialNames.slice(1).map((name,i)=>button('special'+(i+1),name,'gold'+(labSpecial===i+1?' primary':''))).join('')+'<br>'+moves.map((n,i)=>button('move'+i,n,!labSpecial&&i===labMove?'primary':'')).join('')+'<br>'+button('slow',slow?'Velocidade normal':'Câmera lenta')+button('angle','Girar câmera')+(labMove===EAGLE||labSpecial?'':button('capture',hasMotion(labMove)?'Vídeo aplicado ✓':'Usar meu vídeo'))
  if(labSpecial){
  $('lab').querySelector('h2').textContent=specialNames[labSpecial]
  $('lab').querySelector('p').textContent=['','Suba alto e projete o tronco para cabecear com força para baixo.','Eleve o quadril e estenda a perna para bater com a sola no ponto mais alto.','Mostre a cravada e tire a força no último instante para encurtar a bola.'][labSpecial]
@@ -135,7 +135,7 @@ function showMove(dt,center=4,camera=null){
  const approach=step*step*(3-2*step),follow=exit*exit*(3-2*exit)
  const speed=aerial?6*(1.12*step*(1-step)/.79+.34*exit*(1-exit)/.48):0
  p.root.position.z=center+slide+(aerial?1.12*(approach-1)+.34*follow:0)
- p.pose(labTime,speed,aerial?approach*6.9+follow*3:0,labMove,t,.5,0,0,false,1,0,0,0,labFeint?bound((-t-.096)*8,0,1):0,0,0,0,labSpecial)
+ p.pose(labTime,speed,aerial?approach*6.9+follow*3:0,labMove,t,.5,0,0,false,1,0,0,0,0,0,0,0,labSpecial,0,1)
  let landing=diving?-.028:p.legsDown(labMove)
  if(aerial&&t>=-landing&&t-dt*(slow?.33:1)<-landing)takeOff(p,0)
  if((diving||jump(labMove))&&t>=landing&&t-dt*(slow?.33:1)<landing)footfall({...p,pos:p.root.position,dir:0},labMove,t)
@@ -144,18 +144,15 @@ function showMove(dt,center=4,camera=null){
  view.ball.rotation.x+=dt*(slow?2:8)
  view.ball.position.set(pt.x+max(0,t)*lateral,max(.112,y),pt.z+(t<0?(labMove===0?0:-1.2*t):t*(drop(labMove)?2.5:labMove===9?10:jump(labMove)||labMove===0?7:2.1)))
  let effect=0
- if((labSpecial||drop(labMove))&&t>=0){
- const distance=labSpecial===3?1.06:labSpecial?5.1:labMove===12?1.42:1.69
- const {duration,g,brake}=specialFlight(labSpecial,V(0,pt.y,1.3),V(0,.112,-distance),labMove===12)
- if(t<duration)effect=labSpecial
- const u=min(1,t/duration)
- view.ball.position.set(pt.x+(labMove===12&&!labSpecial?2.5*u*(1+brake*(1-u)):0),mix(pt.y,.112,u)+.5*g*duration*duration*u*(1-u),pt.z+(1.3+distance)*u*(1+brake*(1-u)))
- }
- if(!labSpecial&&t>=0&&(labMove===10||kick)){
- // Sample the same driven arc as a match, including the crossing height.
- const short=labMove===10||labMove===15
- const from=V(pt.x,pt.y,1.3),to=V(pt.x+(labMove===10?3.55:labMove===13?-3:labMove===14?3:0),.112,short?-2.57:-5.1)
- const path=kick?sharkFlight(labMove,1,from,to,.73,11):headerFlight(10,1,false,from,to,.85,11)
+ if(t>=0&&(labSpecial||drop(labMove)||labMove===10||kick)){
+ // Training uses the same path as a shot from 1.3 m behind the net.
+ const tip=drop(labMove),back=labMove===12&&!labSpecial
+ const depth=labSpecial===3?specialTarget(3,0,1.06,1.3).z:labSpecial?5.1:tip?tipDepth(labMove,back?1.42:1.69,1.3):labMove===15?2.21:labMove===10?2.57:5.1
+ const cross=labSpecial?0:back?2.5:labMove===10?3.55:labMove===13?-3:labMove===14?3:0
+ const from=V(pt.x,pt.y,1.3),to=V(pt.x+cross,.112,-depth)
+ const path=labSpecial||tip?specialFlight(labSpecial,from,to,back)
+ :kick?sharkFlight(labMove,1,from,to,.73,11):headerFlight(10,1,false,from,to,.85,11)
+ if(t<path.duration)effect=labSpecial
  const sample=arc(from,to,path.duration,0,labMove,0,1,1,path.g,path.brake).loc(min(t,path.duration))
  view.ball.position.set(sample.x,sample.y,pt.z+1.3-sample.z)
  }
@@ -228,7 +225,6 @@ const attackHints=attacks.filter(a=>directionalKeys.includes(a.key)).map(hint)
 const comboHints=attacks.filter(a=>comboShots.has(a.key)).map(hint)
 comboHints.push(['Z + ↑ + ←/→','Lob cruzado'])
 const combos={ArrowDown:8,ArrowUp:9,ArrowLeft:10,ArrowRight:11}
-const footAttack=n=>n===5||n>=13&&n<=15
 const drop=n=>n===8||n===12
 const jump=n=>n===5||n===6||n>=8
 function strike(n){return n>=8||n===6}
@@ -284,7 +280,7 @@ function hitKey(n){
  if(!queued||next!==shot)flight.timing=remaining
  shot=next;queued=true
  flight.manualAim=false
- if(n){flight.override=true;flight.trick=null;flight.decoy=0;flight.reverse=false}
+ if(n){flight.override=true;flight.trick=null;flight.decoy=0}
 }
 function orientDive(){
  let p=players[active],where=flight.loc(flight.timeTo(height(7)))
@@ -333,8 +329,7 @@ const touchPoint=n=>boostFor(n)?boostImpact[n]:impact[n]
 function finishWing(n){
  if((n!==10&&n!==12)||boostFor(n)||phase!=='flight')return 1
  const p=players[active],x=controlled(active)?aimX:(flight.attack?.x??0)
- const delta=x-contactSide()
- const to=Math.sign(delta)||-Math.sign(p.pos.x)||1
+ const to=Math.sign(x-contactSide())||-Math.sign(p.pos.x)||1
  return -sign(active)*to*Math.sign(p.root.scale.x)
 }
 function offsetFor(n){
@@ -586,7 +581,7 @@ function execute(p,n){
  // Off the net the hitter can only send a high, readable return.
  if(free){force=.1;x=bound(x*.52,-2.25,2.25);z=5.3+bound((z-4)*.22,-.85,.85)}
  if(sp)({x,z}=specialTarget(sp,x,z,abs(origin.z)))
- else if(!free&&drop(n))z=tipDepth(n,z)
+ else if(!free&&drop(n))z=tipDepth(n,z,abs(origin.z))
  dest=V(x,.112,-s*z)
  tm=drop(n)?(n===12?1.055:1.15):n===16?1.24:n===9?.715:serving?1.81:block?1.06:attack?(footAttack(n)?.57:.772)+.039*z:1.53
  tm*=1-.082*skill(p.i,footAttack(n)?3:2)+(1-quality)*.13+(.4-force)*(drop(n)?.067:.21)
@@ -602,7 +597,7 @@ function execute(p,n){
  const remainingHits=hits+1
  if(free)tm=max(tm,1.88+.21*(1-quality))
  else if(!serving&&remainingHits<3&&quality<.72&&abs(origin.z)>.94&&!block)tm=min(tm,.54)
- if(!turn&&(n===5||n>=13&&n<=15))stats[1]++
+ if(!turn&&isShark(n))stats[1]++
  const attacker=turn
  if(!serving)rallyLength++
  launch(origin,dest,tm,1-turn,0,-1,free?2:sp?specialMoves[sp]:n,quality,force,free,sp,trajectory?.g,trajectory?.brake,drive,lob)
@@ -898,7 +893,8 @@ function run(dt){
  }
  }
  let p=players[active]
- if(phase==='flight'&&goal&&!f.miss&&!f.shortDive&&queued&&eta>0&&eta<.16&&p.pos.distanceTo(goal.pos)<.7){
+ // Never bend a short shot toward the defender in the last frames.
+ if(phase==='flight'&&goal&&!f.shortShot&&!f.miss&&!f.shortDive&&queued&&eta>0&&eta<.16&&p.pos.distanceTo(goal.pos)<.7){
  let predicted=offsetFor(shot).applyAxisAngle(V(0,1,0),p.dir).add(p.pos)
  if(shot===7)predicted.addScaledVector(p.vel,eta*.73)
  let shift=predicted.sub(f.loc(goal.t)).clampLength(0,.5)
@@ -955,7 +951,7 @@ function render(dt){
  const targetZ=target?target.z:aimZ
  view.aim.visible=mine&&(aiming()||!!target)
  const sp=boostFor(shot)
- const mark=sp?specialTarget(sp,target?target.x:aimX,-targetZ,abs(view.target.position.z)):drop(shot)?{z:tipDepth(shot,-targetZ)}:null
+ const mark=sp?specialTarget(sp,target?target.x:aimX,-targetZ,abs(view.target.position.z)):drop(shot)?{z:tipDepth(shot,-targetZ,abs(view.target.position.z))}:null
  view.aim.position.set(mark?.x??target?.x??aimX,.026,(turn?1:-1)*(mark?.z??-targetZ))
  let cam=view.cam,C=cam.position,near=bound((max(pl.pos.z,players[0].pos.z-.65,players[1].pos.z-.65,B.z-.52,goal?goal.pos.z-.45:0)-3.7)/4.8,0,1),follow=1-Math.exp(-dt*3.9)
  if(phoneView())phoneCam.follow(cam,players,pl,B,dt,side)
@@ -1025,6 +1021,7 @@ document.addEventListener('click',e=>{
  if(cmd&&state==='play'&&!multi){
  let n=+cmd.dataset.play;cmd.blur()
  if(n===-3)pause()
+ else if(n===EAGLE){localKey('KeyY',true);localKey('KeyY',false)}
  else if(n===0||phase!=='ready')hitKey(n)
  return
  }
@@ -1062,8 +1059,8 @@ document.addEventListener('click',e=>{
  else if(k==='keep'){draft.name||='Atleta';career.duo[editorId]=draft;persist();editor(editorId);$('saved').textContent=saveOK?'Atleta salvo neste navegador.':'Armazenamento local indisponível.'}
  else if(k==='quick'){conf.cup=0;setup()}
  else if(k.startsWith('cup')&&k!=='cups'){conf.cup=+k.slice(3);setPlace([0,0,1,4,3][conf.cup]);setup()}
- else if(/^special[123]$/.test(k)){labSpecial=+k.slice(-1);labMove=specialMoves[labSpecial];labFeint=false;labTime=.44;labUI()}
- else if(k==='feint'||k.startsWith('move')){labSpecial=0;labFeint=k==='feint';labMove=labFeint?8:+k.slice(4);labTime=.44;labUI()}
+ else if(/^special[123]$/.test(k)){labSpecial=+k.slice(-1);labMove=specialMoves[labSpecial];labTime=.44;labUI()}
+ else if(k.startsWith('move')){labSpecial=0;labMove=+k.slice(4);labTime=.44;labUI()}
  else if(k==='slow'){slow=!slow;labUI()}
  else if(k==='angle')angle=(angle+1)%4
  else if(k==='start'||k==='retry'){stage=0;start()}
@@ -1101,14 +1098,14 @@ addEventListener('keydown',e=>{
  }
  keys[k]=true
  if(state==='lab'){
- let n=k==='Space'?0:k==='KeyY'?8:gestureKeys[k]
+ let n=k==='Space'?0:k==='KeyY'?EAGLE:gestureKeys[k]
  if(attacking&&(k==='KeyX'||k==='KeyB'||combos[k]&&(keys.KeyX||keys.KeyB))){
  const {h,v}=arrowVector(keys),key=k==='KeyB'||combos[k]&&keys.KeyB?'KeyB':'KeyX'
  // The training example attacks from the left.
  n=h||v?directedShot(key,h*2.7,-5.1+v*2.4,-1.6):key==='KeyX'?6:5
  }
- if(n===8&&k!=='KeyY'&&!labFeint&&labMove===8&&labTime<.91)n=12
- if(n!=null){labSpecial=0;labFeint=k==='KeyY';labMove=n;labTime=.43;labUI()}return
+ if(n===8&&labMove===8&&labTime<.91)n=12
+ if(n!=null){labSpecial=0;labMove=n;labTime=.43;labUI()}return
  }
  })
 function playKey(k){
@@ -1266,17 +1263,14 @@ function campaign(){
 }
 function readTrick(k){
  if(k!=='KeyY'||phase!=='flight'||!controlled(active)||hits===0||flight.beat?.delta!=null)return
- const f=flight
- if(hits===1){hitKey(-1);f.fakeSet=true}
- else if(queued&&(shot===10||shot===11)){f.decoy=-Math.sign(aimX)}
- else if(footAttack(shot)&&queued){aimX=aimX<0?3.18:-3.18;aimZ=-4.85;f.reverse=true}
- else hitKey(8)
+ if(hits===2){hitKey(EAGLE);return}
+ hitKey(-1)
  if(!queued)return
- f.decoy=-Math.sign(aimX||players[active].pos.x||1);flash=tricks.KeyY
- f.trick=flash;flashUntil=now+.62
+ flight.decoy=-Math.sign(aimX||players[active].pos.x||1)
+ flight.trick=flash=tricks.KeyY;flashUntil=now+.62
 }
 function numbers(){
- return ['Recepções','Levantamentos','Ataques','Bloqueios','Fintas'].map((n,i)=>'<div><b>'+teamStats[0][i]+'</b> &nbsp; '+n+' &nbsp; <b>'+teamStats[1][i]+'</b></div>').join('')
+ return ['Recepções','Levantamentos','Ataques','Bloqueios','Simulações'].map((n,i)=>'<div><b>'+teamStats[0][i]+'</b> &nbsp; '+n+' &nbsp; <b>'+teamStats[1][i]+'</b></div>').join('')
 }
 function keepClip(){
  if(multi||!director.last||director.frames.length<10)return
@@ -1585,7 +1579,7 @@ function keyboardBar(mine){
  const player=label==='J1'?0:1
  const actions=[[move,'Mover / mirar'],[serveKey,'Sacar / atacar'],...(stage<1?[[z,'Defesa']]:[])]
  const lifts=[[z,'Peito'],[c,'Coxa'],[v,'Chapa'],[e,'De segunda']]
- const shots=armed&&multi.order[active]===player?[[x,'Cravada'],[b,'Shark Martelo'],[x+(player?' + ↓':' + S'),'Pingo Curto']]:[[x,moves[6]],[b,moves[5]],[t,'Ombro'],[y,'Finta']]
+ const shots=armed&&multi.order[active]===player?[[x,'Cravada'],[b,'Shark Martelo'],[x+(player?' + ↓':' + S'),'Pingo Curto']]:[[x,moves[6]],[b,moves[5]],[t,'Ombro'],[y,moves[EAGLE]]]
  html+='<div class="keyRow"><strong>'+label+'</strong>'+actions.map(a=>key(a)).join('')+
  (attack||stage===0?'':'<strong>2º</strong>'+lifts.map(a=>key(a)).join(''))+
  (setting||stage===0?'':'<strong>3º</strong>'+shots.map(a=>key(a)).join(''))+'</div>'
@@ -1596,7 +1590,7 @@ function keyboardBar(mine){
  const set=[['Z','Peito',1],['X','Coxa',3],['C','Chapa',4],['V','De segunda',-1]]
  const main=armed?[['Z','Cravada',6],['X','Shark Martelo',5],['Z + ↓','Pingo Curto',8],['Setas','Mirar']]:
  attack?[...attackHints,['Setas','Mirar'],['Espaço','Atacar',0]]:
- setting?[...set,['Y','Finta']]:
+ setting?[...set,['Y',tricks.KeyY]]:
  serveNow?[['Espaço','Sacar',0],['Setas','Mirar']]:
  [['Z','Defesa',1],...(stage===0&&firstAttack()?[['R','De primeira',-2]]:[]),...(stage===0&&!multi&&!conf.mode?[['Q','Trocar']]:[])]
  html+=key(moving)+main.map(a=>key(a,mine)).join('')
@@ -1634,7 +1628,8 @@ function multiHUD(){
  if(mine&&phase==='ready')cue=useTouch()?serveHint():'Espaço para sacar'
  if(mine&&phase==='flight'&&hits===2)cue=useTouch()?'Segure o golpe e mire':'Segure o golpe e mire com as setas'
  }
- if(phase==='flight'&&queued&&hits)cue=shotLabel()
+ const hiddenHeader=multi.online&&viewerSide()!==sign(active)&&hits===2&&header(shot)
+ if(phase==='flight'&&queued&&hits&&!hiddenHeader)cue=shotLabel()
  $('tip').hidden=false;$('tip').textContent=tag+'   /   '+ath[active]+'   ·   '+cue
  const rhythm=mine&&!other&&touchTip(alt)
  if(rhythm)$('tip').innerHTML=rhythm

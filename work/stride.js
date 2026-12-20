@@ -11,7 +11,7 @@ export function footPlant(hip,root,legs){
  let last=-99
  const tracks=legs.map(()=>({hold:false,pt:new T.Vector3(),rest:new T.Vector3()}))
  function reset(){last=-99;for(let s of tracks)s.hold=false}
- function plant(time,speed,phase,side,forward,weight,brake,other=weight){
+ function plant(time,speed,phase,side,forward,weight,brake,other=weight,pivotYaw=0){
  const dt=min(.05,max(0,time-last))
  if(time-last>.13||time<=last)reset()
  last=time
@@ -51,7 +51,8 @@ export function footPlant(hip,root,legs){
  thigh.rotation.set(mix(pitch,a,pin),yaw,mix(thigh.rotation.z,roll,pin),'YZX')
  knee.rotation.x=mix(bend,b,pin)
  const toeOff=.38*power*ease((-swing-.63)/.37)*(1-brake)
- footQ.setFromEuler(toeAngle.set(toeOff,s*.112+.08*side,.018*s,'YXZ'))
+ // On a turning landing the toes follow the pelvis until the next step.
+ footQ.setFromEuler(toeAngle.set(toeOff,pivotYaw+s*.112+.08*side,.018*s,'YXZ'))
  invQ.copy(hip.quaternion).multiply(thigh.quaternion).multiply(knee.quaternion).invert()
  foot.quaternion.copy(rest).slerp(invQ.multiply(footQ),pin)
  }

@@ -13,15 +13,19 @@ assert.equal(await ev("options.attackmode"),0)
 for(const [width,height] of [[390,844],[568,250],[320,480]]){
  await p.setViewportSize({width,height});await p.waitForTimeout(120)
  await ev(prep)
- assert.deepEqual(await p.locator('#touchActions button').allTextContents(),['Cabeça','Shark','Ombro','Finta'])
+ assert.deepEqual(await p.locator('#touchActions button').allTextContents(),['Cabeça','Shark','Ombro','Voo da Águia'])
  assert(await p.locator('#browseShots').isHidden())
+ assert(await p.locator('#touchActions [data-key=KeyY]').evaluate(b=>{
+ const r=b.getBoundingClientRect()
+ return b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1&&r.right<=innerWidth&&r.bottom<=innerHeight
+ }),'Voo da Águia cortado em '+width+'x'+height)
  const r=await p.locator('#stick').boundingBox(),stick=await at('#stick',2)
  const target=(x,y)=>({...stick,x:stick.x+r.width*x/2,y:stick.y+r.height*y/2})
  for(const [key,steps] of [
  ['KeyX',[[0,0,9],[0,.9,8],[-.81,-.7,11],[.8,-.7,6],[.7,.7,10]]],
  ['KeyB',[[0,0,5],[.7,.75,15],[-.7,0,13],[.8,-.7,14]]],
  ['KeyT',[[.6,-.5,16],[-.65,.54,16]]],
- ['KeyY',[[-.8,-.61,8],[.54,.79,8]]]]){
+ ['KeyY',[[-.8,-.61,17],[.54,.79,17]]]]){
  await ev(prep)
  const a=await at('[data-key='+key+']')
  assert(a.x>0&&a.x<width&&a.y>0&&a.y<height)
@@ -34,7 +38,7 @@ for(const [width,height] of [[390,844],[568,250],[320,480]]){
  assert(!move&&manual)
  assert(Math.abs(u-Math.min(3.9,Math.max(-3.9,x*1.15*3.9)))<.1)
  assert(Math.abs(v-Math.max(-7.9,Math.min(-1.4,-5.1+y*1.15*(y<0?2.8:3.7))))<.1)
- if(key==='KeyY')assert.equal(trick,'Finta')
+ if(key==='KeyY')assert.equal(trick,null)
  }
  if(key==='KeyX')await shot('analog'+width,'render(.016)')
  await touch('End')

@@ -125,7 +125,7 @@ export function controller(send,aim,serve){
  return
  }
  if(!options.attackmode){
- actions.innerHTML='<button data-key="KeyX" class="hot">Cabeça</button><button data-key="KeyB">Shark</button><button data-key="KeyT">Ombro</button><button data-key="KeyY">Finta</button>'
+ actions.innerHTML='<button data-key="KeyX" class="hot">Cabeça</button><button data-key="KeyB">Shark</button><button data-key="KeyT">Ombro</button><button data-key="KeyY">Voo da Águia</button>'
  return
  }
  actions.innerHTML=[attacks[0],attacks[1],pinned].map((a,i)=>'<button data-key="'+a.key+'" class="'+(selected?a.key===selected?'hot':'':i===0?'hot':'')+'">'+a.label+'</button>').join('')+

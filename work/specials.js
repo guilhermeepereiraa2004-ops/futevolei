@@ -22,20 +22,22 @@ export function crossingFraction(ratio,brake){
  const b=1+brake
  return 2*ratio/(b+Math.sqrt(Math.max(0,b*b-4*brake*ratio)))
 }
-export const tipDepth=(kind,z)=>Math.max(1.12,Math.min(kind===12?1.45:1.85,z))
+// A tip hit farther off the net needs a little more court to land
+// without looping up. Use the same limits for the aim marker and the hit.
+export const tipDepth=(kind,z,depth=0)=>Math.min(kind===12?1.45:1.85,Math.max(1.12,1.32*depth,z))
 export function specialTarget(id,x,z,depth){
  const short=id===3
- const minDepth=short?Math.max(.91,.54*depth):Math.max(3.85,2.55*depth)
+ const minDepth=short?Math.max(.91,Math.min(1.38,depth)):Math.max(3.85,2.55*depth)
  const maxDepth=short?Math.max(minDepth,1.06):7.7
  return {x:Math.max(-3.77,Math.min(3.77,x)),z:Math.min(maxDepth,Math.max(minDepth,z))}
 }
-// ID 0 is a regular tip. The short special loses more forward speed
-// as it drops. Leave the physical net test in the match simulation.
+// Tips retain forward momentum all the way to the sand. Derive net
+// clearance using the same modest drag that the renderer samples.
 export function specialFlight(id,origin,end,paraguayan=false){
  const tip=id===0||id===3
  const z=Math.abs(end.z),depth=Math.abs(origin.z)
- const brake=id===3?.82:tip?.63:id===1?.18:.09
- const g=id===3?13.4:tip?10.65:id===1?14.4:13.2
+ const brake=id===3?.34:tip?.25:id===1?.18:.09
+ const g=id===3?14.4:tip?11.8:id===1?14.4:13.2
  const u=crossingFraction(depth/(depth+z),brake)
  const clearance=(2.365-origin.y*(1-u)-end.y*u)/(.5*g*u*(1-u))
  const range=Math.hypot(end.x-origin.x,end.z-origin.z)

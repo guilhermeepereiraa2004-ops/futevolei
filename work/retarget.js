@@ -1,5 +1,5 @@
 import {captured as c} from './captured.js'
-import {isShark} from './aerial.js'
+import {isShark} from './attacks.js'
 const {min,max,abs,cos,acos}=Math
 const capJoint=(v,m)=>max(-m,min(m,v))
 function fade(t){

@@ -1,10 +1,13 @@
 // One vocabulary for the keyboard, touch menu, training and live feedback.
-export const moves=['Saque','Peito','Cabeça','Coxa','Chapa','Shark','Cabeçada','Rasgada','Pingo','Porrada de meio','Diagonal curta','Paralela','Pingo paraguaio','Shark à esquerda','Shark à direita','Shark curto','Largada de ombro']
-export const shortcuts=['Espaço','Shift + Z','Shift + X','Shift + C','Shift + V','X','Z','F','Z + ↓','Z + ↑','Z + ↓ + ←/→','Z + ←/→','Z + ↓ ↓','X + ←','X + →','X + ↓','C']
-export const tricks={KeyY:'Finta'}
+export const moves=['Saque','Peito','Cabeça','Coxa','Chapa','Shark','Cabeçada','Rasgada','Pingo','Porrada de meio','Diagonal curta','Paralela','Pingo paraguaio','Shark à esquerda','Shark à direita','Shark curto','Largada de ombro','Voo da Águia']
+export const EAGLE=moves.indexOf('Voo da Águia')
+export const isShark=n=>n===5||n>=13&&n<=15
+export const footAttack=n=>isShark(n)||n===EAGLE
+export const shortcuts=['Espaço','Shift + Z','Shift + X','Shift + C','Shift + V','X','Z','F','Z + ↓','Z + ↑','Z + ↓ + ←/→','Z + ←/→','Z + ↓ ↓','X + ←','X + →','X + ↓','C','V']
+export const tricks={KeyY:'Simular levantamento'}
 export const comboShots=new Map([8,9,10,11,12,13,14,15].map(n=>['Attack'+n,n]))
 // The touch buttons, gamepad and network protocol keep their action IDs.
-const baseAttacks=[{id:6,key:'KeyX'},{id:5,key:'KeyB'},{id:16,key:'KeyT'},{key:'KeyY',shortcut:'V'}]
+const baseAttacks=[{id:6,key:'KeyX'},{id:5,key:'KeyB'},{id:16,key:'KeyT'},{key:'KeyY',id:EAGLE}]
 export const directionalKeys=baseAttacks.map(a=>a.key)
 export const attackBindings=new Map(baseAttacks.map(a=>['Key'+(a.shortcut||shortcuts[a.id]),a.key]))
 export const aimKey=k=>comboShots.has(k)||directionalKeys.includes(k)||k==='KeyE'||k==='KeyR'

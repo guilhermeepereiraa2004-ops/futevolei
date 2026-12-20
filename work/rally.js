@@ -2,7 +2,7 @@ import * as T from 'three'
 import {crossingFraction} from './specials.js'
 const {min,max,sqrt,sin,abs,random}=Math
 const clamp=(v,a,b)=>min(b,max(a,v))
-const foot=n=>n===5||n>=13&&n<=15
+import {footAttack as foot} from './attacks.js'
 // Blend towards a driven header only when the player charges the shot.
 // A deep cross-court lob keeps its arc and descends behind a shallow pair.
 export function headerFlight(n,drive,lob,origin,end,base,gravity){
@@ -14,12 +14,11 @@ export function headerFlight(n,drive,lob,origin,end,base,gravity){
  const clearance=(2.343-origin.y*(1-u)-end.y*u)/(.5*g*u*(1-u))
  return {g,duration:max(duration,sqrt(max(0,clearance))+.006)}
 }
-// A charged Shark travels flatter. A short one needs more braking to
-// clear the tape and still drop near the net. The hammer remains faster.
+// The short Shark clears the net by adjusting launch speed, without a late stall.
 export function sharkFlight(n,drive,origin,end,base,gravity){
  const distance=Math.hypot(origin.x-end.x,origin.z-end.z)
- const short=n===15,brake=(short?.43:.085)*drive
- const g=gravity+((short?14.45:13.2)-gravity)*drive
+ const short=n===15,brake=.085*drive
+ const g=gravity+((short?12.6:13.2)-gravity)*drive
  const target=(short?.469:.414)+.017*distance
  const u=crossingFraction(abs(origin.z)/(abs(origin.z)+abs(end.z)),brake)
  const clearance=(2.343-origin.y*(1-u)-end.y*u)/(.5*g*u*(1-u))
@@ -28,14 +27,17 @@ export function sharkFlight(n,drive,origin,end,base,gravity){
 // Keep a single analytic path for rendering, intercepts and the crossing test.
 export function arc(from,end,duration,team,kind,wind=0,quality=1,force=.45,gravity,brake=0){
  const start=from.clone(),v=end.clone().sub(start).divideScalar(duration)
- const side=kind===10||kind===13?1:kind===11||kind===14?-1:0
+ // For a cut shot the chosen target already determines the diagonal.
+ // Keep spin on the mesh without adding a second sideways impulse.
+ const shortShot=kind===8||kind===10||kind===12||kind===15||foot(kind)&&abs(end.z)<=3.45
+ const side=kind===13?1:kind===11||kind===14?-1:0
  const aggression=foot(kind)||kind===9?1:kind===0?.42:0
- const curve=side*1.12+(kind===0?v.x*.16:kind===12?1.8*(team?-1:1):0)
+ const curve=shortShot?0:kind===0?v.x*.16:side*1.12
  const g=gravity??(9.81+aggression*(.58+1.1*force))
  v.y+=.5*g*duration
  const spin=new T.Vector3(v.z*(.79+aggression*.51),curve*6+v.x*.42,-v.x*.87)
  const netTime=v.z?duration*crossingFraction(-start.z/(duration*v.z),brake):Infinity
- return {age:0,netTime,start,v,spin,wind,curve,quality,force,g,duration,miss:false,crossed:false,team,kind,
+ return {age:0,netTime,start,v,spin,wind,curve,shortShot,quality,force,g,duration,miss:false,crossed:false,team,kind,
  loc(t){
  const a=start.clone().addScaledVector(v,t)
  a.y-=.5*g*t*t
@@ -43,7 +45,8 @@ export function arc(from,end,duration,team,kind,wind=0,quality=1,force=.45,gravi
  const advance=brake*t*(1-t/duration)
  a.x+=v.x*advance;a.z+=v.z*advance
  }
- a.x+=t*(duration-t)*curve+.5*wind*t*t
+ // Compensate for the breeze when aiming a short shot.
+ a.x+=shortShot?.5*wind*t*(t-duration):t*(duration-t)*curve+.5*wind*t*t
  return a
  },
  timeTo(y){return (v.y+sqrt(max(0,v.y*v.y+2*g*(start.y-y))))/g}}
