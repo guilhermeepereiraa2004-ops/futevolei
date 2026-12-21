@@ -56,6 +56,7 @@ function panel(title,sub,body,end='',cover=true){
 const padNav='<div class="padNav" hidden></div>'
 const button=(id,t,c='')=>'<button data-do="'+id+'" class="'+c+'">'+t+'</button>'
 function home(){
+ leaveFixture()
  $('leaveGame')?.close()
  if(careerMode&&careerBefore){Object.assign(conf,careerBefore);careerBefore=null}
  if(socket){socket.close();socket=null}
@@ -174,11 +175,16 @@ function start(){
  keys={...keys};entrance=[]
  tactics=new Tactics();init();identity();view.ball.visible=true;clearUI('play')
  teamStats=Array.from({length:2},()=>[0,0,0,0,0]);highlights=[];report=null;statOpen=false;$('live').hidden=true;sets=[0,0];score=[0,0];servers=[0,2];serve=0;flip=false;matchScores=[];lastWinner=-1;stats=[0,0,0];players=view.people.map((p,i)=>{p.root.visible=true;p.reset();p.served=false;if(i>1)p.rename(rival().split(' / ')[i-2]);return {...p,i,pos:p.root.position,vel:V(),phase:i,act:-1,at:-10,dir:sign(i)>0?PI:0}})
- view.cam.position.set(0,4.05,17.82*viewerSide());matchVenue();ready();if(conf.cup||careerMode){present=2.52;entrance=players.map(p=>p.pos.clone())}
+ if(fixture?.node.startScore){
+ score=[...fixture.node.startScore]
+ serve=fixture.node.server
+ flip=!!(Math.floor((score[0]+score[1])/6)%2)
+ }
+ view.cam.position.set(0,4.05,17.82*viewerSide());matchVenue();ready();if(conf.cup||careerMode||fixture){present=2.52;entrance=players.map(p=>p.pos.clone())}
 }
 function best(){return conf.cup&&stage===2&&conf.cup!==2?2:1}
 function limit(){return !conf.cup?conf.points:best()===2&&sets[0]+sets[1]===2?15:conf.cup===2&&stage===2?21:18}
-function rival(){return multi?multi.names.slice(2).join(' / '):careerMode?careerRival():conf.cup?pairs[conf.cup*2-stage]:pairs[conf.opponent]}
+function rival(){return fixture?fixture.node.foe:multi?multi.names.slice(2).join(' / '):careerMode?careerRival():conf.cup?pairs[conf.cup*2-stage]:pairs[conf.opponent]}
 function announce(winner){
  if(!conf.voice||!sound||!window.speechSynthesis)return
  const voice=speechSynthesis.getVoices().find(v=>v.localService&&/^pt[-_]BR/i.test(v.lang))
@@ -187,7 +193,7 @@ function announce(winner){
  let say=new SpeechSynthesisUtterance(title+'Ponto de '+(winner?rival().replace(' / ',' e '):ath.slice(0,2).join(' e '))+'. '+score.join(' a '))
  say.voice=voice;say.lang='pt-BR';say.rate=1.13;say.volume=.78;speechSynthesis.cancel();speechSynthesis.speak(say)
 }
-function titleOfMatch(){return multi?multi.coop?'Cooperativo':multi.online?'Sala privada':'Duelo local':careerMode?event()[0]:names[conf.cup]}
+function titleOfMatch(){return fixture?fixture.node.title:multi?multi.coop?'Cooperativo':multi.online?'Sala privada':'Duelo local':careerMode?event()[0]:names[conf.cup]}
 function updateMeters(){
  charge.forEach((value,i)=>{
  const bar=$('power'+i)
@@ -590,7 +596,7 @@ function launch(from,end,Tm,to,h,forced=-1,kind=0,quality=1,force=.45,free=false
  }
  shot=h===2?(f.attack?.kind??6):h===1?(controlled(active)?1:[1,1,3,4][Math.floor(random()*4)]):drop(kind)?7:1
  // The solo difficulty must never slow down the second human team.
- f.delay=turn&&!controlled(active)?[.26,.119,.062][conf.level]:.035
+ f.delay=turn&&!controlled(active)?[.26,.119,.062][conf.level]+(fixture?.difficulty.delay||0):.035
  // The automatic chase takes a moment to read an attack. Directional
  // input still starts immediately at the athlete's full running speed.
  if(!h&&!free&&jump(kind)&&!drop(kind)&&kind!==15){
@@ -643,7 +649,7 @@ function launch(from,end,Tm,to,h,forced=-1,kind=0,quality=1,force=.45,free=false
  if(kind===12)f.delay+=.12
  if(kind===10||kind===11)pressure*=1-read.wing*Math.sign(end.x)*.3
  const pro=turn&&conf.level===2
- const error=turn?[.48,.208,.125][conf.level]:.15
+ const error=turn?[.48,.208,.125][conf.level]*(fixture?.difficulty.miss??1):.15
  // A receiver moving the wrong way loses more time. An athlete already
  // set on the line of the ball still has a good chance to keep it alive.
  if(turn&&drive){
@@ -739,6 +745,7 @@ function execute(p,n){
  let g=9.81+(footAttack(n)||n===9?1:serving?.42:0)*(.58+1.1*force)
  let need=(clearance-mix(origin.y,.112,frac))/(.5*g*frac*(1-frac))
  if(cpu&&turn&&conf.level===2&&attack&&!drop(n)&&!free&&!block)tm*=1-.09*quality
+ if(fixture&&cpu&&turn&&attack&&!drop(n)&&!free&&!block)tm*=fixture.difficulty.pace
  tm=max(tm,sqrt(max(0,need))+.012)
  const trajectory=sp||(!free&&drop(n))?specialFlight(sp,origin,dest,n===12)
  :!drive?null:footAttack(n)?sharkFlight(n,drive,origin,dest,tm,g):headerFlight(n,drive,lob,origin,dest,tm,g)
@@ -837,7 +844,7 @@ function run(dt){
  }
  if(hits===2&&turn&&!controlled(active)&&conf.level>0&&!f.committed&&f.quality>=.59&&f.age>=f.duration*.39){
  f.committed=true
- if(conf.level===2||random()<.50){
+ if(conf.level===2||random()<(fixture?.difficulty.read??.50)){
  f.attack=tactics.finish(turn,players,f.loc(f.duration),f.eligible)
  shot=f.attack.kind
  f.armed=f.eligible&&!!specialOf(shot)
@@ -876,7 +883,7 @@ function run(dt){
  }
  }
  for(let p of players){
- let i=p.i,s=sign(i),isActive=active===i,manual=uid===i,action=p.act,t=now-p.at,wish=V(),speed=i<2||controlled(i)?6.35:[4.6,5.86,6.55][conf.level]+stage*.16
+ let i=p.i,s=sign(i),isActive=active===i,manual=uid===i,action=p.act,t=now-p.at,wish=V(),speed=i<2||controlled(i)?6.35:[4.6,5.86,6.55][conf.level]+stage*.16+(fixture?.difficulty.speed||0)
  speed*=1+.128*skill(i,5)+(!hits?.072*skill(i,6):0)
  speed*=1-min(.16,max(0,rallyLength-4)*.013)
  let dir=s===1?PI:0
@@ -1175,7 +1182,7 @@ function pause(){
  if(multi?.online){if(confirm('Sair e liberar sua vaga para outra pessoa?'))home();return}
  if(multi)multi.sets=[{},{},{},{}]
  $('cinema').hidden=true;
- state='paused';keys={};panel('Pausa',names[conf.cup],'<p>'+homeNames()+' &nbsp; <strong>'+score.join(' × ')+'</strong> &nbsp; '+rival()+'</p><div class="opts">'+option('mode','Controle',['Dupla • troca automática','Só '+labels()[0]+' • nº 1','Só '+labels()[1]+' • nº 2'])+option('assist','Deslocamento',['Corrida assistida','Manual • setas ou WASD'])+'</div><div class="row">'+button('instructions','Como jogar')+button('restart','Reiniciar partida')+'</div>',button('home','Sair para o menu')+button('resume','Continuar','play'),false)
+ state='paused';keys={};panel('Pausa',titleOfMatch(),'<p>'+homeNames()+' &nbsp; <strong>'+score.join(' × ')+'</strong> &nbsp; '+rival()+'</p><div class="opts">'+option('mode','Controle',['Dupla • troca automática','Só '+labels()[0]+' • nº 1','Só '+labels()[1]+' • nº 2'])+option('assist','Deslocamento',['Corrida assistida','Manual • setas ou WASD'])+'</div><div class="row">'+button('instructions','Como jogar')+button('restart','Reiniciar partida')+'</div>',button('home','Sair para o menu')+button('resume','Continuar','play'),false)
 }
 function resume(){clearUI('play');if(phase==='point')$('point').hidden=false}
 document.addEventListener('change',e=>{
@@ -1224,7 +1231,9 @@ document.addEventListener('click',e=>{
  else if(k==='beginPairs')tx({type:'begin',teams:JSON.parse(b.dataset.teams)})
  else if(k==='nextGame')tx({type:'next'})
  else if(k==='voteAgain'&&multi?.again&&!hold)tx({type:'rematch',rev:multi.again.rev,ready:!multi.again.ready[netId]})
- else if(k==='career')season()
+ else if(k==='career')storyPage()
+ else if(k.startsWith('story'))storyAction(k)
+ else if(k==='circuit')season()
  else if(k==='compete')campaign()
  else if(k==='br'||k==='world')race(k==='world')
  else if(k==='training'||k.startsWith('skill'))training(+k.at(-1)||0)
@@ -1363,7 +1372,7 @@ import {places} from './places.js'
 let entrance=[],career=loadCareer(),careerMode=false,editorId=0,draft,spin=0,saveOK=true
 let multi=null,socket=null,highlights=[],clipIdx=0,teamStats,report,statOpen=false
 const homeNames=()=>ath.slice(0,2).join(' / ')
-const labels=()=>career.duo.map(p=>p.alias||p.name)
+const labels=()=>(fixture?.team||career.duo).map(p=>p.alias||p.name)
 const event=()=>events[career.event]
 const persist=()=>{saveOK=save(career)}
 const selectList=(id,title,list,current)=>'<label>'+title+'<select id="'+id+'">'+list.map((v,i)=>'<option value="'+i+'" '+(i===current?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'
@@ -1374,7 +1383,7 @@ function identity(){
  let names=multi?multi.names:labels().concat(rival().split(' / '))
  ath.splice(0,ath.length,...names)
  view.people.forEach((p,i)=>{
- if(i<2&&(!multi||!multi.online))p.customize(career.duo[i])
+ if(i<2&&(!multi||!multi.online))p.customize((fixture?.team||career.duo)[i])
  else {if(i<2)p.customize({...player(i),name:names[i]});p.rename(names[i])}
  })
 }
@@ -1409,22 +1418,134 @@ function standings(world=false){
  return table.sort((a,b)=>b[1]-a[1])
 }
 function race(world=false){
- panel(world?'Internacional':'Brasil','Ranking da carreira • Simulação', '<div class="list">'+standings(world).map(([n,pts,us],i)=>'<div class="'+(us?'mine':'')+'"><b>'+(i+1)+'º</b> '+n+'<strong>'+pts+'</strong></div>').join('')+'</div><p>Parcerias da temporada 2026. Pontos e times internacionais fictícios.</p>',button('career','Carreira')+button(world?'br':'world',world?'Brasil':'Internacional'))
+ panel(world?'Internacional':'Brasil','Ranking da carreira • Simulação', '<div class="list">'+standings(world).map(([n,pts,us],i)=>'<div class="'+(us?'mine':'')+'"><b>'+(i+1)+'º</b> '+n+'<strong>'+pts+'</strong></div>').join('')+'</div><p>Parcerias da temporada 2026. Pontos e times internacionais fictícios.</p>',button('circuit','Carreira')+button(world?'br':'world',world?'Brasil':'Internacional'))
 }
+import {initial,scene,loadStory,saveStory,playStory,storyTeam,chapters,attributes,partners as storyPartners,guests,epilogues,difficulties,endings} from './jornada.js'
+let journey=loadStory(),fixture=null,storySaved=true
+function leaveFixture(){
+ if(!fixture)return
+ Object.assign(conf,fixture.before)
+ fixture=null;stage=0
+}
+function storyStats(){
+ return '<div class="storyStats">'+attributes.map((name,i)=>{
+ const v=journey.stats[i]
+ return '<div><span>'+name+'</span><b>'+v+'</b><i style="--value:'+v+'%"></i></div>'
+ }).join('')+'</div>'
+}
+function storyWarning(){
+ return storySaved?'':'<p role="alert">O navegador bloqueou o salvamento. Se você fechar a página, perderá o progresso desta sessão.</p>'
+}
+function messageCard(n){
+ if(!n.quote)return ''
+ return '<aside class="storyMessage"><span aria-hidden="true">'+n.who.slice(0,1)+'</span><div><b>'+n.who+'</b><q>'+n.quote+'</q></div></aside>'
+}
+function storyPage(){
+ leaveFixture()
+ const s=journey,n=scene(s),end=n.type==='end',game=n.type==='match',hero=labels()[0]
+ const results=s.games?s.wins+(s.wins===1?' vitória em ':' vitórias em ')+s.games+(s.games===1?' jogo':' jogos'):'Início da carreira'
+ const banner='<div class="storyIdentity"><b>'+hero+' <span>/</span> '+n.age+' anos</b><span>'+results+'</span></div>'
+ const track='<div class="storyTrack" aria-hidden="true">'+chapters.slice(0,-1).map((_,i)=>'<i class="'+(i<n.chapter?'reached':'')+'"></i>').join('')+'</div>'
+ const mate=n.guest||s.partner
+ const profile=n.guest?guests[mate]:storyPartners[mate]
+ const status='<div class="storyMate">'+icon('team')+'<span>'+(n.guest?'Convidado':'Dupla com')+' <b>'+mate+'</b> · '+profile.role+'</span></div>'
+ let main=''
+ if(game){
+ const d=difficulties[n.level]
+ const live=n.startScore?.some(Boolean)
+ const challenge=live?'<div class="storyChallenge"><span>Jogo em andamento</span><b>'+n.startScore.join(' × ')+'</b><span>'+(n.server?'Saque rival':'Seu saque')+'</span></div>':''
+ main='<section class="storyMatch"><div>'+icon('pin')+places[n.site]+'</div><h3>'+hero+' / '+mate+' <em>×</em> '+n.foe+'</h3>'+challenge+'<div class="storyLevel">'+
+ '<b aria-hidden="true">'+difficulties.map((_,i)=>'<i class="'+(i<=n.level?'reached':'')+'"></i>').join('')+'</b>'+d.name+' · Até '+n.points+' pontos</div>'+
+ button('storyMatch',live?'Assumir a partida':'Entrar em quadra','play')+'</section>'
+ }else if(end){
+ const awards=[['amador','Copa Amadora'],['litoral','Copa do Litoral'],['estacao','Estação Open'],['brasil','Brasil Open'],['tafc','TAFC'],['miami','Masters de Miami'],['comunidade','Copa da Barra'],['mestres','Desafio dos mestres'],['bronze','Bronze mundial'],['final','Ouro mundial']].filter(([id])=>s.flags[id]).map(a=>a[1])
+ if(s.flags.final===false)awards.push('Prata mundial')
+ const collection=n.credits?epilogues:endings
+ const total=Object.keys(collection)
+ const discovered=total.filter(id=>s.unlocked.includes(id)).length
+ const medal=n.credits?'Carreira · '+endings[s.flags.fim][0]:awards.join(' · ')
+ main='<div class="storyEnd"><strong>'+discovered+' de '+total.length+(n.credits?' epílogos descobertos':' finais descobertos')+'</strong>'+(medal?'<p>'+medal+'</p>':'')+
+ (n.credits?'':button('storyEncore','Cinco anos depois','play'))+button('storyReset','Nova história',n.credits?'play':'storyAgain')+'</div>'
+ }else{
+ main='<div class="storyChoices">'+n.options.map((opt,i)=>{
+ const impact=opt.impact.map((v,j)=>{
+ const gain=bound(s.stats[j]+v,0,100)-s.stats[j]
+ return gain?'<span class="'+(gain>0?'gain':'loss')+'">'+(gain>0?'+':'')+gain+' '+attributes[j]+'</span>':''
+ }).join('')
+ return button('storyPick'+i,'<b>'+opt.label+'</b><small>'+opt.note+'</small><div>'+impact+'</div>')
+ }).join('')+'</div>'
+ }
+ const meta=end?(n.credits?'Fim da história':'Fim de carreira'):n.chapter===chapters.length?'Epílogo · '+chapters.at(-1):'Carreira · '+String(n.chapter).padStart(2,'0')+' / '+(chapters.length-1)+' · '+chapters[n.chapter-1]
+ panel(n.title,meta,banner+track+status+storyStats()+'<p class="storyText">'+n.text+'</p>'+messageCard(n)+main+storyWarning(),
+ button('home','Menu')+button('storyLog','Diário')+button('circuit','Circuito clássico'))
+ const pane=layer.querySelector('.panel')
+ pane.classList.add('storyPane')
+ pane.style.setProperty('--scene','url("'+pictures[+(game?[1,4].includes(n.site):[3,4,7,9].includes(n.chapter))]+'")')
+}
+function storyLog(){
+ const s=journey
+ const list=s.record.slice().reverse().map(r=>'<li><small>'+r.age+' anos · '+r.title+'</small><b>'+r.label+'</b>'+(r.quote?'<details><summary>Mensagem de '+r.who.split(' · ')[0]+'</summary>'+messageCard(r)+'</details>':'')+'</li>').join('')
+ const discoveries=(catalog,title)=>{
+ const names=Object.keys(catalog).filter(id=>s.unlocked.includes(id)).map(id=>catalog[id][0])
+ return '<details class="lan chapter"><summary>'+title+' · '+names.length+' / '+Object.keys(catalog).length+'</summary><p>'+(names.join('<br>')||'Continue a história para descobrir.')+'</p></details>'
+ }
+ panel('Diário de carreira',labels()[0]+' · '+s.games+(s.games===1?' partida':' partidas'),
+ '<p>Técnica melhora a precisão e a força dos ataques. Energia ajuda na corrida, na impulsão e na defesa. Sintonia melhora a recepção e o levantamento. Laços influenciam seu futuro fora da quadra.</p>'+
+ '<p class="sm">As decisões e os placares finais ficam neste navegador. Se sair no meio de uma partida, você volta ao início dela. O Circuito clássico tem progresso separado.</p>'+
+ discoveries(endings,'Finais descobertos')+discoveries(epilogues,'Epílogos descobertos')+
+ (list?'<ol class="storyLog">'+list+'</ol>':'<p>Suas escolhas vão aparecer aqui.</p>')+storyWarning(),
+ button('career','Voltar','primary')+(list?button('storyReset','Recomeçar história'):''))
+}
+function storyAction(k){
+ if(k==='storyBack'){
+ if(careerBefore)Object.assign(conf,careerBefore)
+ careerBefore=null;careerMode=false;return storyPage()
+ }
+ if(k==='storyLog')return storyLog()
+ if(k==='storyEncore'&&playStory(journey,'epilogue')){storySaved=saveStory(journey);return storyPage()}
+ if(k==='storyReset')return panel('Recomeçar?','Carreira','<p>Você volta aos 16 anos e apaga as escolhas e partidas desta história. Os finais e epílogos descobertos, o atleta e o Circuito clássico ficam salvos.</p>',button('career','Cancelar')+button('storyErase','Recomeçar','primary'))
+ if(k==='storyErase'){
+ const unlocked=journey.unlocked
+ journey=initial();journey.unlocked=unlocked
+ storySaved=saveStory(journey);return storyPage()
+ }
+ const n=scene(journey)
+ if(k.startsWith('storyPick')&&n.type==='choice'){
+ if(playStory(journey,+k.slice(9)))storySaved=saveStory(journey)
+ return storyPage()
+ }
+ if(k==='storyMatch'&&n.type==='match'){
+ const profile=difficulties[n.level]
+ // The last match in Dubai has faster recovery than the semifinal, without changing human timing.
+ const difficulty=journey.id==='final'?{...profile,speed:profile.speed+.12,miss:profile.miss*.94}:profile
+ fixture={node:n,team:storyTeam(journey,career.duo[0],n.guest),difficulty,before:{...conf}}
+ stage=0;setPlace(n.site)
+ Object.assign(conf,{cup:0,points:n.points,mode:0,level:difficulty.level})
+ start()
+ }
+}
+function storyResult(){
+ if(!fixture.complete&&playStory(journey,score)){
+ fixture.complete=true;storySaved=saveStory(journey)
+ }
+ const next=scene(journey)
+ return (storySaved?'':'Progresso não salvo. ')+(next.type==='end'?'Chegou a hora de conhecer seu final.':'A seguir · '+next.title)
+}
+
 let careerBefore=null
 function season(){
  if(!careerMode)careerBefore={...conf}
  careerMode=true
  const [name,site,cup,prize]=event(),r=career
- panel('Minha carreira','Temporada '+r.season+' • '+r.won+' títulos • '+r.played+' partidas','<div class="bill" style="--bg:url('+pictures[+(site===1||site===4)]+')"><div class="meta">Etapa '+(r.event+1)+' de 8 &nbsp; / &nbsp; '+(cup?rounds[r.round]:'Final')+'</div><h3>'+name+'</h3>'+places[site]+' &nbsp; • &nbsp; '+labels().join(' / ')+' × '+careerRival()+'</div><div class="row metrics">'+['R$ '+r.coins,r.stars+' treino',standings().findIndex(a=>a[2])+1+'º Brasil',r.won>=5?'Onda Pro':r.won>=2?'Sol Sports':'Sem patrocínio'].map(x=>'<b>'+x+'</b>').join('')+'</div><div class="row">'+button('training','Treinar')+button('br','Rankings')+button('partners','Parceiros')+'</div><p class="sm">Ganhe o torneio para avançar. Derrota reinicia a etapa. Patrocínios aos 2 e 5 títulos. Prêmio pela final de R$ '+prize*3+'.</p>'+r.log.slice(0,2).map(([n,w,m,p])=>'<p class="sm">'+n+' · '+(w?'Vitória':'Derrota')+' · R$ '+m+' · +'+p+' pts</p>').join('')+(!saveOK?'<p>O navegador bloqueou o salvamento local.</p>':''),button('home','Menu')+button('compete','Disputar etapa','play'))
+ panel('Circuito clássico','Temporada '+r.season+' • '+r.won+' títulos • '+r.played+' partidas','<div class="bill" style="--bg:url('+pictures[+(site===1||site===4)]+')"><div class="meta">Etapa '+(r.event+1)+' de 8 &nbsp; / &nbsp; '+(cup?rounds[r.round]:'Final')+'</div><h3>'+name+'</h3>'+places[site]+' &nbsp; • &nbsp; '+labels().join(' / ')+' × '+careerRival()+'</div><div class="row metrics">'+['R$ '+r.coins,r.stars+' treino',standings().findIndex(a=>a[2])+1+'º Brasil',r.won>=5?'Onda Pro':r.won>=2?'Sol Sports':'Sem patrocínio'].map(x=>'<b>'+x+'</b>').join('')+'</div><div class="row">'+button('training','Treinar')+button('br','Rankings')+button('partners','Parceiros')+'</div><p class="sm">Ganhe o torneio para avançar. Derrota reinicia a etapa. Patrocínios aos 2 e 5 títulos. Prêmio pela final de R$ '+prize*3+'.</p>'+r.log.slice(0,2).map(([n,w,m,p])=>'<p class="sm">'+n+' · '+(w?'Vitória':'Derrota')+' · R$ '+m+' · +'+p+' pts</p>').join('')+(!saveOK?'<p>O navegador bloqueou o salvamento local.</p>':''),button('storyBack','História')+button('compete','Disputar etapa','play'))
 }
 function careerRival(){return pairs[[[15],[14],[13],[12,10,1],[11,8,5],[9,6,2],[4],[7,3,0]][career.event][career.round]]}
 function training(id=0){
  editorId=id
- panel('Treinamento',career.stars+' pontos disponíveis','<div class="row">'+labels().map((n,i)=>button('skill'+i,n,id===i?'primary':'')).join('')+'</div><div class="list">'+attrs.map((a,i)=>'<div>'+a+'<meter min="60" max="99" value="'+career.duo[id].skills[i]+'"></meter><b>'+career.duo[id].skills[i]+'</b>'+button('raise'+i,'+ 1')+'</div>').join('')+'</div><p>O treino vale para a carreira. Limite de 99 por atributo.</p>',button('career','Voltar'))
+ panel('Treinamento',career.stars+' pontos disponíveis','<div class="row">'+labels().map((n,i)=>button('skill'+i,n,id===i?'primary':'')).join('')+'</div><div class="list">'+attrs.map((a,i)=>'<div>'+a+'<meter min="60" max="99" value="'+career.duo[id].skills[i]+'"></meter><b>'+career.duo[id].skills[i]+'</b>'+button('raise'+i,'+ 1')+'</div>').join('')+'</div><p>O treino vale para a carreira. Limite de 99 por atributo.</p>',button('circuit','Voltar'))
 }
 function partners(){
- panel('Parceiros','Mercado • R$ '+career.coins,'<p>Trocar o parceiro substitui o segundo atleta. Cada um conserva seus treinos.</p><div class="list">'+['Original','Bento • Defesa','Gael • Shark','Luan • Levantamento'].map((n,i)=>'<div>'+n+button('hire'+i,i===career.partner?'Na dupla':career.bench?.[i]?'Voltar':'R$ '+i*180)+'</div>').join('')+'</div>',button('career','Voltar'))
+ panel('Parceiros','Mercado • R$ '+career.coins,'<p>Trocar o parceiro substitui o segundo atleta. Cada um conserva seus treinos.</p><div class="list">'+['Original','Bento • Defesa','Gael • Shark','Luan • Levantamento'].map((n,i)=>'<div>'+n+button('hire'+i,i===career.partner?'Na dupla':career.bench?.[i]?'Voltar':'R$ '+i*180)+'</div>').join('')+'</div>',button('circuit','Voltar'))
 }
 function buy(i){
  if(career.partner===i)return
@@ -1435,7 +1556,7 @@ function buy(i){
  if(!b[i]){p.name=['Davi','Bento','Gael','Luan'][i];p.tone=i;p.skills[[0,6,3,1][i]]=92;p.curls=i%2}
  career.duo[1]=p;career.partner=i;persist();partners()
 }
-function skill(i,n){return careerMode&&i<2?(career.duo[i].skills[n]-80)/19:0}
+function skill(i,n){return (fixture||careerMode)&&i<2?((fixture?.team||career.duo)[i].skills[n]-80)/19:0}
 function campaign(){
  const [,site,cup]=event()
  conf.cup=cup;stage=career.round;setPlace(site);conf.level=min(2,Math.floor(career.event/3));conf.points=career.event<3?7:18
@@ -1472,9 +1593,10 @@ function result(){
  if(multi?.online){netFinish();return}
  const win=!lastWinner,advance=win&&conf.cup&&stage<2
  let foe=rival(),title=titleOfMatch(),bonus=''
- if(careerMode){bonus=reward(career,win);persist()}
+ if(fixture)bonus=storyResult()
+ else if(careerMode){bonus=reward(career,win);persist()}
  panel(multi?(win?homeNames():foe)+' venceu':win?(advance?'Classificação!':conf.cup?'Campeões!':'Vitória!'):'Fim de partida',title+' • '+(conf.cup?rounds[stage]:'Resultado'),'<p>'+homeNames()+' &nbsp; <strong>'+matchScores.join(' &nbsp; • &nbsp; ')+'</strong> &nbsp; '+foe+'</p><div class="metrics">'+numbers()+'</div><p>'+bonus+'</p>'+(highlights.length?button('clips','▶ Melhores momentos'):''),
- button('home','Menu')+(careerMode?button('career','Carreira','play'):button(advance?'advance':'retry',advance?'Avançar':conf.cup?'Recomeçar copa':'Revanche','play')),false)
+ button('home','Menu')+(fixture?button('career','Continuar história','play'):careerMode?button('circuit','Carreira','play'):button(advance?'advance':'retry',advance?'Avançar':conf.cup?'Recomeçar copa':'Revanche','play')),false)
  report=layer.innerHTML
 }
 const second={KeyN:'SharkBlock',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',Enter:'Space',KeyU:'KeyZ',KeyI:'KeyC',KeyO:'KeyV',KeyJ:'KeyX',KeyK:'KeyB',KeyP:'KeyE',KeyL:'KeyY',KeyH:'KeyT'}

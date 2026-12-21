@@ -12,7 +12,7 @@ async function test(){
  }
  let p=await open(),click=(k,t=p)=>t.locator('[data-do="'+k+'"]').click(),snap=async (s,t=p)=>{await t.waitForTimeout(450);await t.screenshot({path:__dirname+'/'+s+'.jpg',quality:85})}
  await snap('main4');await click('edit0');await p.fill('#edalias','Beto');await p.selectOption('#edgear','1');await p.selectOption('#edkit','2');await p.fill('#edcm','191');await click('keep');await snap('editor4')
- await p.reload();await click('career');assert((await p.innerText('body')).includes('Beto'));await snap('season4');await click('compete');await snap('club4')
+ await p.reload();await click('career');assert((await p.innerText('body')).includes('Beto'));await snap('season4');await click('circuit');await click('compete');await snap('club4')
  await p.keyboard.press('Escape');await click('home');await click('network');await p.click('.lan summary');await click('local');await snap('duel4')
  await p.keyboard.press('Escape');await click('home')
  for(let i=0;i<4;i++){
