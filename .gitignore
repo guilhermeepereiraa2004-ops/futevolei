@@ -45,6 +45,7 @@
 !/work/saque.cjs
 !/work/duplas.cjs
 !/work/pontos.cjs
+!/work/bloqueio.cjs
 !/work/perspectiva.cjs
 !/work/perspectiva-online.cjs
 !/work/avisos.cjs
@@ -88,6 +89,7 @@
 !/work/preview-gestures.cjs
 !/work/preview-attacks.cjs
 !/work/preview-shark.cjs
+!/work/preview-block.cjs
 !/work/preview-eagle.cjs
 !/work/preview-curvas.cjs
 !/work/menus.css

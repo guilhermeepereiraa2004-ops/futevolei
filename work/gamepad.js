@@ -108,7 +108,7 @@ export function padControls({input,aim,serve,pause,resume,activate,keyboardSlot}
   if(j==null){reset();return}
   release(slots[j]);slots[j].enabled=false
  },true)
- function poll({state,phase,hits,owner,shared,id,armed,blocked,solo,round}){
+ function poll({state,phase,hits,owner,blockId,shared,id,armed,blocked,solo,round}){
   const devices=new Map()
   try{
    const pads=navigator.getGamepads?.()||[]
@@ -163,6 +163,7 @@ export function padControls({input,aim,serve,pause,resume,activate,keyboardSlot}
     if(down&4)input(who,'KeyM',true),input(who,'KeyM',false)
     continue
    }
+   if(who===blockId&&(down&3))input(who,down&1?'SharkCancel':'SharkBlock',true)
    const mine=owner===who,serving=mine&&phase==='ready'
    // Bind the physical press to this touch until release, even if ownership changes.
    for(const [i,k] of s.held)if(!(a.bits&(1<<i))){

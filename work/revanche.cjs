@@ -75,12 +75,14 @@ async function test(){
  const [host,first,second,last]=pages
  const confirm=async p=>click(p,'voteAgain')
  const all=fn=>Promise.all(pages.map(fn))
+ let points=7
  const finish=async()=>{
- await host.evaluate(()=>window.testRoom.send(JSON.stringify({type:'end',match:window.testMatch,score:[7,5]})))
+ await host.evaluate(n=>window.testRoom.send(JSON.stringify({type:'end',match:window.testMatch,score:[n,5]})),points)
  await all(p=>p.waitForSelector('#againGrid'))
  }
  const check=async names=>all(async p=>{
  await p.waitForSelector('#tip:visible')
+ assert((await p.textContent('#board header')).includes('Até '+points))
  assert.deepEqual(await p.locator('#board label').allTextContents(),names)
  assert.deepEqual(await p.locator('#board b').allTextContents(),['0','0'])
  })
@@ -91,15 +93,24 @@ async function test(){
  await check(same)
  await finish()
  await confirm(first);await count(first,1)
- await confirm(first);await count(host,0)
+ await host.click('.choice:has(#netAgainPoints)')
+ await host.getByRole('option',{name:'18 pontos'}).click()
+ points=18
+ await all(p=>count(p,0))
+ await first.waitForFunction(()=>document.querySelector('#againPoints')?.textContent.includes('18 pontos'))
+ assert.equal(await first.locator('#netAgainPoints').count(),0)
  await all(confirm)
  await check(same)
  await finish()
  await confirm(first);await confirm(last);await count(host,2)
  await host.screenshot({path:__dirname+'/rematch.jpg',quality:90})
  await first.screenshot({path:__dirname+'/rematch-small.jpg',quality:90})
+ await host.selectOption('#netAgainPoints','7')
+ points=7
+ await all(p=>count(p,0))
  await host.selectOption('#netRematchPartner','1')
  await all(p=>count(p,0))
+ await first.waitForFunction(()=>document.querySelector('#againPoints')?.textContent.includes('7 pontos')&&document.querySelector('#againGrid .lime').textContent.includes('Beto'))
  await all(async p=>assert.equal(await p.locator('#againGrid .confirmed').count(),0))
  await second.evaluate(()=>window.testRoom.close())
  await host.waitForSelector('#waiting:visible')

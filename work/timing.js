@@ -75,6 +75,6 @@ export function timingTip(packet,mobile,alt,h,chosen,incoming,pad=false){
  const label=locked?(good?'No tempo':left>0?'Cedo':'Tarde'):good?'Agora':left<0?'Tarde':mode===3&&result>1?results[result]:'No verde'
  const pos=max(0,min(100,70-left/10))
  const state=good?'good':left<0||locked?'late':''
- const cue=locked?chosen:mode===2?(mobile?'Defesa':defense)+' · Rasgada':incoming?(mobile?'':defense+' · ')+incoming:keys
+ const cue=locked||mode===4?chosen:mode===2?(mobile?'Defesa':defense)+' · Rasgada':incoming?(mobile?'':defense+' · ')+incoming:keys
  return '<span class="rhythm '+state+'"><span>'+cue+' · <strong>'+label+'</strong></span><span class="rail"><span style="width:'+width/5+'%"></span><b style="left:'+pos.toFixed(1)+'%"></b></span></span>'
 }

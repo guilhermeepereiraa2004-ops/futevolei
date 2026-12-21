@@ -300,10 +300,10 @@ export function athlete(scene,id,name){
  const ramp=(a,b,t)=>smooth((t-a)/(b-a))
  const legsDown=(n)=>footAttack(n)?.42:n===9?.375:n===16?.285:.34
  const oldHip=vec(),old=bones.map(b=>b.quaternion.clone())
- const entryHip=vec()
+ const entryHip=vec(),bankAxis=vec(0,0,1),bank=new T.Quaternion()
  let prevTime=-5,previous=-1,entered=0,span=0
  let supportL=1,supportR=1,fromL=1,fromR=1
- function pose(time,speed,phase,type,t,look=0,side=0,win=0,live=false,travel=1,gaze=0,guard=0,brake=0,decoy=0,gather=0,cut=0,chest=0,special=0,strikePower=0,wing=1){
+ function pose(time,speed,phase,type,t,look=0,side=0,win=0,live=false,travel=1,gaze=0,guard=0,brake=0,decoy=0,gather=0,cut=0,chest=0,special=0,strikePower=0,wing=1,blockDrop=0,blockLean=0){
  // t is relative to ball impact in seconds
  const variant=(id%2?1:-1)
  const yawSide=side*(root.scale.x<0?-1:1)
@@ -446,6 +446,13 @@ export function athlete(scene,id,name){
  head.rotation.x+=snap*.64
  for(const {upper} of arms)upper.rotation.x+=snap*.78
  }
+ }
+ if(style===5&&(blockDrop||blockLean)){
+ const reach=ramp(-.32,-.035,t)*(1-ramp(.025,.34,t))
+ const tilt=blockLean*Math.cos(root.rotation.y)*reach/root.scale.x
+ hip.position.y-=blockDrop*reach
+ hip.position.x+=tilt*.27
+ hip.quaternion.premultiply(bank.setFromAxisAngle(bankAxis,-tilt*.65))
  }
  if(footAttack(style))sharkLanding(t,hip,body,head,arms)
  const pivotYaw=style===EAGLE?eagleTurn(t,hip,body,head,legs):0

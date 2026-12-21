@@ -63,4 +63,37 @@ for(const score of [[7,5],[18,17],[18,16]]){
  assert.equal(sockets[2].last.type,over?'end':'start')
  if(!over)assert.deepEqual(sockets[2].last.checkpoint.score,score)
 }
+// The server supplies the player's actual seat, not the one claimed by a guest.
+{
+ const {send,join,sockets}=setup(0,7)
+ join()
+ send(1,'sharkBlock',{action:'jump',id:0,seq:19,left:9999})
+ send(1,'sharkBlock',{action:'unknown',id:0,seq:19,left:0})
+ assert.equal(sockets[0].last.type,'start')
+ for(const action of ['prepare','cancel','jump']){
+ send(1,'sharkBlock',{action,id:0,seq:19,left:-53})
+ assert.deepEqual(sockets[0].last,{type:'sharkBlock',action,id:1,seq:19,left:-53})
+ }
+}
+// A new target is a proposal, never a change to the completed match.
+for(const initial of [7,18]){
+ const {send,join,sockets,results,state,reload}=setup(0,initial)
+ join()
+ send(0,'end',{score:[initial,4]})
+ const rev=state().again.rev,points=initial===7?18:7
+ send(1,'rematch',{ready:true,rev})
+ send(1,'points',{points,rev})
+ send(0,'points',{points:9,rev})
+ assert.equal(state().again.rev,rev)
+ send(0,'points',{points,rev})
+ assert.equal(state().points,initial)
+ assert(sockets.every(s=>s.last.again.points===points&&!s.last.again.ready.some(Boolean)))
+ reload()
+ send(0,'rematch',{ready:true,rev})
+ assert(!state().again.ready.some(Boolean))
+ for(const i of [1,0])send(i,'rematch',{ready:true,rev:state().rev})
+ assert(sockets.every(s=>s.last.type==='start'&&s.last.points===points))
+ send(0,'end',{score:[points,2],match:state().last?.match||sockets[0].last.match})
+ assert.equal(results.length,2)
+}
 console.log('OK 7/18, host permissions, defaults, deuce, rematch, tournament, room reload and replacement')

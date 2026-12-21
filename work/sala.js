@@ -22,6 +22,7 @@ export function room(code,io){
  const all=m=>sockets().forEach(s=>send(s,m))
  const reject=(s,text)=>{send(s,{type:'fail',text});s.close(4001,'indisponivel')}
  let r=io.load()
+ if(r?.again&&r.again.points==null)r.again.points=roomPoints(r.points)
  function save(){io.save(r)}
  const limit=()=>roomPoints(r.points)
  function finalScore([a,b]){
@@ -68,16 +69,19 @@ export function room(code,io){
  function startMessage(){
  return {type:'start',code,points:limit(),cup:r.cup,match:matchId(),order:r.order,round:r.round,names:r.names,site:r.site,totals:r.totals,checkpoint:r.checkpoint}
  }
- function proposal(order){
+ function proposal(order,points=r.again?.points??limit()){
  r.rev=(r.rev||0)+1
- r.again={rev:r.rev,order,ready:r.names.map(()=>false)}
+ r.again={rev:r.rev,order,points,ready:r.names.map(()=>false)}
  }
  function result(){return {...r.last,code,points:limit(),cup:r.cup,order:r.order,again:r.again,names:r.names}}
  function rematch(ws,id,m){
  const next=r.again
- if(m.type!=='rematch'&&m.type!=='partner')return
+ if(!['rematch','partner','points'].includes(m.type))return
  if(m.rev!==next.rev)return send(ws,{type:'rematch',again:next})
- if(m.type==='partner'){
+ if(m.type==='points'){
+ if(id!==0||![7,18].includes(m.points)||m.points===(next.points??limit()))return
+ proposal(next.order,m.points)
+ }else if(m.type==='partner'){
  if(id!==0||r.size!==4||![1,2,3].includes(m.id))return
  // Keep the host on the same side, swapping the two partners in place.
  const order=next.order.slice(),partner=order.indexOf(0)^1,other=order.indexOf(m.id)
@@ -88,6 +92,7 @@ export function room(code,io){
  if(typeof m.ready!=='boolean'||next.ready[id]===m.ready)return
  next.ready[id]=m.ready
  if(next.ready.every(Boolean)){
+ r.points=roomPoints(next.points??limit())
  r.series=(r.series||0)+1;r.round=0;r.totals.fill(0)
  if(r.cup)r.seed=next.order.slice()
  if(r.teams)r.teams=r.names.map((_,i)=>next.order.indexOf(i)>>1)
@@ -95,7 +100,7 @@ export function room(code,io){
  }
  }
  save()
- all({type:'rematch',again:r.again,changed:m.type==='partner'})
+ all({type:'rematch',again:r.again,changed:m.type==='points'?'points':m.type==='partner'})
  }
  // A player's socket token identifies their current seat across reconnects.
  function syncIds(){
@@ -228,6 +233,10 @@ export function room(code,io){
  return
  }
  if(meta.id!==0){
+ if(m.type==='sharkBlock'&&['prepare','jump','cancel'].includes(m.action)&&Number.isInteger(m.seq)&&Number.isInteger(m.left)&&Math.abs(m.left)<=3000){
+ send(sockets().find(s=>io.get(s)?.id===0),{type:'sharkBlock',action:m.action,id:meta.id,seq:m.seq,left:m.left})
+ return
+ }
  if((m.type==='serve'||m.type==='aim'&&aimKey(m.k))&&Number.isFinite(m.x)&&Math.abs(m.x)<=3.9&&Number.isFinite(m.z)&&m.z>=-7.9&&m.z<=-1.4){
  const target={type:m.type,id:meta.id,x:m.x,z:m.z}
  if(m.type==='aim'){target.k=m.k;target.auto=m.auto===true}

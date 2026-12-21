@@ -7,6 +7,8 @@ O servidor local é opcional. Após compilar, execute `node server.cjs` na pasta
 - sala.js contém as regras compartilhadas pelo Worker e pelo servidor local. online.js controla o convite, os pacotes de poses, a medição da conexão e a retomada da sala.
 - worker.mjs usa Durable Objects com SQLite. Cada código de sala é isolado. As poses seguem pelos WebSockets e o Neon recebe um registro por rodada encerrada. resultados.mjs fornece os comandos parametrizados. A chave da partida evita duplicar resultados.
 - O diretório public6 é gerado por build.cjs e contém apenas o conteúdo publicado. Não coloque segredos ali. O arquivo de configuração é wrangler.jsonc. Veja Publicacao.md para o modo gratuito e as etapas de publicação.
+- Para gerar uma prévia em tempo real e câmera lenta, execute `node work/preview-block.cjs` com FFmpeg instalado. A simulação saca contra a máquina e grava uma tentativa bem-sucedida de bloqueio.
+- Execute `node work/bloqueio.cjs` para testar a defesa sem avanço automático, a preparação manual e o cancelamento, o tempo do bloqueio, o alcance do pé, a cobertura e os comandos locais e online. Os testes de pontuação e revanche são `node work/pontos.cjs` e `node work/revanche.cjs`.
 - gamepad.js lê controles padrão do navegador. Execute `node work/gamepad.cjs` para conferir os menus, o saque, os toques e a troca de controle com dispositivos simulados.
 - menus.css define os menus e o enquadramento de hero.webp. choices.js apresenta as opções dos campos do jogo com navegação por teclado, mouse e toque. Depois da compilação, execute `node work/menus.cjs` na raiz para testar a interface.
 - stride.js determina o apoio de cada tornozelo no espaço da quadra e resolve quadril, joelho e tornozelo.

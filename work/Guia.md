@@ -17,6 +17,21 @@ O **Voo da Águia** já sai forte com um toque. A velocidade depende da qualidad
 
 No celular, quando aparecerem os quatro golpes, segure o golpe e mire pelo analógico. No computador, use as setas. A faixa verde para defender um especial é menor. No **Treino de gestos** os quatro ataques ficam disponíveis o tempo todo, inclusive em câmera lenta.
 
+## Bloqueio de Shark
+
+A dupla mantém a defesa normal até você pedir o bloqueio. Com a bola do adversário, use **Preparar bloqueio** para avançar. Quando o atleta estiver a até 3 metros da rede e o adversário preparar o ataque, a barra aparece. Aperte de novo no verde para saltar. Antes do salto, você pode cancelar e voltar à cobertura.
+
+| Dispositivo | Preparar | Saltar no verde | Cancelar |
+|---|---|---|---|
+| Teclado | E | E | Z |
+| J2 no mesmo teclado | N | N | U |
+| Xbox | B | B | A |
+| PlayStation | ○ | ○ | ✕ |
+| Celular | Preparar bloqueio | Bloqueio Shark | Defesa |
+
+- A escolha vale somente para o ataque atual. No 2 × 2, a opção aparece para o jogador que pode bloquear. O parceiro fica na cobertura.
+- Acertar o tempo melhora a chance de devolver a bola. O pé precisa alcançar a trajetória no seu lado da rede. Uma diagonal pode escapar e os especiais são mais difíceis de bloquear.
+
 ## Como defender o pingo
 
 O pingo passa mais baixo e perde velocidade para a frente depois do toque. Se estiver no fundo, comece a correr na direção da bola com as setas ou o analógico antes de pedir a rasgada. Quando aparecer **Rasgada**, pressione **Z** ou toque em **Defesa** no verde. O atleta desliza com o pé estendido, mesmo se a bola estiver longe. Ao acertar o verde, o jogador ajusta o último passo da rasgada mesmo se você continuar segurando o direcional. Se a distância for grande demais, o jogo avisa **No tempo, mas fora de alcance**. Um comando muito cedo ou muito tarde também pode deixar o pé fora do alcance.
@@ -43,6 +58,7 @@ Entre em **Multijogador** e escolha um apelido. **Buscar adversário** procura o
 - No duelo cada pessoa controla uma dupla. No torneio cada participante faz três partidas mudando de parceiro.
 - No **2 × 2**, cada pessoa controla um atleta. Toque em **Entrar** na dupla A ou B. Use **Liberar vaga** para desfazer a escolha. Com quatro pessoas na sala, o anfitrião também pode escolher um parceiro em **Jogar com**. Os outros dois formam a outra dupla. Confira as equipes e toque em **Iniciar partida**. Somente o anfitrião pode iniciar.
 - **Revanche** aparece no resultado do duelo, do 2 × 2 e ao final do torneio. Todos permanecem na mesma sala. Cada pessoa confirma em **Revanche** e pode cancelar enquanto espera. Quando todos confirmam, o placar volta a zero. O resultado anterior continua valendo para o ranking.
+- O anfitrião pode mudar a **Pontuação** de 7 para 18 ou de 18 para 7 na revanche. Todos veem a nova meta e precisam confirmar de novo. A mudança só vale para a próxima partida ou o próximo torneio.
 - A formação anterior aparece como padrão. Com quatro jogadores, o anfitrião pode escolher outro parceiro em **Trocar duplas**. As confirmações são zeradas a cada mudança. No torneio, a formação escolhida vale para a primeira das três novas rodadas e o rodízio continua nas seguintes.
 - **Substituição**. Se alguém tocar em **Sair**, a vaga fica livre na hora. Em caso de queda durante a partida ou na tela de resultado, a sala reserva a vaga por até 25 segundos para reconexão. Use **Copiar link** e envie o convite a quem vai entrar. O mesmo código continua valendo. Se o anfitrião sair, outro participante assume a sala.
 - Quando a sala volta a ficar completa, a partida recomeça no saque com o último placar confirmado. Um ponto interrompido é repetido. O substituto assume a posição de quem saiu. O resultado é registrado para quem termina a partida. Resultados já concluídos continuam nos apelidos originais. Na revanche, todos confirmam novamente após uma substituição.
@@ -151,7 +167,7 @@ Conecte um controle de mapeamento padrão ao aparelho, abra o jogo e pressione u
 | Replay | A / ✕ pula, X / □ troca a câmera |
 
 Aperte o botão de ataque uma vez para bater forte. Para ajustar a direção, segure o botão, mire com um dos analógicos ou o direcional e solte. As dicas na tela acompanham o toque da vez.
-- O anfitrião pode alterar a **Pontuação** na sala até a partida começar. A escolha vale para todos os jogadores, incluindo substitutos, rodadas do torneio e revanches. É preciso vencer por dois pontos de diferença. O duelo rápido continua em 7 pontos.
+- O anfitrião pode alterar a **Pontuação** na sala até a partida começar. A escolha vale para todos os jogadores, incluindo substitutos e todas as rodadas do torneio. É preciso vencer por dois pontos de diferença. O duelo rápido começa em 7 pontos. Na revanche, o anfitrião pode mudar a meta.
 - **Sala privada** requer o servidor. No mesmo endereço, entre em Multijogador, preencha apelidos diferentes, escolha o formato, crie uma sala e compartilhe o código. No 2 × 2, as equipes são escolhidas na sala antes de o anfitrião iniciar a partida. Cada participante vê a própria dupla em primeiro plano, mesmo após uma troca de parceiro. Esquerda e direita seguem a tela de cada jogador. No saque e na mira, para cima busca o fundo e para baixo encurta. Cada navegador usa os comandos de J1 da partida individual. No duelo, cada pessoa controla uma dupla. Mantenha a aba do anfitrião ativa. Se alguém sair, os demais podem convidar outra pessoa pelo mesmo link.
 - **Torneio** reúne quatro pessoas em três partidas de 7 ou 18 pontos, mudando as duplas a cada rodada. Cada vitória vale 100 pontos mais o saldo do confronto. Para a classificação geral do servidor, cada vitória vale três pontos e a derrota vale um. No modo local esse ranking por apelido dura até reiniciar o servidor. Não há contas nem verificação competitiva dos resultados. A partida roda no navegador do anfitrião.
 - Por padrão o servidor só aceita conexões deste computador. Para acesso entre máquinas é preciso um servidor acessível a todos, com o mesmo jogo e suporte a WebSocket em `/quadra`. O processo respeita as variáveis HOST e PORT. Para uso público são necessários hospedagem, HTTPS e WSS. A publicação em nuvem é separada do servidor Node local.

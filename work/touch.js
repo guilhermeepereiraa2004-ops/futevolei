@@ -197,6 +197,8 @@ export function controller(send,aim,serve){
  // possession. "De primeira" comes and goes above it without moving it.
  const defense=document.createElement('button'),first=document.createElement('button')
  defense.dataset.key='KeyZ';defense.className='hot';defense.textContent='Defesa'
+ const block=document.createElement('button')
+ block.dataset.key='SharkBlock';block.innerHTML='Bloqueio<small>Shark</small>'
  first.dataset.key='KeyR';first.textContent='De primeira'
  const controls={
  serve:[['Space','Sacar','Segure para mirar']],
@@ -204,7 +206,7 @@ export function controller(send,aim,serve){
  }
  function show(kind,special=0){
  if(!useTouch()){off();return}
- if(kind!=='attack')special=0
+ if(kind!=='attack'&&kind!=='block')special=0
  if(layout===kind&&boost===special)return
  boost=special
  if(kind==='attack'||layout==='attack'||!layout)closeMenu()
@@ -214,9 +216,18 @@ export function controller(send,aim,serve){
  if(layout==='serve'||kind==='serve'){center();serveStick=null}
  layout=kind
  if(kind==='attack')return drawAttack()
- if(kind==='cover'||kind==='receive'||kind==='defend'){
+ if(kind==='block'||kind==='cover'||kind==='receive'||kind==='defend'){
  if(defense.parentNode!==actions)actions.replaceChildren(defense)
- defense.disabled=kind==='cover'
+ const cancel=kind==='block'&&special!=='prepare'
+ defense.disabled=kind==='cover'||kind==='block'&&!cancel
+ defense.dataset.key=cancel?'SharkCancel':'KeyZ'
+ defense.innerHTML=cancel?'Defesa<small>Cancelar</small>':'Defesa'
+ if(kind==='block'){
+ block.disabled=special==='wait'
+ block.innerHTML=special==='prepare'?'Preparar<small>bloqueio</small>':special==='wait'?'Aguarde<small>o ataque</small>':'Bloqueio<small>Shark</small>'
+ actions.append(block)
+ }
+ else block.remove()
  if(kind==='defend')actions.append(first)
  else first.remove()
  return
