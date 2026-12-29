@@ -181,6 +181,8 @@ function directions(){
 function characterTests(){
  multi=null;conf.mode=0;start();present=0
  const actor=players[0],model=actor.root.children.find(m=>m.isSkinnedMesh)
+ const uniform=actor.root.getObjectByName('Uniforme')
+ if(!uniform||uniform.skeleton!==model.skeleton)throw Error('separate clothing skeleton')
  if(model.skeleton.bones.length!==26||actor.snapshot().length!==70)throw Error('rig or pose format')
  const faces=[]
  for(const win of [0,1,-1]){
@@ -198,6 +200,11 @@ function characterTests(){
   actor.root.updateMatrixWorld(true)
   model.skeleton.update()
   if(!model.skeleton.boneMatrices.every(Number.isFinite))throw Error('invalid skinning')
+  // The first vertex is the top pole of the hip oval. Check the world
+  // position after both LOD changes, including the parent's transform.
+  const pole=uniform.localToWorld(uniform.getVertexPosition(0,V()))
+  const expected=model.skeleton.bones[0].localToWorld(V(0,.142-.032,0))
+  if(pole.distanceTo(expected)>.00001)throw Error('uniform left the hip')
   const v=V(0,0,0)
   for(let i=0;i<model.geometry.attributes.position.count;i+=31){
    model.getVertexPosition(i,v)

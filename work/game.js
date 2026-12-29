@@ -20,7 +20,7 @@ function specialSound(id){
 }
 import {arc,headerFlight,sharkFlight,serveFlight,Tactics} from './rally.js'
 import {serveAdvance,serveDepth,serveLanding,serveLead} from './gestures.js'
-import {Director,sfx} from './director.js'
+import {Director,prepareSfx,sfx} from './director.js'
 let rallyLength=0,present=0,tactics,director=new Director()
 function audioHit(n){if(sound&&audio)sfx(audio,n)}
 import {decorateChoices} from './choices.js'
@@ -398,21 +398,26 @@ function finishWing(n){
  const to=Math.sign(x-contactSide())||-Math.sign(p.pos.x)||1
  return -sign(active)*to*Math.sign(p.root.scale.x)
 }
-function offsetFor(n){
+function offsetFor(n,wing=finishWing(n)){
  const offset=touchPoint(n).clone().multiply(players[active].root.scale)
- offset.x*=finishWing(n)
+ offset.x*=wing
  return offset
 }
 const height=n=>(touchPoint(n).y+.118*strikePower(n))*players[active].root.scale.y
 function plan(n){
- let f=flight,t=f.timeTo(height(n)),pos=f.loc(t),s=sign(active)
+ // The predicted contact stays fixed along one arc until the receiver,
+ // technique, direction or power changes. Consumers treat it as read-only.
+ const f=flight,y=height(n),wing=finishWing(n),anchor=touchPoint(n),last=f.plan
+ if(last&&last.n===n&&last.player===active&&last.hits===hits&&last.y===y&&
+    last.wing===wing&&last.anchor===anchor&&(n!==7||last.dir===f.diveDir))return last
+ const t=f.timeTo(y),pos=f.loc(t),s=sign(active)
  let forward=hits===2||n===6||n===5?0:hits===1?(active%2?-.64:.64):.1
  let dir=(s>0?PI:0)-s*forward
  if(n===7){if(f.diveDir==null)orientDive();dir=f.diveDir}
- let offset=offsetFor(n)
+ let offset=offsetFor(n,wing)
  pos.y=0;pos.x-=sin(dir)*offset.z+cos(dir)*offset.x;pos.z-=cos(dir)*offset.z-sin(dir)*offset.x
  pos.x=bound(pos.x,-5.9,5.9);pos.z=s*bound(s*pos.z,.62,10.4)
- return {pos,dir,t}
+ return f.plan={pos,dir,t,n,player:active,hits,y,wing,anchor}
 }
 function autoTouch(){
  return hits===0&&shot!==7
@@ -874,6 +879,9 @@ function nextPoint(){
  ready()
 }
 function finish(){result()}
+// These vectors are consumed within one player's movement step. They
+// never escape to a saved pose, an input event or a replay.
+const stepVelocity=V(),stepTarget=V()
 function run(dt,displayFrame=true){
  if(phase==='replay'){
  if(!director.step(dt)){director.restore(view,players);nextPoint()}
@@ -896,7 +904,7 @@ function run(dt,displayFrame=true){
  if(phase==='ready'&&((!controlled(active)&&timer>1.3)||(controlled(active)&&keys.Space&&timer>.27)))kick()
  let goal=null,eta=10
  if(phase==='flight'){
- f.age+=dt;B.copy(f.loc(f.age));view.ball.rotateOnWorldAxis(f.spin.clone().normalize(),dt*f.spin.length())
+ f.age+=dt;f.loc(f.age,B);view.ball.rotateOnWorldAxis(f.spinAxis,dt*f.spinSpeed)
  if(autoTouch()&&(!turn||multi)&&f.beat?.delta==null&&!f.override&&!f.miss&&f.age>=(f.recheck||.10)&&f.timeTo(height(shot))-f.age>.21){
  f.recheck=f.age+.08
  let pose=plan(shot),left=pose.t-f.age
@@ -950,8 +958,10 @@ function run(dt,displayFrame=true){
  point(inside?(B.z>0?1:0):1-f.team,inside?(f.timedSlide?'No tempo, mas fora de alcance':'Bola no chão'):'Bola fora')
  }
  }
+ const coverX=phase==='flight'&&hits===2?(f.coverX??=f.loc(f.duration).x):B.x
+ const tracking=1-Math.exp(-dt*9),steering=1-Math.exp(-dt*11)
  for(let p of players){
- let i=p.i,s=sign(i),isActive=active===i,manual=uid===i,action=p.act,t=now-p.at,wish=V(),speed=i<2||controlled(i)?6.35:[4.6,5.86,6.55][conf.level]+stage*.16+(fixture?.difficulty.speed||0)
+ let i=p.i,s=sign(i),isActive=active===i,manual=uid===i,action=p.act,t=now-p.at,wish=stepVelocity.set(0,0,0),speed=i<2||controlled(i)?6.35:[4.6,5.86,6.55][conf.level]+stage*.16+(fixture?.difficulty.speed||0)
  speed*=1+.128*skill(i,5)+(!hits?.072*skill(i,6):0)
  speed*=1-min(.16,max(0,rallyLength-4)*.013)
  let dir=s===1?PI:0
@@ -965,7 +975,7 @@ function run(dt,displayFrame=true){
  // Team B sees the court from the opposite end, even on the host.
  if(multi?.online&&s<0){mx=-mx;mz=-mz}
  if(phase==='flight'){
- let dest=V((i%2?1:-1)*1.98,0,s*5.38)
+ let dest=stepTarget.set((i%2?1:-1)*1.98,0,s*5.38)
  if(isActive&&goal){
  dest.copy(goal.pos);dir=goal.dir
  if(f.miss)dest.lerp(p.pos,.92)
@@ -993,7 +1003,7 @@ function run(dt,displayFrame=true){
  if(hits===1)dest.set(bound(p.pos.x,-2.7,2.7),0,s*1.85)
  if(hits===2)dest.z=s*3.25
  }else{
- tactics.cover(i,hits===2?f.loc(f.duration).x:B.x,abs(B.z),hits,controlled(i)?null:conf.level,f.blocker,dest)
+ tactics.cover(i,coverX,abs(B.z),hits,controlled(i)?null:conf.level,f.blocker,dest)
  if(f.preparing&&f.blocker<0&&i===f.front){
  dest.z=s*1.85
  if(hits===2||f.shark)dest.x=f.blockLine*.91
@@ -1102,7 +1112,8 @@ function run(dt,displayFrame=true){
  }
  // A defender changes support before reversing a lateral run. Measure the
  // push in the athlete's frame so both ends of the court react alike.
- const across=(wish.x-p.vel.x)*cos(p.dir)-(wish.z-p.vel.z)*sin(p.dir)
+ const beforeCos=cos(p.dir),beforeSin=sin(p.dir)
+ const across=(wish.x-p.vel.x)*beforeCos-(wish.z-p.vel.z)*beforeSin
  p.cut=mix(p.cut,bound(across/4.5,-1,1),1-Math.exp(-dt*12))
  p.vel.lerp(wish,1-Math.exp(-dt*(isActive&&eta<.31?24:13)));p.pos.addScaledVector(p.vel,dt)
  p.pos.z=s*bound(s*p.pos.z,.64,10.5);p.pos.x=bound(p.pos.x,-6.4,6.4)
@@ -1111,7 +1122,7 @@ function run(dt,displayFrame=true){
  if(serving&&t>=.215&&t-dt<.215)p.phase=-.94
  if(action===2&&!isActive&&t>=.105&&t-dt<.105&&p.vel.length()<1.4)p.phase=1.83
  let vel=p.vel.length(),before=p.phase
- const strideRate=bound(5.6-vel*.55,2.15,5.2)*(1+.11*Math.abs(cos(p.dir)*p.vel.x-sin(p.dir)*p.vel.z)/max(.1,vel))
+ const strideRate=bound(5.6-vel*.55,2.15,5.2)*(1+.11*Math.abs(beforeCos*p.vel.x-beforeSin*p.vel.z)/max(.1,vel))
  p.phase+=dt*min(15.8,vel*strideRate)
  let stride=Math.floor(before/PI)!==Math.floor(p.phase/PI)&&vel>1.1
  // Let the player finish absorbing the landing before turning to cover.
@@ -1119,7 +1130,7 @@ function run(dt,displayFrame=true){
  const recovery=footAttack(action)?bound((t-.49)/.38,0,1):jump(action)?bound((t-p.legsDown(action))/.21,0,1):action===7?bound((t-.54)/.31,0,1):1
  const liveBall=isActive&&phase==='flight'&&eta<.46
  const limit=liveBall||action<0||t<0||t>1.04?Infinity:dt*(action===2||action===0?4.2:9.6)*recovery
- const yaw=atan2(sin(dir-p.dir),cos(dir-p.dir))*(1-Math.exp(-dt*11))
+ const yaw=atan2(sin(dir-p.dir),cos(dir-p.dir))*steering
  p.dir+=bound(yaw,-limit,limit);p.root.rotation.set(0,p.dir,0)
  // A committed slide must play through even if the foot falls short.
  const diving=shot===7&&f?.defended
@@ -1128,12 +1139,10 @@ function run(dt,displayFrame=true){
  if(!f.landedSlide){p.landAt=now+eta-.028;f.landedSlide=true}
  p.special=p.strikePower=0;p.act=7;p.at=now+eta;p.facing=p.dir
  }
- let side=(cos(p.dir)*p.vel.x-sin(p.dir)*p.vel.z)/max(vel,.1)
- let forward=(sin(p.dir)*p.vel.x+cos(p.dir)*p.vel.z)/max(vel,.1)
  let gaze=atan2(B.x-p.pos.x,B.z-p.pos.z)-p.dir
  let brace=phase==='flight'&&(!isActive&&(i>>1)!==turn||isActive&&!hits)?1:0
  let brake=bound((vel-wish.length())/3,0,1)
- let smooth=1-Math.exp(-dt*9)
+ let smooth=tracking
  p.brake=mix(p.brake||0,brake,smooth)
  p.guard=mix(p.guard||0,brace,smooth)
  if(phase==='point'||phase==='ready'&&i!==active){
@@ -1178,6 +1187,9 @@ function run(dt,displayFrame=true){
  // skeleton for measured contacts, footprints, takeoff and landing.
  if(displayFrame||plant||landedServe||runningStep||p.airMove||p.landAt&&now>=p.landAt||
     isActive&&(phase==='kick'||phase==='flight'&&eta<.12)){
+  const c=cos(p.dir),sine=sin(p.dir),pace=max(vel,.1)
+  const side=(c*p.vel.x-sine*p.vel.z)/pace
+  const forward=(sine*p.vel.x+c*p.vel.z)/pace
   p.pose(now,vel,p.phase,display,clock,bound((B.y-1.4)*.35,0,1),side,reaction,true,forward,p.gaze,p.guard,p.brake,fake?f.decoy*bound((eta-.096)*8,0,1):0,gather,p.cut,chest,sp,drive,wing,lower,lean,p.receivePace)
  }
  if(plant){
@@ -1343,7 +1355,12 @@ document.addEventListener('click',async e=>{
  let b=e.target.closest('[data-do]');if(!b)return
  let k=b.dataset.do
  if(k==='prefs'){settings();return}
- if(!audio&&window.AudioContext)audio=new AudioContext()
+ if(!audio&&window.AudioContext){
+  audio=new AudioContext()
+  const preload=()=>prepareSfx(audio)
+  if(window.requestIdleCallback)requestIdleCallback(preload,{timeout:650})
+  else setTimeout(preload,50)
+ }
  if(audio?.state==='suspended')audio.resume()
  if(k==='skip'&&state==='film'){clipIdx++;clipPlay();return}
  if(k==='clips'){clipIdx=0;clipPlay();return}

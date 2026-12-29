@@ -80,14 +80,41 @@ export class Director {
  document.getElementById('cinema').hidden=true
  }
 }
-let noise
-export function sfx(audio,n){
- if(!noise){
+let noise,sounds
+const softTouch=n=>n===1||n===3||n===7||n===8||n===12||n===16
+const footTouch=n=>n===0||n===4||footAttack(n)
+function prepareNoise(audio){
+ if(noise)return
  noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*2.5),audio.sampleRate)
  let data=noise.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+}
+// Bake the existing effects during menu idle time. During a point the host
+// only schedules one buffer instead of constructing up to 52 filter chains.
+const clips=[[0,0,.34],[1,.34,.34],[6,.68,.34],[-2,1.02,.34],[-1,1.36,2.42],[-1,3.78,2.42]]
+export async function prepareSfx(audio){
+ prepareNoise(audio)
+ if(sounds||typeof OfflineAudioContext==='undefined')return
+ try{
+  const rate=audio.sampleRate
+  const mix=new OfflineAudioContext(1,Math.ceil(rate*6.2),rate)
+  for(const [n,at] of clips)synthesize(mix,n,at)
+  sounds=await mix.startRendering()
+ }catch{/* Live synthesis remains available on restricted devices. */}
+}
+export function sfx(audio,n){
+ if(sounds){
+  const i=n===-1?(Math.random()<.5?4:5):n===-2?3:footTouch(n)?0:softTouch(n)?1:2
+  const src=audio.createBufferSource()
+  src.buffer=sounds
+  src.connect(audio.destination)
+  src.start(audio.currentTime,clips[i][1],clips[i][2])
+  return
  }
- const t=audio.currentTime
+ prepareNoise(audio)
+ synthesize(audio,n,audio.currentTime)
+}
+function synthesize(audio,n,t){
  function burst(delay,duration,hz,q,gain,attack=.006){
  let start=t+delay,src=audio.createBufferSource(),band=audio.createBiquadFilter(),env=audio.createGain()
  src.buffer=noise;band.type='bandpass';band.frequency.value=hz;band.Q.value=q
@@ -101,7 +128,7 @@ export function sfx(audio,n){
  for(let i=0;i<46;i++)burst(.14+Math.random()*1.05,.085,1080+Math.random()*900,1,.029)
  return
  }
- const soft=[1,3,7,8,12,16].includes(n),foot=n===0||n===4||footAttack(n)
+ const soft=softTouch(n),foot=footTouch(n)
  burst(0,.134,foot?1510:soft?420:840,.8,soft?.125:.22)
  burst(.014,.29,n===-2?360:soft?91:foot?186:135,2.4,.55)
  let osc=audio.createOscillator(),gain=audio.createGain()

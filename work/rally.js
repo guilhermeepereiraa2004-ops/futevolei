@@ -47,9 +47,9 @@ export function arc(from,end,duration,team,kind,wind=0,quality=1,force=.45,gravi
  const spin=new T.Vector3(v.z*(.79+aggression*.51),curve*6+v.x*.42,-v.x*.87)
  if(kind===0)spin.multiplyScalar(.075)
  const netTime=v.z?duration*crossingFraction(-start.z/(duration*v.z),brake):Infinity
- return {age:0,netTime,start,v,spin,wind,curve,shortShot,quality,force,g,duration,miss:false,crossed:false,team,kind,
- loc(t){
- const a=start.clone().addScaledVector(v,t)
+ return {age:0,netTime,start,v,spin,spinAxis:spin.clone().normalize(),spinSpeed:spin.length(),wind,curve,shortShot,quality,force,g,duration,miss:false,crossed:false,team,kind,
+ loc(t,out=new T.Vector3()){
+ const a=out.copy(start).addScaledVector(v,t)
  a.y-=.5*g*t*t
  if(brake){
  const advance=brake*t*(1-t/duration)
@@ -62,13 +62,15 @@ export function arc(from,end,duration,team,kind,wind=0,quality=1,force=.45,gravi
  timeTo(y){return (v.y+sqrt(max(0,v.y*v.y+2*g*(start.y-y))))/g}}
 }
 export class Tactics{
- constructor(){this.history=[[],[]]}
+ constructor(){this.history=[[],[]];this.reads=[]}
  learn(team,x,z,kind){
  const samples=this.history[team]
+ this.reads[1-team]=null
  samples.push({x,z,kind})
  if(samples.length>6)samples.shift()
  }
  read(team){
+ if(this.reads[team])return this.reads[team]
  let short=0,wing=0,power=0
  for(const a of this.history[1-team]){
  short+=a.z<2.8?1:0
@@ -76,7 +78,7 @@ export class Tactics{
  power+=foot(a.kind)||a.kind===9?1:0
  }
  const total=max(3,this.history[1-team].length)
- return {short:short/total,wing:wing/total,power:power/total}
+ return this.reads[team]={short:short/total,wing:wing/total,power:power/total}
  }
  cover(i,ball,depth,hits,level,blocker,dest){
  const team=i>>1,dir=team?-1:1,wing=i%2?1:-1

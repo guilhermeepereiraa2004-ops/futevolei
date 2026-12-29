@@ -53,7 +53,7 @@ async function main(){
  const html=fs.readFileSync('outputs/Maré Alta.html','utf8')
  const img=html.match(/data:image\/webp;base64,[\w\/=+]+/g)
  const source=fs.readFileSync('work/game.js','utf8')
-  .replace('home();requestAnimationFrame(frame)','home();window.check=s=>eval(s)')
+  .replace('home();requestAnimationFrame(frame)','home();window.check=s=>eval(s);window.effects={prepareSfx,sfx}')
  const code=esbuild.buildSync({stdin:{contents:source,resolveDir:__dirname},bundle:true,write:false,logOverride:{'direct-eval':'silent'}}).outputFiles[0].text
   .replaceAll('@atlas@','data:image/webp;base64,'+fs.readFileSync('work/atlas.webp').toString('base64'))
   .replaceAll('@beach@',img[1]).replaceAll('@arena@',img[2])
@@ -62,6 +62,22 @@ async function main(){
  const p=await b.newPage({viewport:{width:375,height:667},isMobile:true,hasTouch:true})
  await p.setContent(html.split('<script>')[0])
  await p.addScriptTag({content:code})
+ // Render silently. A prepared contact or a point schedules only one
+ // source, and each slice must have audio within its own time range.
+ const count=await p.evaluate(async()=>{
+  await effects.prepareSfx(new OfflineAudioContext(1,48000,48000))
+  let calls=0
+  for(const shot of [0,1,6,-1,-2]){
+   const ctx=new OfflineAudioContext(1,24000,48000)
+   const source=ctx.createBufferSource.bind(ctx)
+   ctx.createBufferSource=()=>{calls++;return source()}
+   effects.sfx(ctx,shot)
+   const sound=await ctx.startRendering()
+   if(!sound.getChannelData(0).some(n=>Math.abs(n)>.0001))throw Error('silent contact '+shot)
+  }
+  return calls
+ })
+ assert.equal(count,5)
  const result=await p.evaluate(()=>window.check(`(()=>{
  const open=id=>versus([0,0,1,1],['A','B','C','D'],0,id,true)
  open(0)

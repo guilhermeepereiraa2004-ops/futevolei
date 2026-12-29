@@ -5,6 +5,7 @@ import {articulate,expressions} from './articulation.js'
 import {eyeMaterial,expression} from './expression.js'
 import {footPlant} from './stride.js'
 import {joinFixed} from './fixed.js'
+import {rigidClothing} from './clothing.js'
 import {motionOverlay,hasMotion} from './motion.js'
 import {capturedPose} from './retarget.js'
 import * as T from 'three'
@@ -303,7 +304,9 @@ export function athlete(scene,id,name){
  verts.setXYZ(i,a*(.082+f),.067+b*(.079+h)+.05*c+.022*Math.abs(c),.002+c*(.105+f)-.011*b)
  }
  cap.computeVertexNormals();mesh(head,cap,hair)
- joinFixed(head.children.filter(m=>m.material===hair))
+ // All of these pieces use the same surface finish. Keep the eyes,
+ // optional accessories and curls separate for expression and distance.
+ const clothing=rigidClothing(skinned,bones,[short,trim,white,hair],legs)
  let curls
  {
  curls=new T.InstancedMesh(new T.IcosahedronGeometry(.011,1),hair,260)
@@ -351,7 +354,9 @@ export function athlete(scene,id,name){
  kit.color.copy(a.suit===2?skin.color:new T.Color(0xffffff))
  kit.userData.fabric.value=a.suit===2?0:1
  short.color.set([0x0b2033,0x19396d,0x43162f,0x311b54,0x12412c,0x3d233c][a.kit])
- legs.forEach(({thigh})=>thigh.children.filter(c=>c.isMesh).forEach(m=>{const ratio=a.suit===1?.64:a.suit===2?.33:1;m.scale.y=ratio*(m.userData.stripe?.079:1);if(m.userData.stripe)m.position.y=-.13*ratio}))
+ const ratio=a.suit===1?.64:a.suit===2?.33:1
+ clothing(ratio)
+ for(const m of extras)if(m.userData.stripe){m.scale.y=ratio*.079;m.position.y=-.13*ratio}
  salute=a.cheer
  }
  const steps=footPlant(hip,root,legs)
