@@ -1,11 +1,15 @@
 // Two real browser clients, a local relay and delayed mobile inputs.
 const fs=require('fs'),{fork}=require('node:child_process')
 const stress=process.argv.includes('--cpu')
+const latency=process.argv.includes('--latencia')&&process.argv[2]!=='publico'
 const server=process.argv[2]==='publico'?null:fork(__dirname+'/../outputs/Servidor.cjs',{env:{...process.env,PORT:'4216',HOST:'127.0.0.1'}})
 const setup=fs.readFileSync('work/sexta.cjs','utf8').split(' await other.evaluate(()=>window.courtSocket.close())')[0]
  .replace('process.argv[2]||4191','4216')
  .replace('viewport:{width:1136,height:740}',(stress?'deviceScaleFactor:2,':'')+'isMobile:true,hasTouch:true,viewport:{width:375,height:667}')
  .replace('const WS=WebSocket',stress?"localStorage.setItem('ma5.quality','2');const WS=WebSocket":"const WS=WebSocket")
+ .replace('class extends WS{','class extends WS{'+(latency?`
+ send(data){setTimeout(()=>{if(this.readyState===1)super.send(data)},185)}
+ `:''))
 async function exercise(host,other,assert,issues){
  if(stress)for(const page of [host,other]){
   const c=await page.context().newCDPSession(page)

@@ -235,6 +235,10 @@ export function room(code,io){
  return
  }
  if(meta.id!==0){
+ if(m.type==='rtt'&&Number.isSafeInteger(m.ms)&&m.ms>0&&m.ms<=2000){
+  send(sockets().find(s=>io.get(s)?.id===0),{type:'rtt',id:meta.id,ms:Math.min(260,m.ms)})
+  return
+ }
  // Optional for clients with a cached older build. Only relay bounded
  // numeric identifiers, never the original guest object.
  const seq=Number.isSafeInteger(m.seq)&&m.seq>=0?m.seq:undefined

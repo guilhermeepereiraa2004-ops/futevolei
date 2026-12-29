@@ -2,6 +2,13 @@
 // even though the thigh and instep meet the ball later on the descent.
 const {abs,min,max,hypot,round}=Math
 const clamp=x=>max(0,min(1,x))
+// A remote tap makes a full round trip through the relay. Move only the
+// cue, leaving the host's collision time and green window untouched.
+export function cueAdvance(beat,hostMs,peerMs){
+ if(!beat)return 0
+ const rtt=min(hostMs,260)+min(peerMs,260)
+ return round(max(0,min(460,beat.at*1000-180,rtt-12)))
+}
 export function timingWindow(f,h,contact,distance,dive){
  if(h>1||f.block||f.free)return null
  let pressure=1-f.quality
@@ -55,10 +62,11 @@ export function passPath(h,q,origin,mate,side,random){
 }
 // Compact optional payload on the existing pose frame. An offset is relative
 // to the host's simulation clock, never the wall clock of another device.
-export function cuePacket(f){
+export function cuePacket(f,remote=false){
  const b=f.beat
  if(!b&&!f.result&&!f.free&&!f.defended)return
- return [b?.mode||0,b?round((b.delta??b.at-f.age)*1000):0,b?round(b.width*1000):0,b?.delta!=null||f.defended?1:0,f.result||0,f.free?1:0]
+ const advance=remote&&b?.delta==null&&!f.defended?b?.advance||0:0
+ return [b?.mode||0,b?round((b.delta??b.at-f.age)*1000)-advance:0,b?round(b.width*1000):0,b?.delta!=null||f.defended?1:0,f.result||0,f.free?1:0]
 }
 export function remoteCue(packet,elapsed){
  if(!Array.isArray(packet)||packet.length!==6||!packet.every(Number.isFinite))return

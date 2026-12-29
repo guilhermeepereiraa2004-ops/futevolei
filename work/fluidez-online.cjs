@@ -2,6 +2,23 @@
 // skipping only the GPU draw so the playback measurements are reproducible.
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const esbuild=require('esbuild'),{chromium}=require('playwright-core')
+function remoteTiming(){
+ const {cuePacket,cueAdvance,markTime}=require('./timing.js')
+ const beat={at:1,width:.075,mode:1}
+ const f={age:.4,beat}
+ const local=cuePacket(f)
+ assert.equal(cueAdvance(beat,3,6),0)
+ assert.equal(cueAdvance({at:.12},190,190),0)
+ assert.equal(cueAdvance(beat,500,500),460)
+ beat.advance=cueAdvance(beat,190,190)
+ assert.deepEqual(cuePacket(f),local)
+ const remote=cuePacket(f,true)
+ assert.equal(remote[1],local[1]-beat.advance)
+ assert.equal(remote[2],local[2])
+ markTime(beat,1.13,0)
+ assert.deepEqual(cuePacket(f,true),cuePacket(f))
+ assert.equal(beat.delta,0)
+}
 function relayBurst(){
  const {room}=require('./sala.js')
  const peers=[],received=[]
@@ -31,6 +48,7 @@ function relayBurst(){
  }finally{Date.now=original}
 }
 async function main(){
+ remoteTiming()
  relayBurst()
  const html=fs.readFileSync('outputs/Maré Alta.html','utf8')
  const img=html.match(/data:image\/webp;base64,[\w\/=+]+/g)

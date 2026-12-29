@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {roomPoints} from './sala.js'
 import {EAGLE,isShark,footAttack,moves,shortcuts,attacks,comboShots,aimKey,tricks,directedShot,directionalKeys,arrowVector,attackBindings} from './attacks.js'
-import {timingWindow,markTime,passQuality,passPath,cuePacket,remoteCue,timingTip} from './timing.js'
+import {timingWindow,markTime,passQuality,passPath,cuePacket,cueAdvance,remoteCue,timingTip} from './timing.js'
 import {specialNames,specialMoves,specialOf,defenseReward,canBoost,tipDepth,specialTarget,specialFlight,validCharge} from './specials.js'
 let charge=[0,0]
 const pointReward=5
@@ -478,6 +478,9 @@ function setupBeat(){
  if(hits>1||f.miss){f.beat=null;return}
  const target=plan(hits?1:shot)
  f.beat=timingWindow(f,hits,target.t,players[active].pos.distanceTo(target.pos),shot===7)
+ // Freeze the lead for this touch so a ping update cannot move the marker.
+ const owner=multi?.online?multi.order[active]:0
+ if(f.beat&&owner>0)f.beat.advance=cueAdvance(f.beat,ping,multi.latencies?.[owner]??0)
 }
 // The defender can enter or leave the blocking zone while the ball is in flight.
 const blockZone=3
@@ -1942,7 +1945,14 @@ function onNet(m){
  $('signal').hidden=true;keys={};touch.off()
  return vacancyPanel(m)
  }
- if(m.type==='latency'){ping=m.ms;$('signal').textContent=ping+' ms'}
+ if(m.type==='latency'){
+  ping=m.ms;$('signal').textContent=ping+' ms'
+  if(multi?.guest&&state==='play')tx({type:'rtt',ms:ping})
+ }
+ if(m.type==='rtt'&&multi?.online&&!multi.guest){
+  multi.latencies??=[]
+  multi.latencies[m.id]=m.ms
+ }
  if(m.type==='hold'||m.type==='go'){
  hold=m.type==='hold';$('waiting').hidden=!hold
  if(hold&&multi?.guest)multi.cur=null
@@ -2001,6 +2011,7 @@ function versus(order,names,site,id,online,coop=false,points=7){
  multi={before,order,names,online,id,seat:order.indexOf(id),coop,guest:online&&id!==0,sets:[{},{},{},{}]}
  keys={};stage=0;setPlace(site);Object.assign(conf,{cup:0,mode:0,assist:0,points:roomPoints(points),replays:1})
  start()
+ if(multi.guest&&ping)tx({type:'rtt',ms:ping})
 }
 function local(coop){
  versus(coop?[0,1,-1,-1]:[0,0,1,1],labels().concat(coop?pairs[0].split(' / '):['Azul','Léo']),conf.site,0,false,coop)
@@ -2015,7 +2026,7 @@ function sendFrame(t){
  // host still sends around 20 updates/s without a catch-up burst.
  sent=changed?t:Math.max(t-18,sent+50)
  multi.sentPhase=phase;multi.sentHit=stats[2]
- tx({type:'pose',tick:Math.round(now*1000),b:pack(players),rh:beatData(),sb:blockPacket(),sharkReturn:flight?.sharkReturn,sp:[...charge,+!!flight?.eligible,+!!flight?.armed,flight?.special||0],trick:flight?.trick||undefined,kind:phase==='flight'?flight.kind:undefined,
+ tx({type:'pose',tick:Math.round(now*1000),b:pack(players),rh:beatData(true),sb:blockPacket(),sharkReturn:flight?.sharkReturn,sp:[...charge,+!!flight?.eligible,+!!flight?.armed,flight?.special||0],trick:flight?.trick||undefined,kind:phase==='flight'?flight.kind:undefined,
  reason:phase==='point'?pointReason:undefined,checkpoint:phase==='point'?{servers,charge:charge.slice(),served:players.map(p=>!!p.served)}:undefined,a:[
 view.ball.position.toArray(),view.ball.quaternion.toArray(),score,turn,hits,active,shot,queued,phase,serve,aimX,aimZ,!!flight?.miss,phase==='flight'&&!flight.miss?view.target.position.toArray():null,stats[2],lastWinner]})
 }
@@ -2155,9 +2166,9 @@ function keyboardBar(mine){
  }
  bar.innerHTML=html
 }
-function beatData(){
+function beatData(outgoing=false){
  if(phase!=='flight'||!flight||flight.miss)return
- return multi?.guest?remoteCue(flight.packet,performance.now()-multi.at):cuePacket(flight)
+ return multi?.guest?remoteCue(flight.packet,performance.now()-multi.at):cuePacket(flight,outgoing)
 }
 function touchTip(alt=false){
  if(phase==='flight'&&hits===2&&!flight.miss&&charge[turn]===100){
