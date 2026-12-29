@@ -18,7 +18,7 @@ export function graphics(r,cam,lights,stands,sand){
  const maxDpr=mobile?[1,1.45,1.75,2.03,2.4]:[1,.89,1,1.27,1.75]
  const pixels=mobile?[0,810000,1160000,1660000,2650000]:[0,640000,1060000,1850000,3350000]
  let pixel=Math.min(mobile?Math.max(1.28,devicePixelRatio):devicePixelRatio,maxDpr[current],Math.sqrt(pixels[current]/(w*h)))
- pixel*=mobile?Math.max(current===1?.89:.84,ratio):ratio
+ pixel*=ratio
  r.setDrawingBufferSize(w,h,Math.max(.38,pixel))
  }
  function set(i){
@@ -36,24 +36,31 @@ export function graphics(r,cam,lights,stands,sand){
  stands.quality(i)
  resize()
  }
- function tick(dt,online=false){
+ function tick(dt,online=false,betweenPoints=true){
  if(options.quality!==selected){selected=options.quality;set(selected||base())}
  if(dt<.001||dt>1||document.hidden)return
  dt=Math.min(dt,.2)
  age+=dt;count++;since+=dt
- const livePhone=online&&phoneView()
- if(age<(livePhone?.85:1.36))return
+ const mobile=phoneView()
+ if(age<((online||mobile)?.8:1.15))return
  fps=Math.round(count/age);count=age=0
  if(selected)return
- slow=fps<(current>2?47:livePhone?35:30)?slow+1:0
+ slow=fps<(current>2?47:(online||mobile)?37:34)?slow+1:0
  fast=fps>=57?fast+1:0
- if(slow>=2||livePhone&&fps<24){
- if(ratio>(phoneView()&&current===1?.90:.84)){ratio=Math.max(.84,ratio*.91);resize()}
- else if(current>1)set(current-1)
- slow=0;since=0
- }else if(fast>=5&&since>11){
- if(ratio<1){ratio=Math.min(1,ratio+.09);resize()}
- else if(current<base())set(current+1)
+ // Prefer a cheaper drawing buffer during rallies. Switching shadow and
+ // material variants can trigger a shader compile, so defer it until a break.
+ const floor=mobile&&current===1?.89:.84
+ if(slow>=2||fps<26){
+  if(ratio>floor){
+   ratio=fps<26?floor:Math.max(floor,ratio-.09)
+   resize()
+  }else if(current>1&&(betweenPoints||fps<19)){
+   set(current-1)
+  }
+  slow=0;since=0
+ }else if(betweenPoints&&fast>=6&&since>15){
+  if(ratio<1){ratio=Math.min(1,ratio+.08);resize()}
+  else if(current<base())set(current+1)
  fast=0;since=0
  }
  }

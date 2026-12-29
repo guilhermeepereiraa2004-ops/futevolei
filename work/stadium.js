@@ -21,7 +21,8 @@ export function broadcast(scene){
  bodies.castShadow=true;bodies.receiveShadow=true;bodies.frustumCulled=false;scene.add(bodies)
  // Keep the audience moving without rewriting thousands of transforms per frame.
  const time={value:0},phase=new T.InstancedBufferAttribute(new Float32Array(3400*2),2)
- bodies.geometry.setAttribute('rhythm',phase)
+ const full=bodies.geometry,compact=new T.SphereGeometry(1,5,4)
+ full.setAttribute('rhythm',phase);compact.setAttribute('rhythm',phase)
  bodies.material.onBeforeCompile=s=>{
   s.uniforms.crowdTime=time
   s.vertexShader='uniform float crowdTime;attribute vec2 rhythm;\n'+s.vertexShader.replace('#include <project_vertex>',
@@ -111,7 +112,7 @@ export function broadcast(scene){
  applause=0;crowd()
  }
  let timer=0
- return {score,venue,quality(i){level=i;bodies.castShadow=i>2;if(fans.length)crowd()},cheer(){applause=1},step(dt){
+ return {score,venue,quality(i){level=i;bodies.geometry=i<=2?compact:full;bodies.castShadow=i>2;if(fans.length)crowd()},cheer(){applause=1},step(dt){
  t+=dt;time.value=t;timer=min(.17,timer+dt)
  if(applause>0&&timer>(level===1?.15:.052)){applause=max(0,applause-timer*.57);timer=0;crowd()}
  }}

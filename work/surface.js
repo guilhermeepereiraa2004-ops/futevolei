@@ -1,52 +1,16 @@
+import {grains} from './sand-data.js'
 import * as T from 'three'
 import {sandBed} from './sand-bed.js'
 
 // Tileable height field in sand coordinates. Keep the photographic colour
 // variation independent of the derivatives driving the specular highlight.
-export function sandSurface(){
- const bed=sandBed()
- const n=512,mask=n-1,size=n*n,h=new Float32Array(size)
- let seed=0x238519
- function rand(){
-  seed=(Math.imul(seed,1664525)+1013904223)>>>0
-  return seed/4294967296
- }
- const smooth=x=>x*x*(3-2*x)
- for(const step of [64,32,16,8,4,2]){
-  const count=n/step,grid=Float32Array.from({length:count*count},()=>rand()-.5)
-  const gain=Math.sqrt(step)*(step>16?.10:.36)
-  for(let y=0;y<n;y++){
-   const row=Math.floor(y/step),a=row*count,b=(row+1)%count*count
-   const v=smooth(y/step-row)
-   for(let x=0;x<n;x++){
-    const i=Math.floor(x/step),j=(i+1)%count,u=smooth(x/step-i)
-    h[y*n+x]+=gain*((1-v)*(grid[a+i]*(1-u)+grid[a+j]*u)+v*(grid[b+i]*(1-u)+grid[b+j]*u))
-   }
-  }
- }
- const normal=new Uint8ClampedArray(size*4),orm=new Uint8ClampedArray(size*4)
+export function sandSurface(pre){
+ const bed=sandBed(pre)
+ const {normal,orm,image,n}=pre??grains()
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=n*2
- const ctx=canvas.getContext('2d'),image=ctx.createImageData(n*2,n*2)
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const i=y*n+x,p=i*4
-  const l=h[y*n+((x-1)&mask)],r=h[y*n+((x+1)&mask)]
-  const t=h[((y-1)&mask)*n+x],b=h[((y+1)&mask)*n+x]
-  const dx=(l-r)*.31+(rand()-.5)*.26,dy=(b-t)*.31+(rand()-.5)*.26
-  const scale=127/Math.sqrt(1+dx*dx+dy*dy)
-  normal[p]=128+dx*scale;normal[p+1]=128+dy*scale;normal[p+2]=128+scale
-  const basin=Math.max(0,(l+r+t+b)*.25-h[i])
-  orm[p]=254-92*basin-7*Math.max(0,-h[i])
-  orm[p+1]=232+6*h[i]+46*(rand()-.5)-40*basin
-  normal[p+3]=orm[p+3]=255
-  for(let k=0;k<4;k++){
-   const grain=rand()
-   const a=224+7*h[i]-19*basin+61*(grain-.5)-(grain<.038?61:0)
-   const q=4*((2*y+(k>>1))*2*n+2*x+(k&1))
-   image.data[q]=a;image.data[q+1]=a*.902;image.data[q+2]=a*(.751+.072*(rand()-.5));image.data[q+3]=255
-  }
- }
- ctx.putImageData(image,0,0)
+ const ctx=canvas.getContext('2d')
+ ctx.putImageData(new ImageData(image,n*2,n*2),0,0)
  function tiled(tex){
   tex.wrapS=tex.wrapT=T.RepeatWrapping
   tex.repeat.set(18,12.6);tex.anisotropy=4;tex.needsUpdate=true
@@ -100,7 +64,7 @@ export function sandSurface(){
     normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y));`)
    .replace('#include <opaque_fragment>',sandLight+'\n#include <opaque_fragment>')
  }
- return {material,geometry:bed.geometry,mark:bed.mark,mound,
+ return {material,get geometry(){return bed.grid(court.value.z)},mark:bed.mark,mound,
   update(ballY){
    serveHeap.value.set(mound.position.x,mound.position.z,mound.visible?Math.max(.01,Math.min(.14,ballY-.10)):0)
   },venue(night,side,sun){

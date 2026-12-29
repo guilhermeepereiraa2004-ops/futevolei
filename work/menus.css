@@ -411,3 +411,12 @@ body.gamepad :is(button,summary,.choice,input):focus{outline:3px solid var(--l);
  .storyChallenge b{font-size:1.9em}
  .storyTrack{gap:3px}
 }
+
+[data-do][aria-busy="true"]{cursor:progress}
+[data-do][aria-busy="true"]::before{
+ content:"";display:inline-block;width:.84em;height:.84em;margin-right:.48em;
+ border:2px solid currentColor;border-top-color:transparent;border-radius:50%;
+ animation:preparing .8s linear infinite
+}
+@keyframes preparing{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){[data-do][aria-busy="true"]::before{animation:none}}

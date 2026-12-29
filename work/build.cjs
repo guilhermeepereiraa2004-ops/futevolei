@@ -1,7 +1,8 @@
 const fs=require('fs'), esbuild=require('esbuild')
 process.chdir(__dirname)
 const data=(file,mime)=>"data:"+mime+";base64,"+fs.readFileSync(file).toString('base64')
-let code=esbuild.buildSync({absWorkingDir:__dirname,entryPoints:['game.js'],bundle:true,write:false,minify:true,legalComments:'none'}).outputFiles[0].text
+const prep=esbuild.buildSync({absWorkingDir:__dirname,entryPoints:['prep.js'],bundle:true,write:false,minify:true}).outputFiles[0].text
+let code=esbuild.buildSync({absWorkingDir:__dirname,define:{PREPARE_MAPS:JSON.stringify(prep)},entryPoints:['game.js'],bundle:true,write:false,minify:true,legalComments:'none'}).outputFiles[0].text
 code='const maImages={beach:"@beach@",arena:"@arena@",atlas:"@atlas@"};'+code.replace(/["']@(beach|arena|atlas)@["']/g,(_,k)=>'maImages.'+k)
 let html=fs.readFileSync('index.html','utf8').replace('/*MENUS*/',()=>fs.readFileSync('menus.css','utf8'))
 for (let type of ['condensed-latin-900-italic','condensed-latin-700-normal','latin-600-normal']){

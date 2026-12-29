@@ -108,7 +108,7 @@ export function coast(scene){
    uniforms.shallows.value.setHex([0x52968d,0,0x3a9caa,0x12b69d,0x23405b,0x28cdb9][id])
   },
   step(t,level){
-   sea.geometry=level===1?coarse:fine
+   sea.geometry=level<=2?coarse:fine
    uniforms.time.value=t;uniforms.detail.value=+(level>1)
   }
  }

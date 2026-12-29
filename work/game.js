@@ -28,7 +28,7 @@ import {studio,hasMotion} from './motion.js'
 import {mobileCamera} from './camera.js'
 const phoneCam=mobileCamera()
 import {options,pref,presets,phoneView} from './performance.js'
-import {court} from './court.js'
+import {court,prepareMaps} from './court.js'
 const $=s=>document.getElementById(s),layer=$('layer'),hud=$('hud'),tools=$('tools'),back=$('back')
 import {padControls,padHints} from './gamepad.js'
 import {controller,useTouch,keyboardInput} from './touch.js'
@@ -107,9 +107,13 @@ function clearUI(kind){
  $('point').hidden=true;$('lab').hidden=kind!=='lab'
 }
 let impact=[],boostImpact=[]
-function init(){
- if(!view){
- view=court($('game'))
+let builder
+function prepareStep(idle=false){
+ builder??=court($('game'))
+ const next=builder.next(idle)
+ if(next.done){
+ view=next.value
+ builder=null
  let p=view.people[0]
  impact=moves.map((name,n)=>{p.pose(0,0,0,n,0,.5);return p.contact(n)})
  boostImpact=moves.map((_,n)=>{
@@ -119,6 +123,36 @@ function init(){
  return p.contact(n)
  })
 }
+ return next.value
+}
+function init(){while(!view)prepareStep()}
+let preparation
+function prepareMenu(){
+ if(view||builder||preparation)return
+ let done
+ preparation=new Promise(resolve=>{done=resolve})
+ prepareMaps()
+ const schedule=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:320}):setTimeout(fn,24)
+ function step(){
+  if(view){preparation=null;done();return}
+  if(document.hidden){document.addEventListener('visibilitychange',step,{once:true});return}
+  try{
+   const waiting=prepareStep(true)
+   if(view){
+    // Release the UI even on a driver that never reports shader completion.
+    const finish=()=>{clearTimeout(limit);preparation=null;done()}
+    const limit=setTimeout(finish,8000)
+    Promise.resolve(view.warm()).then(finish,finish)
+    return
+   }
+   if(waiting)setTimeout(()=>schedule(step),35)
+   else schedule(step)
+  }catch(err){
+   console.warn('Preparação 3D',err)
+   builder=null;preparation=null;done()
+  }
+ }
+ schedule(step)
 }
 let labSpecial=0
 function lab(){
@@ -1184,7 +1218,7 @@ function run(dt){
  if(!multi&&(phase==='flight'||phase==='point'&&timer<.32))director.record(view,players,now,phase==='flight'?flight.special:0)
 }
 function nAttack(){return jump(shot)}
-function render(dt){
+function render(dt,networkTime){
  if(phase==='replay'){
  $('bar').hidden=true;$('tip').hidden=true
  $('cinema').hidden=false;$('lance').textContent=director.last.block==='shark'?'Bloqueio Shark':director.last.block?'Bloqueio de cabeça':specialNames[director.last.special]||(director.last.lob?'Lob':moves[director.last.n]);director.show(view,players,dt)
@@ -1232,6 +1266,8 @@ function render(dt){
  view.marker.visible=view.aim.visible=false
  }
  }
+ // The target and poses are ready. Send before blocking on the local GPU.
+ if(networkTime!==undefined)sendFrame(networkTime)
  view.draw(dt,phase==='flight'?flight?.special:0,!!multi?.guest)
  const myAim=view.aim.visible&&
  (useTouch()?(choosing||pending||phase==='kick'||phase==='flight'):phase==='flight'&&hits===2&&queued)
@@ -1278,7 +1314,7 @@ document.addEventListener('change',e=>{
  else queued=!controlled(active)||!!flight.override
  }
 })
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
  let cmd=e.target.closest('[data-play]')
  if(cmd&&state==='play'&&!multi){
  let n=+cmd.dataset.play;cmd.blur()
@@ -1298,6 +1334,20 @@ document.addEventListener('click',e=>{
  if(k==='full'){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else document.documentElement.requestFullscreen?.().catch(()=>{});return}
  if(k==='sound'||k==='mute'){sound=!sound;if(!sound)window.speechSynthesis?.cancel();toolbox();beep();return}
  beep(600,.056,.03);b.blur()
+ if(typeof PREPARE_MAPS!=='undefined'&&state==='menu'&&
+   (['start','storyMatch','compete','train','local','coop','joinRoom','createRoom','find'].includes(k)||k.startsWith('edit'))){
+  if(b.hasAttribute('aria-busy'))return
+  if(!view&&!preparation)prepareMenu()
+  if(preparation){
+   const text=b.innerHTML
+   b.setAttribute('aria-busy','true')
+   b.textContent='Preparando quadra…'
+   await preparation
+   if(!b.isConnected)return
+   b.innerHTML=text;b.removeAttribute('aria-busy')
+   if(b.disabled)return
+  }
+ }
  try{
  if(k==='home'&&inviteCode())history.replaceState(null,'',location.pathname+location.search)
  if(k==='capture')studio(labMove,moves[labMove],labUI)
@@ -1433,12 +1483,12 @@ function frame(t){
  let elapsed=(t-last)/1000,dt=min(.085,elapsed);last=t
  gamepads()
  if(hold||$('prefs')&&!multi?.online){requestAnimationFrame(frame);return}
- if(view&&['play','edit','lab','film'].includes(state))view.gfx.tick(elapsed,!!multi?.online)
+ if(view&&['play','edit','lab','film'].includes(state))view.gfx.tick(elapsed,!!multi?.online,state!=='play'||phase==='point'||phase==='ready')
  if(state==='play'&&!multi?.guest&&phase==='flight'&&footAttack(shot)&&flight.timeTo(height(shot))-flight.age<.33&&queued&&!flight.miss)dt*=.85
  if(state==='play'&&multi?.guest)guestFrame(performance.now()+min(16,dt*500),dt)
  else if(state==='play'){
  for(let rem=dt;rem>0&&state==='play';rem-=1/90)run(min(1/90,rem))
- if(state==='play'){render(dt);sendFrame(t)}
+ if(state==='play')render(dt,t)
  }else if(state==='lab'&&!$('studio'))showMove(dt)
  else if(state==='edit')fitting(dt)
  else if(state==='film'){let c=highlights[clipIdx];if(c.step(dt))c.show(view,players,dt);else{clipIdx++;clipPlay()}}
@@ -2323,6 +2373,7 @@ if(location.protocol.startsWith('http')){
  navigator.serviceWorker?.register('/sw.js').catch(()=>{})
 }
 home();requestAnimationFrame(frame)
+if(typeof PREPARE_MAPS!=='undefined')requestAnimationFrame(()=>setTimeout(prepareMenu,350))
 if(location.protocol.startsWith('http')){
  const saved=savedLobby()
  if(saved&&(!inviteCode()||inviteCode()===saved.code))restoreLobby(saved)

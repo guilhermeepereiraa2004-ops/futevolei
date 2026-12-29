@@ -115,7 +115,7 @@ function anatomicalMesh(root,id,bones,skin,kit){
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  g.setAttribute('skinWeight',new T.Uint8BufferAttribute(unpack(model.w,Uint8Array),4,true))
  g.setAttribute('skinIndex',new T.Uint8BufferAttribute(unpack(model.b,Uint8Array),4))
- g.setIndex([...surface,...jersey]);g.computeVertexNormals()
+ g.setIndex([...surface,...jersey])
  g.addGroup(0,surface.length,0);g.addGroup(surface.length,jersey.length,1)
  // Project back numbers without wrapping a seam across the spine
  let border=new Map(), edges=new Set()
@@ -224,7 +224,7 @@ function anatomicalMesh(root,id,bones,skin,kit){
  function index(i){
  const n=i+group.materialIndex*attr.count
  if(cache[n]>=0)return cache[n]
- const k=(((group.materialIndex*16+g.attributes.skinIndex.getX(i))*128+Math.round(attr.getX(i)*53))*128+Math.round(attr.getY(i)*53))*128+Math.round(attr.getZ(i)*53)
+ const k=(((group.materialIndex*16+g.attributes.skinIndex.getX(i))*128+Math.round(attr.getX(i)*42))*128+Math.round(attr.getY(i)*42))*128+Math.round(attr.getZ(i)*42)
  if(!remap.has(k))remap.set(k,i)
  return cache[n]=remap.get(k)
  }
@@ -285,7 +285,7 @@ export function athlete(scene,id,name){
  // Individual cuts with a tapered hairline and textured curls
  oval(head,hair,0,.052,-.028,.079,.093,.084)
  oval(head,hair,0,.085,-.018,.08,.071,.092)
- let cap=new T.SphereGeometry(1,52,32,0,2*PI,0,PI*.70)
+ let cap=new T.SphereGeometry(1,30,19,0,2*PI,0,PI*.70)
  let verts=cap.attributes.position
  for(let i=0;i<verts.count;i++){
  let a=verts.getX(i),b=verts.getY(i),c=verts.getZ(i),f=.0025*(sin(i*73.51)+sin(i*11.62))
@@ -300,7 +300,7 @@ export function athlete(scene,id,name){
  let a=i*2.39996,r=Math.sqrt(i/260),x=.077*r*sin(a),z=.098*r*cos(a)
  curls.setMatrixAt(i,new T.Matrix4().makeTranslation(x,.077+Math.sqrt(1-r*r)*(id===0?.088:.105)+.59*z+.0035*sin(i*38.3),.003+z))
  }
- curls.visible=id===0||id===3;curls.castShadow=true;head.add(curls)
+ curls.visible=id===0||id===3;curls.castShadow=false;head.add(curls)
  }
 
  const beard=oval(head,hair,0,-.02,.059,.06,.032,.048)
@@ -315,7 +315,9 @@ export function athlete(scene,id,name){
  extras.push(strip)
  }
  let salute=0,details=true,hasCurls=id===0||id===3
- function detail(low){
+ const simpleHair=new T.IcosahedronGeometry(.011,0),fullHair=curls.geometry
+ function detail(low,simple=false){
+ curls.geometry=simple?simpleHair:fullHair
  if(details===!low)return
  details=!low
  for(const m of extras)m.visible=details

@@ -1,50 +1,8 @@
 import * as T from 'three'
+import {relief,W,H,ppm,ease,clamp} from './sand-data.js'
 
-// One continuous bed under the playing area. Heights are stored in mm,
-// positive X to the right and positive Z towards the near baseline.
-const W=704,H=1024,ppm=H/24
-const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
-function ease(x){x=clamp(x,0,1);return x*x*(3-2*x)}
-
-export function sandBed(){
- const height=new Float32Array(W*H),pixels=new Uint8ClampedArray(W*H*4)
- let seed=90231
- const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
- // Loose sand forms broad, broken ridges rather than isolated pits. Accumulate
- // short arcs of displaced material on the outward side of each scuff.
- function scuff(cx,cy,angle,width,length,depth,drag){
-  const a=Math.cos(angle),b=Math.sin(angle),radius=Math.ceil(1.5*Math.max(width,length))
-  const curve=rand()-.5,skew=.33*(rand()-.5)
-  for(let y=Math.max(1,cy-radius);y<=Math.min(H-2,cy+radius);y++){
-   for(let x=Math.max(1,cx-radius);x<=Math.min(W-2,cx+radius);x++){
-    const dx=x-cx,dy=y-cy,i=y*W+x
-    const v=(dx*b+dy*a)/length
-    const u=(dx*a-dy*b)/width+curve*v*v
-    const d=u*u+v*v+skew*v*u+.12*(rand()-.5)+.012*height[i]
-    if(d>=1.6)continue
-    const hollow=-ease((.76-d)*1.45)
-    const lip=ease(1-Math.abs(d-.84)*1.55)*(.29+drag*u+skew*v)
-    height[i]=clamp(height[i]*(.58+.42*ease(d))+depth*(hollow+lip)*(.85+rand()*.3),-37,19)
-   }
-  }
- }
- // Break up level areas with drift and wind-blown crests. The ripples
- // change direction gradually and are worn down by the players.
- for(let y=0;y<H;y++){
-  const drift=Math.sin(y*.048)*2.4
-  for(let x=0;x<W;x++){
-   const bend=Math.sin(x*.085+y*.034)+.56*Math.sin(x*.157-y*.013)
-   const phase=y*.46+x*.16+drift+bend
-   const crest=Math.sin(phase)+.34*Math.sin(2*phase-.9)
-   height[y*W+x]=3.8*Math.sin(x*.072+y*.059+bend)+
-    (3.9+2.7*Math.cos(.042*x-y*.028))*crest+1.8*(rand()-.5)
-  }
- }
- for(let i=0;i<4110;i++){
-  const x=rand()*W|0,y=rand()*H|0
-  const traffic=Math.abs(x-W/2)<4.5*ppm&&Math.abs(y-H/2)<9*ppm
-  scuff(x,y,rand()*Math.PI*2,2.5+rand()*5,6+rand()*10,(traffic?1:.7)*(5+rand()*14),.11+rand()*.48)
- }
+export function sandBed(pre){
+ const {height,scuff}=relief(pre),pixels=new Uint8ClampedArray(W*H*4)
  const rest=height.slice()
  // RG stores the slope for sunlight, B the local occlusion and A the
  // displacement. Clamp near the boundary tape and feather the outer edge.
@@ -102,7 +60,12 @@ export function sandBed(){
  }
  // Concentrate vertices where the action takes place. UVs remain in
  // metres so the smaller grain texture keeps its scale past the sidelines.
- const geometry=new T.PlaneGeometry(60,42,154,298)
+ const grids=[]
+ function grid(level){
+ const tier=level<=1?1:level===2?2:3
+ if(grids[tier])return grids[tier]
+ const [w,h]=tier===1?[48,94]:tier===2?[76,148]:[154,298]
+ const geometry=new T.PlaneGeometry(60,42,w,h)
  const {position,uv}=geometry.attributes
  function axis(t,span,radius){
   const a=Math.abs(t)
@@ -114,5 +77,7 @@ export function sandBed(){
   position.setXY(i,x,y)
   uv.setXY(i,x/60+.5,y/42+.5)
  }
- return {geometry,texture,mark,reset,extent:new T.Vector2(W/ppm,H/ppm)}
+ return grids[tier]=geometry
+ }
+ return {grid,texture,mark,reset,extent:new T.Vector2(W/ppm,H/ppm)}
 }
