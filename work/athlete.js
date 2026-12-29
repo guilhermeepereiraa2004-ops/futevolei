@@ -251,6 +251,21 @@ function anatomicalMesh(root,id,bones,skin,kit){
  return h
  }
  m.userData.detail=low=>{m.geometry=low?(coarse??=lowMesh()):g}
+ // The shirt and skin have the same solid, double-sided silhouette.
+ // A 1024px map covers 28 m (37 samples/m), below the 42 samples/m
+ // of the shared distant mesh. Keep the camera's mesh independent.
+ const surfaces=m.material
+ let visibleGeometry
+ m.userData.shadowPass=level=>{
+  if(level){
+   visibleGeometry=m.geometry
+   if(level===2)m.geometry=coarse??=lowMesh()
+   m.material=skin
+  }else{
+   m.geometry=visibleGeometry
+   m.material=surfaces
+  }
+ }
  function inverse(x,y,z,d,forward){
  let mat=new T.Matrix4()
  if(d){
@@ -277,7 +292,7 @@ export function athlete(scene,id,name){
  oval(hip,short,0,-.032,0,.204,.142,.147)
  contour(body,short,[[-.056,.202,.148],[.003,.198,.146],[.048,.172,.137],[.065,.157,.123],[.069,.11,.094]])
  contour(body,trim,[[.032,.185,.143],[.043,.178,.141]])
- const extras=[],focus={value:new T.Vector4()},eyeSurface=eyeMaterial(focus,skin)
+ const focus={value:new T.Vector4()},eyeSurface=eyeMaterial(focus,skin)
  for(let s of [-1,1]){
  let thigh=joint(hip,.108*s,0),knee=joint(thigh,0,-.446),foot=joint(knee,0,-.455)
  legs.push({thigh,knee,foot,s})
@@ -287,11 +302,15 @@ export function athlete(scene,id,name){
  arms.push({s,upper,elbow,hand});bones.push(thigh,knee,foot,upper,elbow,hand)
  if(s===1)contour(elbow,trim,[[-.264,.038,.039],[-.246,.04,.041]])
  if((id===1||id===2)&&s<0)contour(knee,white,[[-.415,.045,.052],[-.377,.047,.058]])
- const eye=oval(head,eyeSurface,s*.031,.04,.093,.014,.0076,.0086)
- eye.castShadow=false
- extras.push(eye)
+ const stripe=oval(thigh,trim,s*.111,-.13,0,.006,.079,.022)
+ stripe.rotation.x=-.19;stripe.userData.stripe=true
  }
+ // Keep the original unit sphere coordinates for the blink/iris shader.
+ const eyes=new T.InstancedMesh(sphere,eyeSurface,2)
+ for(let i=0;i<2;i++)eyes.setMatrixAt(i,new T.Matrix4().makeScale(.014,.0076,.0086).setPosition(i?.031:-.031,.04,.093))
+ head.add(eyes)
  const skinned=anatomicalMesh(root,id,bones,skin,kit)
+ const shadowPass=skinned.userData.shadowPass
  const face=expression(id,skin,focus,skinned)
  // Individual cuts with a tapered hairline and textured curls
  oval(head,hair,0,.052,-.028,.079,.093,.084)
@@ -324,18 +343,14 @@ export function athlete(scene,id,name){
  joinFixed(glasses.children.slice())
  glasses.visible=false
  
- for(let s of [-1,1]){
- let strip=oval(legs[s>0?1:0].thigh,trim,s*.111,-.13,0,.006,.079,.022)
- strip.rotation.x=-.19;strip.userData.stripe=true
- extras.push(strip)
- }
  let salute=0,details=true,hasCurls=id===0||id===3
  const simpleHair=new T.IcosahedronGeometry(.011,0),fullHair=curls.geometry
  function detail(low,simple=false){
  curls.geometry=simple?simpleHair:fullHair
  if(details===!low)return
  details=!low
- for(const m of extras)m.visible=details
+ eyes.visible=details
+ clothing.detail(details)
  curls.visible=hasCurls&&details
  skinned.userData.detail(low)
  }
@@ -355,8 +370,7 @@ export function athlete(scene,id,name){
  kit.userData.fabric.value=a.suit===2?0:1
  short.color.set([0x0b2033,0x19396d,0x43162f,0x311b54,0x12412c,0x3d233c][a.kit])
  const ratio=a.suit===1?.64:a.suit===2?.33:1
- clothing(ratio)
- for(const m of extras)if(m.userData.stripe){m.scale.y=ratio*.079;m.position.y=-.13*ratio}
+ clothing.fit(ratio)
  salute=a.cheer
  }
  const steps=footPlant(hip,root,legs)
@@ -793,5 +807,5 @@ export function athlete(scene,id,name){
    skinned.skeleton.update()
   }
  }
- return {root,detail,face,articulate:articulatePose,castOnSand,hipAt:(out=vec())=>hip.getWorldPosition(out),reset(){steps.reset();prevTime=-5},customize,pose,impactPose,contact,snapshot,playback,rename,legsDown,armPoints,kneeAt:()=>legs[0].knee.localToWorld(vec(0,0,0)),footAt:i=>legs[i].foot.localToWorld(vec(0,-.068,.076))}
+ return {root,detail,shadowPass,face,articulate:articulatePose,castOnSand,hipAt:(out=vec())=>hip.getWorldPosition(out),reset(){steps.reset();prevTime=-5},customize,pose,impactPose,contact,snapshot,playback,rename,legsDown,armPoints,kneeAt:()=>legs[0].knee.localToWorld(vec(0,0,0)),footAt:(i,out=vec())=>legs[i].foot.localToWorld(out.set(0,-.068,.076))}
 }

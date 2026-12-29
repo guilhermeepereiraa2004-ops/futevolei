@@ -1,16 +1,26 @@
 import * as T from 'three'
 
+// Every vertex in this batch belongs to exactly one joint. Reading three
+// other bone matrices per vertex contributes zero to both passes.
+function rigidShader(shader){
+ shader.vertexShader=shader.vertexShader
+  .replace('#include <skinbase_vertex>','mat4 rigidBone = getBoneMatrix(skinIndex.x);')
+  .replace('#include <skinnormal_vertex>','objectNormal = mat3(bindMatrixInverse * rigidBone * bindMatrix) * objectNormal;')
+  .replace('#include <skinning_vertex>','transformed = (bindMatrixInverse * (rigidBone * (bindMatrix * vec4(transformed, 1.)))).xyz;')
+}
+
 // Rigid decorations used to take one draw per piece in both the main and
 // shadow passes. Give each vertex 100% weight on its original parent bone.
 // The body already uploads these exact transforms for every pose.
 export function rigidClothing(body,bones,materials,legs){
- const parts=[],indices=[]
+ const parts=[],indices=[],stripes=[]
  let count=0
  bones.forEach((bone,j)=>{
   for(const mesh of bone.children.slice()){
    if(!mesh.isMesh||!materials.includes(mesh.material))continue
    const {index,attributes}=mesh.geometry
-   for(const i of index.array)indices.push(i+count)
+   const target=mesh.userData.stripe?stripes:indices
+   for(const i of index.array)target.push(i+count)
    mesh.updateMatrix()
    parts.push({mesh,j,start:count,thigh:legs.some(l=>l.thigh===bone)})
    count+=attributes.position.count
@@ -25,11 +35,18 @@ export function rigidClothing(body,bones,materials,legs){
  }
  const position=attribute('position',3),normal=attribute('normal',3),color=attribute('color',3)
  const joints=attribute('skinIndex',4,Uint8Array),weights=attribute('skinWeight',4,Uint8Array)
- geometry.setIndex(indices)
+ // Hide only the narrow stripes at distance without rebuilding buffers.
+ const base=indices.length
+ geometry.setIndex(indices.concat(stripes))
+ function detail(near){geometry.setDrawRange(0,near?geometry.index.count:base)}
+ detail(true)
  const clothing=new T.SkinnedMesh(geometry,new T.MeshStandardMaterial({
   vertexColors:true,roughness:materials[0].roughness
  }))
  clothing.name='Uniforme'
+ clothing.material.onBeforeCompile=rigidShader
+ clothing.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+ clothing.customDepthMaterial.onBeforeCompile=rigidShader
  clothing.bind(body.skeleton,body.bindMatrix)
  clothing.boundingSphere=body.boundingSphere
  clothing.frustumCulled=false
@@ -42,7 +59,11 @@ export function rigidClothing(body,bones,materials,legs){
    const src=mesh.geometry.attributes,tint=mesh.material.color
    const reshape=previous===undefined||thigh&&ratio!==previous
    if(reshape){
-    if(thigh){mesh.scale.y=ratio;mesh.updateMatrix()}
+    if(thigh){
+     if(mesh.userData.stripe){mesh.scale.y=.079*ratio;mesh.position.y=-.13*ratio}
+     else mesh.scale.y=ratio
+     mesh.updateMatrix()
+    }
     local.copy(body.skeleton.boneInverses[j]).invert().multiply(mesh.matrix)
     normals.getNormalMatrix(local)
    }
@@ -60,5 +81,5 @@ export function rigidClothing(body,bones,materials,legs){
   previous=ratio
  }
  fit(1)
- return fit
+ return {fit,detail}
 }

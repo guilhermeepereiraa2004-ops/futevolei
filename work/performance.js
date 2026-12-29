@@ -10,16 +10,21 @@ export function phoneView(){
 export function graphics(r,cam,lights,stands,sand){
  const {sun}=lights
  let current=0,selected=-1,age=0,count=0,slow=0,fast=0,fps=0,since=0,ratio=1
- const base=()=>navigator.hardwareConcurrency<=4||navigator.deviceMemory<=3?1:matchMedia('(pointer:coarse)').matches?2:3
+ const base=()=>navigator.hardwareConcurrency<=4||navigator.deviceMemory<=3?1:coarseScreen.matches?2:3
+ let width=0,height=0,dpr=0,mobile=false
  function resize(){
  const w=innerWidth,h=innerHeight
- cam.aspect=w/h;cam.updateProjectionMatrix()
- const mobile=phoneView()
+ if(!w||!h)return
+ mobile=phoneView()
  const maxDpr=mobile?[1,1.45,1.75,2.03,2.4]:[1,.89,1,1.27,1.75]
  const pixels=mobile?[0,810000,1160000,1660000,2650000]:[0,640000,1060000,1850000,3350000]
  let pixel=Math.min(mobile?Math.max(1.28,devicePixelRatio):devicePixelRatio,maxDpr[current],Math.sqrt(pixels[current]/(w*h)))
- pixel*=ratio
- r.setDrawingBufferSize(w,h,Math.max(.38,pixel))
+ pixel=Math.max(.38,pixel*ratio)
+ // Assigning even the same size clears the WebGL drawing buffer.
+ if(width===w&&height===h&&dpr===pixel)return
+ width=w;height=h;dpr=pixel
+ cam.aspect=w/h;cam.updateProjectionMatrix()
+ r.setDrawingBufferSize(w,h,pixel)
  }
  function set(i){
  current=i;ratio=1;age=count=fast=slow=0
@@ -41,7 +46,6 @@ export function graphics(r,cam,lights,stands,sand){
  if(dt<.001||dt>1||document.hidden)return
  dt=Math.min(dt,.2)
  age+=dt;count++;since+=dt
- const mobile=phoneView()
  if(age<((online||mobile)?.8:1.15))return
  fps=Math.round(count/age);count=age=0
  if(selected)return
@@ -66,5 +70,6 @@ export function graphics(r,cam,lights,stands,sand){
  }
  tick(0)
  addEventListener('resize',resize)
- return {tick,get level(){return current},get fps(){return fps},get label(){return presets[current]+' · '+r.domElement.width+' × '+r.domElement.height+(fps?' · '+fps+' fps':'')}}
+ coarseScreen.addEventListener?.('change',resize)
+ return {tick,get mobile(){return mobile},get height(){return height},get level(){return current},get fps(){return fps},get label(){return presets[current]+' · '+r.domElement.width+' × '+r.domElement.height+(fps?' · '+fps+' fps':'')}}
 }

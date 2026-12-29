@@ -50,6 +50,19 @@ for(const [site,level] of [[0,4],[4,4],[2,3],[3,2],[4,3],[5,4],[6,2],[0,1],[4,1]
  console.log(site,level,result,await ev('view.gfx.label'))
  assert.deepEqual(errors,[])
  assert.deepEqual(result,[level,level>=2,level>=2,level>=2,level>=3&&await p.evaluate(()=>!!document.querySelector('#game').getContext('webgl2').getExtension('EXT_color_buffer_float')),0])
+ const pass=await ev(\`(()=>{
+  const p=view.people[0],body=p.root.children.find(m=>m.isSkinnedMesh&&Array.isArray(m.material))
+  const {geometry,material}=body, shadows=[]
+  body.onBeforeShadow=(r,o,c,light,mesh,depth,group)=>shadows.push([mesh.index.count,group===null])
+  view.draw(.04)
+  body.onBeforeShadow=()=>{}
+  const soft=view.ball.parent.children.find(m=>m.geometry?.attributes.color?.itemSize===4&&m.geometry.attributes.color.count===52)
+  return [geometry===body.geometry&&material===body.material,shadows.length,
+   shadows.every(([n,single])=>single&&(view.gfx.level===2?n<=geometry.index.count:n===geometry.index.count)),
+   soft.geometry.drawRange.count]
+ })()\`)
+ assert.deepEqual(pass.slice(0,3),[true,level===1?0:1,true])
+ assert(pass[3]>=30&&pass[3]<=78)
 }
 for(const site of [3,4,6]){
  await ev('options.quality=2;view.gfx.tick(0);setPlace('+site+');start();run(.016);render(.016)')
@@ -67,6 +80,7 @@ for(const site of [3,4,6]){
 }
 assert.deepEqual(await ev('setPlace(1);[conf.site,conf.night]'),[6,0])
 await p.setViewportSize({width:1152,height:648})
+await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
 await ev('options.mobile=0;lab();labMove=5;labUI();labTime=1.35;showMove(0)')
 await shot('light-shark','showMove(0)')
 await ev('options.quality=0;for(let i=0;i<400;i++)view.gfx.tick(.052);showMove(0)')

@@ -178,6 +178,26 @@ function directions(){
  p.root.scale.x=original
  return results
 }
+function replayCadence(){
+ multi=null;keys={};start();present=0
+ launch(V(1,1.5,2.7),V(-1.6,2.5,1.3),1.31,0,2,0,1)
+ let hit,source=flight
+ for(let i=0;i<80&&phase==='flight';i++){
+  if(source===flight&&!queued&&plan(5).t-source.age<=.31)hitKey(5)
+  const dt=[1/60,1/60,1/30,.065,1/60][i%5]
+  for(let rem=dt;rem>1e-9;rem-=1/90){
+   run(Math.min(rem,1/90),rem<=1/90+1e-9,Math.max(0,rem-1/90))
+   if(!hit&&director.last?.n===5)hit=director.last.t
+  }
+ }
+ const frames=director.frames
+ if(!hit||!frames.some(f=>f.t===hit))throw Error('missing exact attack in replay')
+ for(let i=1;i<frames.length;i++){
+  const gap=frames[i].t-frames[i-1].t
+  if(gap<=0||gap>.034)throw Error('replay gap '+gap)
+ }
+ return frames.length
+}
 function characterTests(){
  multi=null;conf.mode=0;start();present=0
  const actor=players[0],model=actor.root.children.find(m=>m.isSkinnedMesh)
@@ -196,6 +216,8 @@ function characterTests(){
  if(actor.face.save()[2]<.97)throw Error('blink')
  for(const low of [false,true,false]){
   actor.detail(low)
+  const g=uniform.geometry
+  if(low?g.drawRange.count>=g.index.count:g.drawRange.count!==g.index.count)throw Error('uniform LOD')
   actor.articulate()
   actor.root.updateMatrixWorld(true)
   model.skeleton.update()
@@ -292,5 +314,6 @@ for(const r of rows){
  assert(r.dy<.09&&r.delta<.4,'pose discontinuity '+tag)
  if(r.n<=4)assert(r.foot<.15,'foot jumped during support '+tag)
 }
+console.log('Replay samples',await ev('('+replayCadence.toString()+')()'))
 console.log('Rig, face, replay and guest OK',await ev('('+characterTests.toString()+')()'))
 }finally{await b.close()} })()`)

@@ -27,7 +27,7 @@ import {decorateChoices} from './choices.js'
 import {studio,hasMotion} from './motion.js'
 import {mobileCamera} from './camera.js'
 const phoneCam=mobileCamera()
-import {options,pref,presets,phoneView} from './performance.js'
+import {options,pref,presets} from './performance.js'
 import {court,prepareMaps} from './court.js'
 const $=s=>document.getElementById(s),layer=$('layer'),hud=$('hud'),tools=$('tools'),back=$('back')
 import {padControls,padHints} from './gamepad.js'
@@ -882,15 +882,20 @@ function finish(){result()}
 // These vectors are consumed within one player's movement step. They
 // never escape to a saved pose, an input event or a replay.
 const stepVelocity=V(),stepTarget=V()
-function run(dt,displayFrame=true){
+function run(dt,displayFrame=true,untilDisplay=0){
  if(phase==='replay'){
  if(!director.step(dt)){director.restore(view,players);nextPoint()}
  return
  }
  now+=dt;timer+=dt;present=max(0,present-dt)
- if(!multi&&!displayFrame)displayFrame=phase==='kick'||phase==='flight'&&(
-   director.needsPose(now)||flight.intercept||flight.timeTo(height(shot))-flight.age<.12
- )||phase==='point'&&timer<.32&&director.needsPose(now)
+ if(!multi&&!displayFrame){
+  // Reuse the next visible pose for replays if it falls within 1/30 s
+  // of the previous sample. Always solve the actual impact and blocks.
+  const capture=(phase==='flight'||phase==='point'&&timer<.32)&&director.needsPose(now)&&
+   now+untilDisplay-(director.frames.at(-1)?.t??-1)>1/30+.0001
+  displayFrame=capture||phase==='flight'&&(flight.intercept||flight.timeTo(height(shot))-flight.age<.12)||
+   phase==='kick'&&now>=players[active].at
+ }
  if(multi)keys=multi.sets[multi.order[active]]||{}
  let f=flight,B=view.ball.position,uid=user(),aim=aiming()
  let x=Number(!!(keys.KeyD||!aim&&keys.ArrowRight))-Number(!!(keys.KeyA||!aim&&keys.ArrowLeft))
@@ -1239,7 +1244,7 @@ function run(dt,displayFrame=true){
  }else nextPoint()
  }
  }
- if(!multi&&(phase==='flight'||phase==='point'&&timer<.32))director.record(view,players,now,phase==='flight'?flight.special:0)
+ if(!multi&&(displayFrame||director.last?.t===now)&&(phase==='flight'||phase==='point'&&timer<.32))director.record(view,players,now,phase==='flight'?flight.special:0)
 }
 function nAttack(){return jump(shot)}
 function render(dt,networkTime){
@@ -1274,7 +1279,7 @@ function render(dt,networkTime){
  const mark=sp?specialTarget(sp,target?target.x:aimX,-targetZ,abs(view.target.position.z)):drop(shot)?{z:tipDepth(shot,-targetZ,abs(view.target.position.z))}:null
  view.aim.position.set(mark?.x??target?.x??aimX,.026,(turn?1:-1)*(mark?.z??-targetZ))
  let cam=view.cam,C=cam.position,near=bound((max(pl.pos.z,players[0].pos.z-.65,players[1].pos.z-.65,B.z-.52,goal?goal.pos.z-.45:0)-3.7)/4.8,0,1),follow=1-Math.exp(-dt*3.9)
- if(phoneView())phoneCam.follow(cam,players,pl,B,dt,side)
+ if(view.gfx.mobile)phoneCam.follow(cam,players,pl,B,dt,side,view.gfx.height)
  else{
  phoneCam.reset()
  C.x=mix(C.x,pl.pos.x*.34+B.x*.15,follow)
@@ -1522,8 +1527,7 @@ function frame(t){
  if(state==='play'&&multi?.guest)guestFrame(performance.now()+min(16,dt*500),dt)
  else if(state==='play'){
  // Avoid a spurious fourth step at 30 fps from floating-point residue.
- // Offline replays record substeps and need the corresponding poses.
- for(let rem=dt;rem>1e-9&&state==='play';rem-=1/90)run(min(1/90,rem),rem<=1/90+1e-9)
+ for(let rem=dt;rem>1e-9&&state==='play';rem-=1/90)run(min(1/90,rem),rem<=1/90+1e-9,max(0,rem-1/90))
  if(state==='play')render(dt,t)
  }else if(state==='lab'&&!$('studio'))showMove(dt)
  else if(state==='edit')fitting(dt)

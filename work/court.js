@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {ballEffects} from './ballfx.js'
-import {graphics,phoneView} from './performance.js'
+import {graphics} from './performance.js'
 import {outdoors} from './places.js'
 import {siteId} from './sites.js'
 import {broadcast,ballSurface} from './stadium.js'
@@ -69,6 +69,8 @@ for(let i=0;i<panoUV.count;i++){
 }
 
 let bg=mesh(panorama,basic(0xffffff,{map:null,side:T.DoubleSide}),0,7.05,0)
+// Shade the moving sea only where it is visible behind the opaque court.
+bg.renderOrder=5
 scene.background=new T.Color(0x5387bd)
 scenery.add(bg)
 const world=outdoors(scenery,bg,pictures)
@@ -125,26 +127,59 @@ let art=paint(512,256,ballSurface)
 const mound=sand.mound
 let ball=mesh(new T.SphereGeometry(.112,32, 20),standard(0xffffff,{map:art}),0,0,0);ball.castShadow=true
 let shade=paint(128,128,(c)=>{let g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'#371e0bd9');g.addColorStop(1,'#371e0b00');c.fillStyle=g;c.fillRect(0,0,128,128)})
-function shadow(){let a=plane(0,.011,0,1,1,basic(0xffffff,{map:shade,transparent:true,depthWrite:false}));a.rotation.x=-PI/2;return a}
-let shadows=Array.from({length:5},shadow)
+// The eight feet, four players and ball share a radial texture. Emit
+// visible quads into one buffer, with independent size, yaw and alpha.
+const contactGeometry=new T.BufferGeometry()
+const corners=new T.BufferAttribute(new Float32Array(13*4*3),3).setUsage(T.DynamicDrawUsage)
+const colors=new T.BufferAttribute(new Float32Array(13*4*4).fill(1),4).setUsage(T.DynamicDrawUsage)
+const uv=[],indices=[]
+for(let i=0;i<52;i+=4){
+ uv.push(0,1,1,1,0,0,1,0)
+ indices.push(i,i+2,i+1,i+2,i+3,i+1)
+}
+contactGeometry.setAttribute('position',corners)
+contactGeometry.setAttribute('color',colors)
+contactGeometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+contactGeometry.setIndex(indices)
+const softShadows=mesh(contactGeometry,basic(0xffffff,{map:shade,transparent:true,depthWrite:false,vertexColors:true}),0,0,0)
+softShadows.frustumCulled=false
+let quad=0
+function contact(x,y,z,w,h,angle,opacity){
+ const c=cos(angle)*.5,s=sin(angle)*.5,i=quad*4
+ corners.setXYZ(i,x-w*c-h*s,y,z+w*s-h*c)
+ corners.setXYZ(i+1,x+w*c-h*s,y,z-w*s-h*c)
+ corners.setXYZ(i+2,x-w*c+h*s,y,z+w*s+h*c)
+ corners.setXYZ(i+3,x+w*c+h*s,y,z-w*s+h*c)
+ for(let k=i;k<i+4;k++)colors.setW(k,opacity)
+ quad++
+}
 // At the lowest quality a tiny projected silhouette replaces a second
 // render of all shadow casters. Only allocate these textures when needed.
 const lowShadows=[]
+let silhouettes,ink
 function castLow(i,pt){
+ // Pack the four original 96px silhouettes into a single canvas upload.
+ if(!silhouettes){
+  const map=paint(192,192,c=>{ink=c})
+  map.anisotropy=1
+  silhouettes=basic(0x392819,{map,transparent:true,depthWrite:false,opacity:.28})
+ }
+ const x=(i%2)*96,y=(i>>1)*96
  let s=lowShadows[i]
  if(!s){
-  s=lowShadows[i]=shadow()
-  s.scale.setScalar(6)
-  s.material.color.set(0x392819)
-  s.material.opacity=.28
-  s.material.map=paint(96,96,c=>c.setTransform(16,0,0,16,48,48))
-  s.material.map.anisotropy=1
+  s=lowShadows[i]=plane(0,.005,0,6,6,silhouettes)
+  s.rotation.x=-PI/2
+  const uv=s.geometry.attributes.uv
+  for(let k=0;k<4;k++)uv.setXY(k,uv.getX(k)*.5+x/192,uv.getY(k)*.5+.5-y/192)
  }
  const dx=sun.position.x/sun.position.y,dz=sun.position.z/sun.position.y
- const map=s.material.map
  s.position.set(pt.x-pt.y*dx,.005,pt.z-pt.y*dz)
- people[i].castOnSand(map.image.getContext('2d'),dx,dz,pt)
- map.needsUpdate=true;s.visible=true
+ ink.save()
+ ink.setTransform(16,0,0,16,x+48,y+48)
+ ink.beginPath();ink.rect(-3,-3,6,6);ink.clip()
+ people[i].castOnSand(ink,dx,dz,pt)
+ ink.restore()
+ silhouettes.map.needsUpdate=true;s.visible=true
 }
 function ring(rad,color,thickness){let a=mesh(new T.RingGeometry(rad-thickness,rad,64),basic(color,{side:T.DoubleSide,toneMapped:false}),0,.023,0);a.rotation.x=-PI/2;return a}
 let marker=ring(.54,0xd4ff28,.048),target=ring(.4,0xffffff,.047),aim=ring(.58,0xd3ff19,.084)
@@ -153,6 +188,19 @@ const people=[]
 for(const name of ['Caio','Davi','Rui','Léo']){
  yield
  people.push(athlete(scene,people.length,name))
+}
+// Three builds the camera list first and then visits shadow casters.
+// Limit the silhouette substitution strictly to that second traversal.
+const shadowMap=r.shadowMap,renderShadows=shadowMap.render.bind(shadowMap)
+shadowMap.render=(lights,scene,camera)=>{
+ if(!shadowMap.enabled||!shadowMap.autoUpdate&&!shadowMap.needsUpdate||!lights.length)
+  return renderShadows(lights,scene,camera)
+ try{
+  for(const p of people)p.shadowPass(gfx.level)
+  return renderShadows(lights,scene,camera)
+ }finally{
+  for(const p of people)p.shadowPass(0)
+ }
 }
 const grains=new T.BufferGeometry(),xyz=new Float32Array(240*3).fill(-20),vel=new Float32Array(xyz.length)
 grains.setAttribute('position',new T.BufferAttribute(xyz,3))
@@ -197,8 +245,7 @@ function venue(night,title,flip,id=night?4:0,side=1){
  }
 }
 let squeeze=0
-const contacts=Array.from({length:8},()=>shadow())
-const hipPos=new T.Vector3()
+const hipPos=new T.Vector3(),footPos=new T.Vector3()
 const drawEffect=ballEffects(scene,cam,ball)
 let previousShadow=false
 function draw(dt,special=0,guest=false){
@@ -206,28 +253,27 @@ function draw(dt,special=0,guest=false){
  const refresh=gfx.level>=3||shadowAge>=1/30-.001||dt===0||gfx.level>1&&!sun.shadow.map
  if(ground.geometry!==sand.geometry)ground.geometry=sand.geometry
  if(guest&&!mound.visible)track(12,ball.position,0,.19)
+ quad=0
  for(let i=0;i<4;i++){
  const p=people[i]
- if(!p.root.visible){contacts[2*i].visible=contacts[2*i+1].visible=false;continue}
+ if(!p.root.visible)continue
  const dist=cam.position.distanceTo(p.root.position)
  // Preserve full geometry for athletes large enough to see, regardless of profile.
  const heightPx=1.8*r.domElement.height/(2*Math.tan(cam.fov*PI/360)*Math.max(dist,.1))
  p.detail(people[2].root.visible&&heightPx<[0,142,108,63,27][gfx.level],heightPx<216&&gfx.level<=2)
  p.articulate(previousShadow&&(!refresh||gfx.level===1))
  for(let j=0;j<2;j++){
- let contact=contacts[i*2+j]
  const distant=gfx.level===1&&heightPx<36
- if(distant&&!guest){contact.visible=false;continue}
- let pos=p.footAt(j)
+ if(distant&&!guest)continue
+ let pos=p.footAt(j,footPos)
  if(guest)track(i*2+j,pos,p.root.rotation.y,.28,j?1:-1)
- contact.visible=!distant&&pos.y<.39
- if(contact.visible){contact.position.set(pos.x,.014,pos.z);contact.scale.set(.29,.48,1);contact.rotation.set(-PI/2,p.root.rotation.y,0,'YXZ');contact.material.opacity=.62*Math.max(0,1-Math.max(0,pos.y)*2.6)}
+ if(!distant&&pos.y<.39)contact(pos.x,.014,pos.z,.29,.48,p.root.rotation.y,.62*Math.max(0,1-Math.max(0,pos.y)*2.6))
  }
  }
  previousShadow=refresh&&gfx.level>1
  ball.scale.set(1+.56*squeeze,1-squeeze,1+.56*squeeze)
- if(phoneView()&&people[2].root.visible){
- const diameter=.112*innerHeight/(Math.tan(cam.fov*PI/360)*Math.max(.1,cam.position.distanceTo(ball.position)))
+ if(gfx.mobile&&people[2].root.visible){
+ const diameter=.112*gfx.height/(Math.tan(cam.fov*PI/360)*Math.max(.1,cam.position.distanceTo(ball.position)))
  ball.scale.multiplyScalar(Math.min(1.38,Math.max(1,12/diameter)))
  }
  squeeze*=Math.exp(-dt*29)
@@ -239,11 +285,10 @@ function draw(dt,special=0,guest=false){
  }
  dust.visible=airborne
  if(airborne)grains.attributes.position.needsUpdate=true
- shadows.forEach((s,i)=>{
+ for(let i=0;i<5;i++){
   const o=i<4?people[i].root:ball
   if(lowShadows[i])lowShadows[i].visible=false
-  s.visible=o.visible
-  if(!s.visible)return
+  if(!o.visible)continue
   const pt=i<4?people[i].hipAt(hipPos):o.position
   if(guest&&i<4)track(8+i,pt,o.rotation.y,.78)
   if(i<4&&gfx.level===1){
@@ -251,10 +296,12 @@ function draw(dt,special=0,guest=false){
    else lowShadows[i].visible=true
   }
   const height=Math.max(0,pt.y-(i<4?.72:.11))
-  s.position.x=pt.x;s.position.z=pt.z
-  s.scale.setScalar(i<4?1.07+.51*height:.38+.13*height)
-  s.material.opacity=i<4?(gfx.level===1?.48:.31)/(1+height*3.8):.92/(1+.4*height)
- })
+  const size=i<4?1.07+.51*height:.38+.13*height
+  contact(pt.x,.011,pt.z,size,size,0,i<4?(gfx.level===1?.48:.31)/(1+height*3.8):.92/(1+.4*height))
+ }
+ softShadows.visible=quad>0
+ contactGeometry.setDrawRange(0,quad*6)
+ corners.needsUpdate=colors.needsUpdate=true
  arrow.visible=marker.visible&&Math.hypot(ball.position.x-marker.position.x,ball.position.z-marker.position.z)>1.65;arrow.position.copy(marker.position);arrow.position.y=2.13
  world.step(dt,gfx.level);stands.step(dt);light.step(dt,gfx.level)
  tapeTime=Math.max(0,tapeTime-dt);if(netZ||tapeTime){

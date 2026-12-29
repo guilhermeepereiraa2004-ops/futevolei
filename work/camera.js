@@ -5,8 +5,8 @@ const clamp=(x,a,b)=>max(a,min(x,b)),rad=PI/180
 export function mobileCamera(){
  let previous=0,tilt=0,width=0
  function reset(){previous=0}
- function follow(cam,players,player,ball,dt,side=1){
- const C=cam.position,a=cam.aspect,portrait=a<.85||innerWidth<=460&&a<1.1,still=options.camera===1,close=options.camera===2
+ function follow(cam,players,player,ball,dt,side=1,screenHeight=innerHeight){
+ const C=cam.position,a=cam.aspect,portrait=a<.85||Math.round(screenHeight*a)<=460&&a<1.1,still=options.camera===1,close=options.camera===2
  const resetFrame=previous!==a
  previous=a
  const move=resetFrame?1:1-exp(-dt*4.6)
@@ -26,8 +26,8 @@ export function mobileCamera(){
  top=min(top,still?atan2(y-5,z-6):atan2(y-ball.y-.47,max(2,z-side*ball.z)))
  // Short viewports need additional room above the controls. Preserve the
  // original framing when the phone has enough vertical space.
- const bottom=portrait?clamp(1-169/innerHeight,.56,.69):clamp(1-65/innerHeight,.73,.827)
- const ceiling=portrait?clamp(71/innerHeight,.145,.21):clamp(49/innerHeight,.175,.215)
+ const bottom=portrait?clamp(1-169/screenHeight,.56,.69):clamp(1-65/screenHeight,.73,.827)
+ const ceiling=portrait?clamp(71/screenHeight,.145,.21):clamp(49/screenHeight,.175,.215)
  const fromTop=1-2*ceiling,fromBottom=2*bottom-1
  let half=tan((floor-top)/(2*(bottom-ceiling)))
  half=clamp(half,tan((portrait?(close?23:26):(close?14.5:16))*rad),tan((portrait?36:30)*rad))
