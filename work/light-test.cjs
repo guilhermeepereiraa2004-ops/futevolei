@@ -1,10 +1,43 @@
 // Run from repository root after node work/build.cjs.
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const setup=fs.readFileSync('work/sim.cjs','utf8').split("await shot('ready2'")[0]
+ .replace("src='let checks=[];'",'src="import {sandBed} from \'./sand-bed.js\';window.sandCheck=("+sandCheck.toString()+");let checks=[];"')
  .replace("console.log(m.text().slice(0,500))","m.type()==='error'&&errors.push(m.text().slice(0,1800))")
+function sandCheck(){
+ const r=new T.WebGLRenderer(),gl=r.getContext()
+ const bed=sandBed(),tex=bed.texture,{data,width,height}=tex.image
+ const clean=data.slice(),pixels=new Uint8Array(data.length),fb=gl.createFramebuffer()
+ const verify=()=>{
+  r.initTexture(tex)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,r.properties.get(tex).__webglTexture,0)
+  gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+  if(gl.getError()||!pixels.every((v,i)=>v===data[i]))throw Error('Incorrect sand texture on GPU')
+ }
+ verify()
+ let copies=0,reads=0
+ const copy=gl.texSubImage2D.bind(gl),read=gl.getParameter.bind(gl)
+ gl.texSubImage2D=(...args)=>{copies++;copy(...args)}
+ gl.getParameter=(...args)=>{reads++;return read(...args)}
+ for(const mark of [[1,3,.2,.28,-1],[1.03,3,.2,.28,1],[-3,-6,1,.78],[8.1,11.8,0,.19]])bed.mark(...mark)
+ bed.flush(r)
+ if(reads||read(gl.UNPACK_ROW_LENGTH)!==0)throw Error('Synchronous read or leaked unpack state')
+ verify()
+ if(!pixels.some((v,i)=>v!==clean[i])||copies!==3)throw Error('Missing or redundant patch')
+ bed.mark(0,0,0,.3)
+ bed.reset();bed.flush(r)
+ if(copies!==3)throw Error('Stale patches')
+ gl.texSubImage2D=copy;gl.getParameter=read
+ verify()
+ if(!pixels.every((v,i)=>v===clean[i]))throw Error('Stale sand after side change')
+ gl.deleteFramebuffer(fb);tex.dispose();r.dispose()
+ return {copies,bytes:clean.length}
+}
 const errors=[]
 eval(setup+`
 p.on('pageerror',e=>errors.push(e.message))
+console.log('Sand GPU check',await p.evaluate(()=>window.sandCheck()))
 for(const [site,level] of [[0,4],[4,4],[2,3],[3,2],[4,3],[5,4],[6,2],[0,1],[4,1],[0,2],[0,4]]){
  if(level===1){
   await p.setViewportSize({width:390,height:844})

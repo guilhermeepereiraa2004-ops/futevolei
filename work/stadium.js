@@ -18,6 +18,7 @@ export function broadcast(scene){
  map.needsUpdate=true
  }
  const bodies=new T.InstancedMesh(new T.SphereGeometry(1,7,5),new T.MeshStandardMaterial({roughness:.83}),3400)
+ bodies.instanceMatrix.setUsage(T.DynamicDrawUsage)
  bodies.castShadow=true;bodies.receiveShadow=true;bodies.frustumCulled=false;scene.add(bodies)
  // Keep the audience moving without rewriting thousands of transforms per frame.
  const time={value:0},phase=new T.InstancedBufferAttribute(new Float32Array(3400*2),2)
@@ -39,18 +40,22 @@ export function broadcast(scene){
  const supports=new T.InstancedMesh(new T.BoxGeometry(.126,1.62,.12),new T.MeshLambertMaterial({color:0x27394b}),2)
  for(let i=0;i<2;i++)supports.setMatrixAt(i,new T.Matrix4().makeTranslation(i?1.7:-1.7,.81,-14.39))
  scene.add(supports)
- let person=0,arm=0
+ let person=0,arm=0,layoutChanged=true
  let pivot=new T.Object3D(),idx=0,angleY=0,baseX=0,baseZ=0
  const paint=new T.Color()
  function part(x,y,z,a,b,d,color,angle=0,pitch=0){
  pivot.position.set(baseX+(x-baseX)*cos(angleY)+(z-baseZ)*sin(angleY),y,baseZ-(x-baseX)*sin(angleY)+(z-baseZ)*cos(angleY));pivot.rotation.set(pitch,angleY,angle,'YXZ');pivot.scale.set(a,b,d);pivot.updateMatrix()
- phase.setXY(idx,person,arm)
- bodies.setMatrixAt(idx,pivot.matrix);bodies.setColorAt(idx++,paint.set(color))
+ if(layoutChanged){
+  phase.setXY(idx,person,arm)
+  bodies.setColorAt(idx,paint.set(color))
+ }
+ bodies.setMatrixAt(idx++,pivot.matrix)
  }
  let fans=[],t=0,applause=0,night=false
  const palette=[0x327a7e,0xa85034,0x283b54,0xd9a655,0xeae1cc,0x303740,0x87485b,0x6e8065,0xab9279,0xe6e6dc,0x242530]
  let level=3
- function crowd(){
+ function crowd(layout=true){
+ layoutChanged=layout
  idx=0
  for(const [x,y,z,n,ref] of fans){
  if(!ref&&(level===1?n%3!==0:level===2&&n%2))continue
@@ -96,7 +101,14 @@ export function broadcast(scene){
  part(x+spread*s,y+.048,z+.05+stride,.064,.052,.131,ref?0xfaf7ea:0x302c2a)
  }
  }
- phase.needsUpdate=true;bodies.count=idx;bodies.instanceMatrix.needsUpdate=true;bodies.instanceColor.needsUpdate=true
+ if(layout){
+  phase.needsUpdate=true
+  bodies.instanceColor.needsUpdate=true
+ }
+ bodies.count=idx
+ bodies.instanceMatrix.clearUpdateRanges()
+ bodies.instanceMatrix.addUpdateRange(0,idx*16)
+ bodies.instanceMatrix.needsUpdate=true
  }
  function venue(arena,competition){
  night=arena;fans=[];supports.visible=screen.visible=!!(competition||night)
@@ -114,7 +126,7 @@ export function broadcast(scene){
  let timer=0
  return {score,venue,quality(i){level=i;bodies.geometry=i<=2?compact:full;bodies.castShadow=i>2;if(fans.length)crowd()},cheer(){applause=1},step(dt){
  t+=dt;time.value=t;timer=min(.17,timer+dt)
- if(applause>0&&timer>(level===1?.15:.052)){applause=max(0,applause-timer*.57);timer=0;crowd()}
+ if(applause>0&&timer>(level===1?.15:.052)){applause=max(0,applause-timer*.57);timer=0;crowd(false)}
  }}
 }
 export function ballSurface(c,w,h){

@@ -65,7 +65,8 @@ export function sandSurface(pre){
    .replace('#include <opaque_fragment>',sandLight+'\n#include <opaque_fragment>')
  }
  return {material,get geometry(){return bed.grid(court.value.z)},mark:bed.mark,mound,
-  update(ballY){
+  update(ballY,renderer){
+   bed.flush(renderer)
    serveHeap.value.set(mound.position.x,mound.position.z,mound.visible?Math.max(.01,Math.min(.14,ballY-.10)):0)
   },venue(night,side,sun){
   bed.reset()

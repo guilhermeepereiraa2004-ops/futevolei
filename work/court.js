@@ -7,6 +7,7 @@ import {broadcast,ballSurface} from './stadium.js'
 import {athlete} from './athlete.js'
 import {sandSurface} from './surface.js'
 import {daylight} from './lighting.js'
+import {joinFixed} from './fixed.js'
 const {sin,cos,PI,random}=Math
 let worker,prepared
 export function prepareMaps(){
@@ -90,8 +91,10 @@ function sign(title,base,ink){
  return paint(1024,128,(c,w,h)=>{c.fillStyle=base;c.fillRect(0,0,w,h);c.textAlign='center';c.fillStyle=ink;c.font='ital'+'ic 900 90px Arial';c.fillText(title,512,95,900);for(let i of [8,40,968,1000])c.fillRect(i,0,16,h)})
 }
 let ads=[]
+const panels=[basic(0xffffff),basic(0xffffff),basic(0xffffff)]
+const red=standard(0xff3825)
 for(let i=-2;i<=2;i++){
- let ad=plane(i*5.48,.33,-13.8,5.43,.66,basic(0xffffff));ads.push(ad)
+ let ad=plane(i*5.48,.33,-13.8,5.43,.66,panels[ads.length%3]);ads.push(ad)
 }
 let tape=sign('MARÉ ALTA     /     FUTEVÔLEI','#092531','#d4e787')
 for(let s of [-1,1]){
@@ -99,15 +102,24 @@ for(let s of [-1,1]){
  let post=mesh(new T.CylinderGeometry(.104,.12,2.55,20),dark,4.5*s,1.265,0);post.castShadow=true
  for(let y of [.14,2.28])mesh(new T.CylinderGeometry(.123,.123,.09),lime,4.5*s,y,0)
  let banner=plane(4.5*s,1.23,.117,1.7,.19,basic(0xffffff,{map:tape}));banner.rotation.z=PI/2;scenery.add(banner)
- for(let i=0;i<18;i++)box(4*s,1.25+i*.1,0,.024,.1,.025,i%2?white:standard(0xff3825))
+ for(let i=0;i<18;i++)box(4*s,1.25+i*.1,0,.024,.1,.025,i%2?white:red)
  box(4*s,1.7,0,.053,1,.022,white)
  for(let i=0;i<9;i++){
- let b=plane(7.9*s,.35,2.8*i-12.4,2.76,.72,basic(0xffffff));b.rotation.y=-PI/2*s;ads.push(b)
+ let b=plane(7.9*s,.35,2.8*i-12.4,2.76,.72,panels[ads.length%3]);b.rotation.y=-PI/2*s;ads.push(b)
  }
 }
 for(let y of [1.23,2.17]){let b=box(0,y,0,9,.066,.03,white);b.castShadow=true}
 scenery.add(...ads)
 for(const ad of ads){ad.castShadow=true;ad.material.shadowSide=T.DoubleSide}
+for(const material of panels)joinFixed(ads.filter(a=>a.material===material))
+ads.length=0
+for(const material of [strip,red,white,lime,dark]){
+ for(const cast of [true,false]){
+  const parts=scene.children.filter(m=>m.material===material&&m.castShadow===cast)
+  if(parts.length>1)joinFixed(parts)
+ }
+}
+screen.material.forceSinglePass=true
 yield
 let art=paint(512,256,ballSurface)
 const mound=sand.mound
@@ -171,8 +183,18 @@ function venue(night,title,flip,id=night?4:0,side=1){
  world.use(id,flip)
  light.venue(id,night,flip,side,gfx.level)
  sand.venue(night,side,sun)
- let labels=[sign(title.toUpperCase(),'#061f2c','#e6ffff'),sign('MARÉ ALTA','#c6df72','#071d26'),tape]
- ads.forEach((a,i)=>{if(a.material.map&&a.material.map!==tape)a.material.map.dispose();a.material.map=labels[i%3];a.material.needsUpdate=true})
+ const label=title.toUpperCase()
+ if(panels[0].name!==label||!panels[0].map){
+  panels[0].map?.dispose()
+  panels[0].map=sign(label,'#061f2c','#e6ffff')
+  panels[0].name=label
+  panels[0].needsUpdate=true
+ }
+ if(!panels[1].map){
+  panels[1].map=sign('MARÉ ALTA','#c6df72','#071d26')
+  panels[2].map=tape
+  panels[1].needsUpdate=panels[2].needsUpdate=true
+ }
 }
 let squeeze=0
 const contacts=Array.from({length:8},()=>shadow())
@@ -182,7 +204,6 @@ let previousShadow=false
 function draw(dt,special=0,guest=false){
  shadowAge+=dt
  const refresh=gfx.level>=3||shadowAge>=1/30-.001||dt===0||gfx.level>1&&!sun.shadow.map
- sand.update(ball.position.y)
  if(ground.geometry!==sand.geometry)ground.geometry=sand.geometry
  if(guest&&!mound.visible)track(12,ball.position,0,.19)
  for(let i=0;i<4;i++){
@@ -210,8 +231,14 @@ function draw(dt,special=0,guest=false){
  ball.scale.multiplyScalar(Math.min(1.38,Math.max(1,12/diameter)))
  }
  squeeze*=Math.exp(-dt*29)
- for(let i=0;i<xyz.length;i+=3)if(xyz[i+1]>0){vel[i+1]-=dt*7;for(let j=0;j<3;j++)xyz[i+j]+=vel[i+j]*dt}
- grains.attributes.position.needsUpdate=true
+ let airborne=false
+ for(let i=0;i<xyz.length;i+=3)if(xyz[i+1]>0){
+  vel[i+1]-=dt*7
+  for(let j=0;j<3;j++)xyz[i+j]+=vel[i+j]*dt
+  if(xyz[i+1]>0)airborne=true
+ }
+ dust.visible=airborne
+ if(airborne)grains.attributes.position.needsUpdate=true
  shadows.forEach((s,i)=>{
   const o=i<4?people[i].root:ball
   if(lowShadows[i])lowShadows[i].visible=false
@@ -239,6 +266,7 @@ function draw(dt,special=0,guest=false){
  pts.needsUpdate=true;if(!tapeTime)netZ=0
  }
  drawEffect(dt,special)
+ sand.update(ball.position.y,r)
  // Limit the second rendering pass on modest devices, not the ball,
  // player movement or input polling on the main frame.
  r.shadowMap.autoUpdate=refresh

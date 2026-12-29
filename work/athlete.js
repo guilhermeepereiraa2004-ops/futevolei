@@ -4,6 +4,7 @@ import {airborne} from './aerial.js'
 import {articulate,expressions} from './articulation.js'
 import {eyeMaterial,expression} from './expression.js'
 import {footPlant} from './stride.js'
+import {joinFixed} from './fixed.js'
 import {motionOverlay,hasMotion} from './motion.js'
 import {capturedPose} from './retarget.js'
 import * as T from 'three'
@@ -54,6 +55,9 @@ import model from './player.json'
 const unpack=(data,Type)=>new Type(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer)
 const pos=unpack(model.v,Int16Array),surface=unpack(model.s,Uint16Array),jersey=unpack(model.j,Uint16Array)
 const vec=(...a)=>new T.Vector3(...a)
+const fullIndex=new T.BufferAttribute(new Uint16Array(surface.length+jersey.length),1)
+fullIndex.array.set(surface)
+fullIndex.array.set(jersey,surface.length)
 let topology
 function anatomicalMesh(root,id,bones,skin,kit){
  const g=new T.BufferGeometry(),p=[],colors=[],uv=[],abs=Math.abs
@@ -115,7 +119,7 @@ function anatomicalMesh(root,id,bones,skin,kit){
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  g.setAttribute('skinWeight',new T.Uint8BufferAttribute(unpack(model.w,Uint8Array),4,true))
  g.setAttribute('skinIndex',new T.Uint8BufferAttribute(unpack(model.b,Uint8Array),4))
- g.setIndex([...surface,...jersey])
+ g.setIndex(fullIndex)
  g.addGroup(0,surface.length,0);g.addGroup(surface.length,jersey.length,1)
  // Project back numbers without wrapping a seam across the spine
  let border=new Map(), edges=new Set()
@@ -212,14 +216,18 @@ function anatomicalMesh(root,id,bones,skin,kit){
  skin.customProgramCacheKey=()=>id===0||id===3?'band':'bare'
  skin.vertexColors=true;skin.side=kit.side=T.DoubleSide
  let m=new T.SkinnedMesh(g,[skin,kit]);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false
+ // Only the sort center is used. Avoid skinning every vertex on the CPU
+ // to find a bounding sphere at the first render of each athlete.
+ m.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),3)
  root.add(m)
  // Coarse topology for more distant players. Only merge nearby points with
  // the same dominant bone and surface so the shirt never bleeds into the arms.
  let coarse=null
  function lowMesh(){
+ if(!topology){
  const remap=new Map(),groups=[],list=[]
  const cache=new Int32Array(attr.count*2).fill(-1)
- if(!topology)for(let group of g.groups){
+ for(let group of g.groups){
  let start=list.length
  function index(i){
  const n=i+group.materialIndex*attr.count
@@ -234,9 +242,11 @@ function anatomicalMesh(root,id,bones,skin,kit){
  }
  groups.push([start,list.length-start,group.materialIndex])
  }
+ topology={index:new T.Uint16BufferAttribute(list,1),groups}
+ }
  const h=new T.BufferGeometry()
  for(const k in g.attributes)h.setAttribute(k,g.attributes[k])
- topology??={list,groups};h.setIndex(topology.list);for(const r of topology.groups)h.addGroup(...r)
+ h.setIndex(topology.index);for(const r of topology.groups)h.addGroup(...r)
  return h
  }
  m.userData.detail=low=>{m.geometry=low?(coarse??=lowMesh()):g}
@@ -293,6 +303,7 @@ export function athlete(scene,id,name){
  verts.setXYZ(i,a*(.082+f),.067+b*(.079+h)+.05*c+.022*Math.abs(c),.002+c*(.105+f)-.011*b)
  }
  cap.computeVertexNormals();mesh(head,cap,hair)
+ joinFixed(head.children.filter(m=>m.material===hair))
  let curls
  {
  curls=new T.InstancedMesh(new T.IcosahedronGeometry(.011,1),hair,260)
@@ -307,6 +318,7 @@ export function athlete(scene,id,name){
  beard.visible=false
  const glasses=new T.Group();head.add(glasses);oval(glasses,short,0,.04,.108,.021,.005,.004)
  for(const s of [-1,1]) oval(glasses,short,.033*s,.04,.101,.037,.019,.012)
+ joinFixed(glasses.children.slice())
  glasses.visible=false
  
  for(let s of [-1,1]){
