@@ -2,21 +2,79 @@ import {lobbyMs} from './sala.js'
 const alphabet=/^[0-9A-F]{8}$/
 export const inviteCode=()=>location.hash.match(/^#sala=([A-F0-9]{8})$/i)?.[1].toUpperCase()||''
 export const invite=code=>location.origin+'/#sala='+code
-export function pack(players){
- const values=new Int16Array(280)
- for(let i=0;i<4;i++){
- const pose=players[i].snapshot()
- for(let j=0;j<70;j++)values[70*i+j]=Math.round(pose[j]*(j<6?1500:32000))
+// Keep the presentation clock independent of WebSocket delivery bursts.
+// Only transforms use this history. Buttons, timing and score use the
+// newest authoritative message as soon as it arrives.
+export class PoseStream {
+ samples=[]
+ push(data,tick,arrival,reset){
+  const q=this.samples,last=q.at(-1)
+  if(!Number.isSafeInteger(tick))tick=last?last.tick+Math.max(1,arrival-last.arrival):0
+  const step=tick-last?.tick
+  if(reset||!last||arrival-last.arrival>260||step<=0||step>220){
+   q.length=0
+   this.offset=arrival-tick
+   this.at=tick-50
+   this.wall=arrival
+  }else{
+   // Track the least delayed samples. Follow gradual changes of the
+   // host's clock, without treating a single late packet as a slowdown.
+   this.offset=Math.min(arrival-tick,this.offset+step*.06)
+   if(data[9]!==last.data[9]||data[15]!==last.data[15]){
+    q.splice(0,q.length-1)
+    this.at=Math.max(this.at,last.tick)
+   }
+  }
+  if(q.length===6)q.shift()
+  q.push({data,tick,arrival})
  }
- return btoa(String.fromCharCode(...new Uint8Array(values.buffer)))
+ sample(t){
+  const q=this.samples,end=q.at(-1)
+  const elapsed=Math.max(0,t-this.wall)
+  this.wall=t
+  const target=t-this.offset-50
+  const delta=target-(this.at+elapsed)
+  const adjust=Math.min(elapsed*.16,Math.abs(delta)*.18)
+  const next=this.at+elapsed+Math.sign(delta)*adjust
+  // Brake the clock itself when we run out of samples. After the gap
+  // recover at most 16% faster, instead of snapping to the latest pose.
+  const room=Math.max(0,end.tick+50-this.at)
+  this.at=next<=end.tick+20?next:
+   Math.min(end.tick+50,this.at+(next-this.at)*Math.min(1,room/30))
+  let i=1
+  while(i<q.length-1&&q[i].tick<this.at)i++
+  const left=q[i-1],right=q[i]||left,a=left.data,b=right.data
+  const step=right.tick-left.tick
+  const u=step?Math.max(0,Math.min(1,(this.at-left.tick)/step)):1
+  let ahead=0
+  if(this.at>right.tick&&step>=20&&step<=130&&a[9]==='flight'&&b[9]==='flight'&&
+     a[15]===b[15]&&a[4]===b[4]&&a[5]===b[5]){
+   // Coast briefly and brake to a stop. Never project through a hit.
+   ahead=(this.at-right.tick)/step
+  }
+  return {a,b,u,ahead}
+ }
+}
+const values=new Int16Array(280),bytes=new Uint8Array(values.buffer),pose=new Float32Array(70)
+export function pack(players){
+ for(let i=0;i<4;i++){
+ const data=players[i].snapshot(pose)
+ for(let j=0;j<70;j++)values[70*i+j]=Math.round(data[j]*(j<6?1500:32000))
+ }
+ return btoa(String.fromCharCode.apply(null,bytes))
 }
 export function unpack(m){
  if(typeof m.b!=='string'||m.b.length!==748||!Array.isArray(m.a)||m.a.length!==16)return null
- let bytes
- try{bytes=Uint8Array.from(atob(m.b),c=>c.charCodeAt(0))}catch{return null}
- if(bytes.length!==560)return null
- const q=new Int16Array(bytes.buffer)
- const poses=Array.from({length:4},(_,i)=>Array.from(q.subarray(70*i,70*i+70),(v,j)=>v/(j<6?1500:32000)))
+ let raw
+ try{raw=atob(m.b)}catch{return null}
+ if(raw.length!==560)return null
+ for(let i=0;i<560;i++)bytes[i]=raw.charCodeAt(i)
+ const poses=[]
+ for(let i=0;i<4;i++){
+  const data=new Array(70)
+  for(let j=0;j<70;j++)data[j]=values[70*i+j]/(j<6?1500:32000)
+  poses.push(data)
+ }
  return [poses,...m.a]
 }
 // Only the code is public. Resume automatically in the same tab, and offer

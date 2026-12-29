@@ -15,9 +15,9 @@ export class Director {
  capture(view,players,t,special=0){
  return {t,special,poses:players.map(p=>p.snapshot()),faces:players.map(p=>p.face.save()),ball:view.ball.position.clone(),q:view.ball.quaternion.clone()}
  }
+ needsPose(t){return t-(this.frames.at(-1)?.t??-1)>=.021||t===this.last?.t}
  record(view,players,t,special){
- if(!view)return
- if(t-(this.frames.at(-1)?.t??-1)<.021&&t!==this.last?.t)return
+ if(!view||!this.needsPose(t))return
  this.frames.push(this.capture(view,players,t,special))
  if(this.frames[0].t<t-3.6)this.frames.shift()
  }

@@ -756,16 +756,15 @@ export function athlete(scene,id,name){
    ctx.stroke()
   }
  }
- function snapshot(){
- const data=new Float32Array(6+joints.length*4)
+ function snapshot(data=new Float32Array(6+joints.length*4)){
  root.position.toArray(data);hip.position.toArray(data,3)
  joints.forEach((j,i)=>j.quaternion.toArray(data,6+i*4))
  return data
  }
- const qa=new T.Quaternion()
+ const qa=new T.Quaternion(),playTarget=vec()
  function playback(a,b,f){
- root.position.fromArray(a).lerp(vec().fromArray(b),f)
- hip.position.fromArray(a,3).lerp(vec().fromArray(b,3),f)
+ root.position.fromArray(a).lerp(playTarget.fromArray(b),f)
+ hip.position.fromArray(a,3).lerp(playTarget.fromArray(b,3),f)
  joints.forEach((j,i)=>j.quaternion.fromArray(a,6+i*4).normalize().slerp(qa.fromArray(b,6+i*4).normalize(),f))
  }
  function articulatePose(shadowsDisabled){

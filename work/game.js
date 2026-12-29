@@ -871,12 +871,15 @@ function nextPoint(){
  ready()
 }
 function finish(){result()}
-function run(dt){
+function run(dt,displayFrame=true){
  if(phase==='replay'){
  if(!director.step(dt)){director.restore(view,players);nextPoint()}
  return
  }
  now+=dt;timer+=dt;present=max(0,present-dt)
+ if(!multi&&!displayFrame)displayFrame=phase==='kick'||phase==='flight'&&(
+   director.needsPose(now)||flight.intercept||flight.timeTo(height(shot))-flight.age<.12
+ )||phase==='point'&&timer<.32&&director.needsPose(now)
  if(multi)keys=multi.sets[multi.order[active]]||{}
  let f=flight,B=view.ball.position,uid=user(),aim=aiming()
  let x=Number(!!(keys.KeyD||!aim&&keys.ArrowRight))-Number(!!(keys.KeyA||!aim&&keys.ArrowLeft))
@@ -1165,14 +1168,20 @@ function run(dt){
  const chest=display===1?(prep?chestTake():p.chest):0
  if(phase==='kick'&&isActive)clock=min(0,clock)
  if(display===2&&prep)p.receivePace=bound((f.v.length()-10)/6,0,1)
- p.pose(now,vel,p.phase,display,clock,bound((B.y-1.4)*.35,0,1),side,reaction,true,forward,p.gaze,p.guard,p.brake,fake?f.decoy*bound((eta-.096)*8,0,1):0,gather,p.cut,chest,sp,drive,wing,lower,lean,p.receivePace)
- if(serving&&t>=-.222&&t-dt<-.222){
+ const plant=serving&&t>=-.222&&t-dt<-.222
+ const landedServe=action===0&&t>=serveLanding&&t-dt<serveLanding
+ const runningStep=stride&&!serving&&!(action===0&&t<.51)
+ // Keep physics at 90 Hz. On intermediate steps we only need a full
+ // skeleton for measured contacts, footprints, takeoff and landing.
+ if(displayFrame||plant||landedServe||runningStep||p.airMove||p.landAt&&now>=p.landAt||
+    isActive&&(phase==='kick'||phase==='flight'&&eta<.12)){
+  p.pose(now,vel,p.phase,display,clock,bound((B.y-1.4)*.35,0,1),side,reaction,true,forward,p.gaze,p.guard,p.brake,fake?f.decoy*bound((eta-.096)*8,0,1):0,gather,p.cut,chest,sp,drive,wing,lower,lean,p.receivePace)
+ }
+ if(plant){
  const step=p.footAt(1)
  view.mark(step.x,step.z,p.dir,.3,Math.sign(p.root.scale.x));view.puff(step.x,step.z,8)
  }
  if(p.landAt&&now>=p.landAt){footfall(p,p.act,t);if(p.special)view.puff(p.pos.x,p.pos.z,16);p.landAt=0}
- const landedServe=action===0&&t>=serveLanding&&t-dt<serveLanding
- const runningStep=stride&&!serving&&!(action===0&&t<.51)
  if((landedServe||runningStep)&&!p.landAt&&!p.airMove&&!prep&&!(footAttack(action)&&t<.78)&&!(action===7&&t<.95)){
  // At a phase crossing, the stance leg is opposite the lifted knee.
  const foot=landedServe||cos(p.phase)>0?0:1,pt=p.footAt(foot)
@@ -1224,8 +1233,11 @@ function render(dt,networkTime){
  $('cinema').hidden=false;$('lance').textContent=director.last.block==='shark'?'Bloqueio Shark':director.last.block?'Bloqueio de cabeça':specialNames[director.last.special]||(director.last.lob?'Lob':moves[director.last.n]);director.show(view,players,dt)
  return
  }
- $('live').hidden=!statOpen;if(statOpen)$('live').innerHTML=numbers()
- $('bar').hidden=false;$('cinema').hidden=true
+ const live=$('live'),bar=$('bar'),cinema=$('cinema')
+ if(live.hidden===statOpen)live.hidden=!statOpen
+ if(statOpen)live.innerHTML=numbers()
+ if(bar.hidden)bar.hidden=false
+ if(!cinema.hidden)cinema.hidden=true
  let uid=focusPlayer(),pl=players[uid],B=view.ball.position
  const side=viewerSide(),mine=!multi?.online||multi.order[active]===multi.id
  view.mound.visible=phase==='ready'||phase==='kick'
@@ -1288,8 +1300,10 @@ function render(dt,networkTime){
  }
  if(!turn&&controlled(active))msg=touchTip()||msg
  msg=blockHint()||(phase==='flight'&&flight.sharkReturn&&turn?'Bloqueio Shark!':msg)
- let tip=$('tip');tip.hidden=!msg;let html=present||msg.includes('class="rhythm')?msg:'<em>'+ath[uid]+'</em> &nbsp; &nbsp; '+msg
- if(tip.innerHTML!==html)tip.innerHTML=html
+ const tip=$('tip')
+ if(tip.hidden===!!msg)tip.hidden=!msg
+ const html=present||msg.includes('class="rhythm')?msg:'<em>'+ath[uid]+'</em> &nbsp; &nbsp; '+msg
+ displayTip(tip,html)
  keyboardBar(!turn&&controlled(active))
 }
 function pause(){
@@ -1487,7 +1501,9 @@ function frame(t){
  if(state==='play'&&!multi?.guest&&phase==='flight'&&footAttack(shot)&&flight.timeTo(height(shot))-flight.age<.33&&queued&&!flight.miss)dt*=.85
  if(state==='play'&&multi?.guest)guestFrame(performance.now()+min(16,dt*500),dt)
  else if(state==='play'){
- for(let rem=dt;rem>0&&state==='play';rem-=1/90)run(min(1/90,rem))
+ // Avoid a spurious fourth step at 30 fps from floating-point residue.
+ // Offline replays record substeps and need the corresponding poses.
+ for(let rem=dt;rem>1e-9&&state==='play';rem-=1/90)run(min(1/90,rem),rem<=1/90+1e-9)
  if(state==='play')render(dt,t)
  }else if(state==='lab'&&!$('studio'))showMove(dt)
  else if(state==='edit')fitting(dt)
@@ -1740,7 +1756,7 @@ function result(){
 }
 const second={KeyN:'SharkBlock',ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',ArrowDown:'ArrowDown',Enter:'Space',KeyU:'KeyZ',KeyI:'KeyC',KeyO:'KeyV',KeyJ:'KeyX',KeyK:'KeyB',KeyP:'KeyE',KeyL:'KeyY',KeyH:'KeyT'}
 const axes={KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'}
-import {session,pack,unpack,invite,inviteCode,savedLobby} from './online.js'
+import {session,pack,unpack,invite,inviteCode,savedLobby,PoseStream} from './online.js'
 let sent=0,netId=0,netCup=false,hold=false,roomCode='',nickname='',ping=0
 function restoreLobby(saved){
  if(!saved||socket)return
@@ -1929,6 +1945,7 @@ function onNet(m){
  if(m.type==='latency'){ping=m.ms;$('signal').textContent=ping+' ms'}
  if(m.type==='hold'||m.type==='go'){
  hold=m.type==='hold';$('waiting').hidden=!hold
+ if(hold&&multi?.guest)multi.cur=null
  keys={};if(multi)multi.sets=[{},{},{},{}]
  touch.off()
  if(!hold&&state==='result'&&!netId)netFinish()
@@ -1993,32 +2010,22 @@ function netFinish(){tx({type:'end',match:multi.match,score})}
 function sendFrame(t){
  if(!multi?.online||multi.guest)return
  const changed=multi.sentPhase!==phase||multi.sentHit!==stats[2]
- if(!changed&&t-sent<48)return
- sent=t;multi.sentPhase=phase;multi.sentHit=stats[2]
+ if(!changed&&t-sent<49)return
+ // Retain the fraction of a frame left over at 30/45 Hz, so a busy
+ // host still sends around 20 updates/s without a catch-up burst.
+ sent=changed?t:Math.max(t-18,sent+50)
+ multi.sentPhase=phase;multi.sentHit=stats[2]
  tx({type:'pose',tick:Math.round(now*1000),b:pack(players),rh:beatData(),sb:blockPacket(),sharkReturn:flight?.sharkReturn,sp:[...charge,+!!flight?.eligible,+!!flight?.armed,flight?.special||0],trick:flight?.trick||undefined,kind:phase==='flight'?flight.kind:undefined,
  reason:phase==='point'?pointReason:undefined,checkpoint:phase==='point'?{servers,charge:charge.slice(),served:players.map(p=>!!p.served)}:undefined,a:[
 view.ball.position.toArray(),view.ball.quaternion.toArray(),score,turn,hits,active,shot,queued,phase,serve,aimX,aimZ,!!flight?.miss,phase==='flight'&&!flight.miss?view.target.position.toArray():null,stats[2],lastWinner]})
 }
 function receive(a,trick,kind,reason,packet,sp,sb,sharkReturn,tick){
  if(!Array.isArray(a)||a.length!==17||a[6]<0||a[6]>3||!Number.isInteger(a[6])||a[7]<0||a[7]>=moves.length||!Number.isInteger(a[7])||a[1]?.length!==3||a[2]?.length!==4||a[3]?.length!==2||a[14]!==null&&(!Array.isArray(a[14])||a[14].length!==3||!a[14].every(Number.isFinite))||!Array.isArray(a[0])||a[0].length!==4||!a[0].every(p=>Array.isArray(p)&&p.length===70&&p.every(Number.isFinite))||![1,2,3].every(i=>Array.isArray(a[i])&&a[i].every(Number.isFinite))||![4,5,6,7,10,11,12,15,16].every(i=>Number.isFinite(a[i]))||!['ready','kick','flight','point'].includes(a[9]))return
- const arrival=performance.now(),gap=arrival-multi.at
+ const arrival=performance.now()
  const reset=!multi.cur||a[9]==='ready'&&phase!=='ready'
- // Start from the displayed pose when two packets arrive close together.
- // Keep input/timing cues on the original arrival clock.
- multi.interval=reset?54:gap>260?68:mix(multi.interval||54,bound(gap,36,87),.23)
- // Estimate velocity from authoritative samples, never from an already
- // interpolated pose. Discard it at every contact and after long stalls.
- const step=tick-multi.tick
- multi.motion=!reset&&gap<220&&step>=20&&step<=130&&phase==='flight'&&
-  a[9]==='flight'&&a[15]===stats[2]&&a[4]===turn&&a[5]===hits?{from:multi.cur,step}:null
- if(reset)multi.prev=a
- if(!reset&&multi.displayed){
-  multi.prev=multi.cur.slice()
-  multi.prev[0]=players.map(p=>p.snapshot())
-  multi.prev[1]=view.ball.position.toArray()
-  multi.prev[2]=view.ball.quaternion.toArray()
- }
- multi.displayed=false
+ const previousShot=reset?a[7]:multi.cur[7]
+ multi.stream??=new PoseStream()
+ multi.stream.push(a,tick,arrival,reset)
  if(a[9]==='point'&&phase!=='point')multi.celebrate=arrival
  multi.cur=a;multi.at=arrival;multi.tick=Number.isSafeInteger(tick)?tick:undefined
  let old=score.join()+serve
@@ -2033,41 +2040,38 @@ function receive(a,trick,kind,reason,packet,sp,sb,sharkReturn,tick){
  flight.special=Number.isInteger(sp[4])&&specialNames[sp[4]]?sp[4]:0
  if(stats[2]!==a[15]&&flight.special)specialSound(flight.special)
  }
- if(phase!=='point')$('point').hidden=true
+ if(phase!=='point'){if(!$('point').hidden)$('point').hidden=true}
  else if($('point').hidden||old!==score.join()+serve)pointNotice(lastWinner,typeof reason==='string'?reason.slice(0,40):'')
  if(old!==score.join()+serve){board();view.cheer();audioHit(-1)}
  if(phase!=='point'){
  const swapped=!!(Math.floor((score[0]+score[1])/6)%2)
  if(flip!==swapped){flip=swapped;matchVenue()}
  }
- if(stats[2]!==a[15]){stats[2]=a[15];audioHit(multi.prev[7])}
+ if(stats[2]!==a[15]){stats[2]=a[15];audioHit(previousShot)}
  syncTouch()
 }
+const remoteVector=new T.Vector3(),remoteRotation=new T.Quaternion()
 function guestFrame(t,dt){
- let a=multi.prev,b=multi.cur;if(!b)return
- const age=t-multi.at,interval=multi.interval||54,u=bound(age/interval,0,1)
- // Ease out over a short packet gap. Only the visual positions continue,
- // never the host's physics, score or joint rotations.
- const motion=multi.motion,extra=bound(age-interval,0,100)
- const ahead=motion?extra*(1-extra/200)/motion.step:0
- view.ball.position.fromArray(a[1]).lerp(V().fromArray(b[1]),u)
+ if(!multi.cur)return
+ const {a,b,u,ahead}=multi.stream.sample(t)
+ view.ball.position.fromArray(a[1]).lerp(remoteVector.fromArray(b[1]),u)
  if(ahead){
  const ball=view.ball.position
- ball.add(V().fromArray(b[1]).sub(V().fromArray(motion.from[1])).multiplyScalar(ahead).clampLength(0,.72))
+ ball.add(remoteVector.set(b[1][0]-a[1][0],b[1][1]-a[1][1],b[1][2]-a[1][2]).multiplyScalar(ahead).clampLength(0,.72))
  ball.y=max(.112,ball.y)
  }
- view.ball.quaternion.fromArray(a[2]).slerp(new T.Quaternion().fromArray(b[2]),u)
+ view.ball.quaternion.fromArray(a[2]).slerp(remoteRotation.fromArray(b[2]),u)
  const cheer=phase==='point'?bound((t-(multi.celebrate??t)-150)/470,0,1):0
  players.forEach((p,i)=>{
   p.playback(a[0][i],b[0][i],u)
   if(ahead){
-   const from=motion.from[0][i],to=b[0][i]
-   p.root.position.add(V(to[0]-from[0],0,to[2]-from[2]).multiplyScalar(ahead).clampLength(0,.29))
+   const from=a[0][i],to=b[0][i]
+   p.root.position.add(remoteVector.set(to[0]-from[0],0,to[2]-from[2]).multiplyScalar(ahead).clampLength(0,.29))
   }
   p.face.remote(t*.001,p.root,view.ball.position,cheer*(lastWinner===(i>>1)?1:-1),phase==='flight'?1:0)
  })
- multi.displayed=true
- view.target.visible=Array.isArray(b[14]);if(view.target.visible)view.target.position.fromArray(b[14])
+ const target=multi.cur[14]
+ view.target.visible=Array.isArray(target);if(view.target.visible)view.target.position.fromArray(target)
  render(dt)
 }
 // Show the controls for the current play on either side of the net.
@@ -2075,6 +2079,7 @@ function keyboardBar(mine){
  const bar=$('bar'),shared=multi&&!multi.online
  const gamepad=usingPad(),mobile=!shared&&!gamepad&&useTouch()
  hud.classList.toggle('touchUI',mobile)
+ if(mobile)return
  const who=multi?.online?'Você controla '+ath.filter((_,i)=>multi.order[i]===multi.id).join(' / ')+' ':''
  const serveNow=mine&&(phase==='ready'||phase==='kick')
  const stage=mine&&phase==='flight'?hits:-1
@@ -2166,6 +2171,18 @@ function touchTip(alt=false){
  if(hits===2&&queued)return packet[4]>=3?'✓ Devolução alta · bola de graça':''
  return timingTip(packet,!usingPad()&&useTouch(),alt,hits,moves[shot],flight.sharkReturn?'Bloqueio Shark':specialNames[flight.special],pads.labels(padSlot()),!hits&&flight.kind===0)
 }
+let tipTemplate,tipMarker,tipChild
+function displayTip(tip,html){
+ // Keep the same elements mounted while the timing marker moves.
+ const marker=html.match(/left:([0-9.]+%)/)
+ const template=marker?html.replace(marker[0],'left:0%'):html
+ if(template!==tipTemplate||tipChild!==tip.firstChild){
+  tip.innerHTML=html
+  tipChild=tip.firstChild
+  tipTemplate=template
+  tipMarker=marker&&tip.querySelector('.rail b')
+ }else if(marker&&tipMarker)tipMarker.style.left=marker[1]
+}
 function multiHUD(){
  const a=multi.order[active],mine=!multi.online||a===multi.id,other=multi.coop&&turn
  const tag=other?'CPU':multi.online?(mine?'VOCÊ':turn?'EQUIPE B':'EQUIPE A'):'J'+(a+1)
@@ -2182,18 +2199,10 @@ function multiHUD(){
  const tip=$('tip')
  if(tip.hidden)tip.hidden=false
  const rhythm=blockHint()||mine&&!other&&touchTip(alt)
- if(rhythm){
- // During a timing window only the marker changes on most frames.
- const marker=rhythm.match(/left:([0-9.]+%)/)
- const template=marker?rhythm.replace(marker[0],'left:0%'):rhythm
- if(multi.tipTemplate!==template||!tip.firstElementChild){
- tip.innerHTML=rhythm;multi.tipTemplate=template
- multi.marker=tip.querySelector('.rail b')
- }else if(marker&&multi.marker)multi.marker.style.left=marker[1]
- }else{
+ if(rhythm)displayTip(tip,rhythm)
+ else{
  const text=phase==='flight'&&flight.sharkReturn?'Bloqueio Shark!':tag+'   /   '+ath[active]+'   ·   '+cue
- if(multi.tipTemplate||tip.textContent!==text)tip.textContent=text
- multi.tipTemplate=null;multi.marker=null
+ if(tip.firstElementChild||tip.textContent!==text)tip.textContent=text
  }
  keyboardBar(mine&&!other)
 }

@@ -256,7 +256,11 @@ export function room(code,io){
  if(m.type==='pose'&&typeof m.b==='string'&&m.b.length===748&&Array.isArray(m.a)&&m.a.length===16&&raw.length<1800){
  // A burst may contain both the end of reception and the start of
  // the set. Never discard the new controls as a duplicate animation.
- if(rate.last&&now-rate.last<27&&rate.hit===m.a[14]&&rate.phase===m.a[8])return
+ // Mobile uplinks often deliver successive 50 ms snapshots together.
+ // Allow three in a burst while retaining the sustained 27 ms limit.
+ const credit=Math.min(81,(rate.credit??81)+Math.max(0,now-(rate.last??now)))
+ if(credit<27&&rate.hit===m.a[14]&&rate.phase===m.a[8])return
+ rate.credit=Math.max(0,credit-27)
  rate.last=now;rate.hit=m.a[14];rate.phase=m.a[8]
  // Persist one checkpoint per point, never the stream of animation frames.
  const score=m.a[2],serve=m.a[9],cp=m.checkpoint

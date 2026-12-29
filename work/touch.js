@@ -196,7 +196,7 @@ export function controller(send,aim,serve){
  actions.onlostpointercapture=e=>{if(e.target===actions&&press?.id===e.pointerId)release(null)}
  pad.oncontextmenu=e=>e.preventDefault()
  function off(){
- cursor.hidden=true
+ if(!cursor.hidden)cursor.hidden=true
  if(pad.hidden)return
  closeMenu();release();center();serveStick=null;pad.hidden=true;layout='';document.body.classList.remove('mobilePlay')
  }
@@ -241,7 +241,7 @@ export function controller(send,aim,serve){
  const cursor=document.createElement('div')
  cursor.id='shotCursor';cursor.hidden=true;document.body.appendChild(cursor)
  function mark(pos){
- cursor.hidden=!pos
+ if(cursor.hidden===!!pos)cursor.hidden=!pos
  if(pos)cursor.style.transform='translate3d('+((1+pos.x)*innerWidth/2)+'px,'+((1-pos.y)*innerHeight/2)+'px,0)'
  }
  return {show,off,mark,

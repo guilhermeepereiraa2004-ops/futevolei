@@ -211,32 +211,42 @@ function characterTests(){
  socket={send:m=>packet=structuredClone(m)}
  room(0);run(.01);render(.016);sent=0;sendFrame(500)
  const wire=packet.b.length
- room(1);onNet(packet);guestFrame(multi.at+17,.017)
- for(const [x,gap] of [[-.6,1100],[.45,28]]){
+ let arrival=1000
+ performance.now=()=>arrival
+ const deliver=()=>onNet(structuredClone(packet))
+ room(1);deliver();guestFrame(multi.at+17,.017)
+ // Advance host and guest clocks independently, as in a real socket.
+ for(const [x,gap] of [[-.6,50],[.45,28]]){
   const bytes=Uint8Array.from(atob(packet.b),c=>c.charCodeAt(0))
   new Int16Array(bytes.buffer)[0]=Math.round(x*1500)
   packet.b=btoa(String.fromCharCode(...bytes))
+  arrival+=gap
+  guestFrame(arrival,.01)
   const current=players[0].root.position.x
-  multi.at=performance.now()-gap
-  onNet(packet)
+  packet.tick+=50
+  deliver()
   guestFrame(multi.at,.016)
   if(Math.abs(current-players[0].root.position.x)>.001)throw Error('guest jumped on arrival')
   guestFrame(multi.at+19,.019)
  }
- guestFrame(multi.at+100,.022)
+ guestFrame(multi.at+150,.022)
  if(Math.abs(players[0].root.position.x-.45)>.001||wire!==748)throw Error('guest position or wire size')
  // A packet gap must not freeze immediately or project the ball indefinitely.
  packet.a[8]='flight';packet.a[0]=[0,2,-4];packet.tick=1000
- onNet(packet);guestFrame(multi.at+100,.02)
+ arrival+=500
+ deliver();guestFrame(multi.at+49,.02)
  packet.a[0]=[.4,2,-4];packet.tick+=50
- onNet(packet);guestFrame(multi.at+multi.interval+50,.02)
+ arrival+=50
+ deliver();guestFrame(multi.at+85,.02)
  const x=view.ball.position.x
  if(x<=.4||x>=1)throw Error('lost motion in a brief gap')
  guestFrame(multi.at+500,.02)
  if(view.ball.position.x>.81)throw Error('unbounded extrapolation')
  packet.a[14]++;packet.a[0]=[.5,2,-4];packet.tick+=50
- onNet(packet);guestFrame(multi.at+120,.02)
+ arrival+=500
+ deliver();guestFrame(multi.at+120,.02)
  if(view.ball.position.x!==.5)throw Error('predicted across contact')
+ delete performance.now
  room(0);present=0;now=10
  const press=(k,seq=stats[2])=>onNet({type:'key',id:1,k,on:true,seq,seen:9840,rh:0})
  turn=1;launch(V(1,1.5,-2.7),V(-1.6,1.55,-1.3),1.34,1,1,2,1)
