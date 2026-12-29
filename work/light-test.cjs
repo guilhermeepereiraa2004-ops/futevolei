@@ -1,0 +1,43 @@
+// Run from repository root after node work/build.cjs.
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const setup=fs.readFileSync('work/sim.cjs','utf8').split("await shot('ready2'")[0]
+ .replace("console.log(m.text().slice(0,500))","m.type()==='error'&&errors.push(m.text().slice(0,1800))")
+const errors=[]
+eval(setup+`
+p.on('pageerror',e=>errors.push(e.message))
+for(const [site,level] of [[0,4],[4,4],[2,3],[3,2],[4,3],[5,4],[6,2],[0,1],[4,1],[0,2],[0,4]]){
+ if(level===1){
+  await p.setViewportSize({width:390,height:844})
+  await ev('options.mobile=1')
+ }
+ await ev('options.quality='+level+';view.gfx.tick(0);setPlace('+site+');start();run(.01);render(.016)')
+ await p.waitForTimeout(260)
+ await shot('light-'+site+'-'+level+(await p.evaluate(()=>innerWidth<400)?'-phone':''),'run(.01);render(.016)')
+ const result=await ev('(()=>{const scene=view.ball.parent,mat=scene.children.find(o=>o.material?.normalScale&&o.geometry?.parameters?.width===60).material;return [view.gfx.level,!!mat.normalMap,!!mat.roughnessMap,!!mat.aoMap,!!scene.environment,document.getElementById("game").getContext("webgl2").getError()]})()')
+ console.log(site,level,result,await ev('view.gfx.label'))
+ assert.deepEqual(errors,[])
+ assert.deepEqual(result,[level,level>=2,level>=2,level>=2,level>=3&&await p.evaluate(()=>!!document.querySelector('#game').getContext('webgl2').getExtension('EXT_color_buffer_float')),0])
+}
+for(const site of [3,4,6]){
+ await ev('options.quality=2;view.gfx.tick(0);setPlace('+site+');start();run(.016);render(.016)')
+ await shot('portrait-'+site,'run(.016);render(.016)')
+ const check=await ev(\`(()=>{
+  const scene=view.ball.parent,water=scene.getObjectByName('Ondas')
+  const background=water.parent.children.find(m=>m.geometry?.type==='CylinderGeometry'&&m.geometry.parameters.radiusTop===21)
+  const before=water.material.uniforms.time.value
+  view.venue(!!conf.night,'Sala privada',true,conf.site,-1)
+  view.cam.position.set(0,5.2,-18);view.cam.lookAt(0,1.56,0);view.draw(.03)
+  return [background.visible,water.visible,water.material.uniforms.time.value>before,water.parent.rotation.y===Math.PI,document.getElementById('game').getContext('webgl2').getError()]
+ })()\`)
+ assert.deepEqual(check,[false,site===3||site===4,true,true,0])
+ assert.deepEqual(errors,[])
+}
+assert.deepEqual(await ev('setPlace(1);[conf.site,conf.night]'),[6,0])
+await p.setViewportSize({width:1152,height:648})
+await ev('options.mobile=0;lab();labMove=5;labUI();labTime=1.35;showMove(0)')
+await shot('light-shark','showMove(0)')
+await ev('options.quality=0;for(let i=0;i<400;i++)view.gfx.tick(.052);showMove(0)')
+assert.equal(await ev('view.gfx.level'),1)
+assert.equal(await ev('view.ball.parent.environment'),null)
+assert.deepEqual(errors,[])
+}finally{await b.close()} })()`)

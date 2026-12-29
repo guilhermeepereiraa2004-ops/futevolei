@@ -1,65 +1,89 @@
 import * as T from 'three'
-export const places=['Copacabana · pôr do sol','São Paulo · arena','Ipanema · manhã','Salvador · Barra','Dubai · arena','Miami Beach','Clube · fim de tarde']
-export function outdoors(scene,bg,sun,pictures){
+import {surroundings} from './venue.js'
+import {coast} from './shore.js'
+// A curved spine with pairs of tapered leaflets. All leaflets on a frond
+// share one mesh, with a darker base and sunlit tips.
+function frond(index){
+ const geometry=new T.BufferGeometry(),points=[],colors=[],triangles=[]
+ const bend=.69+.34*Math.sin(index*17),length=3.44+.58*Math.cos(index*9)
+ const arch=1.06+.4*Math.cos(index*11)
+ function point(u,x=0,droop=0,brightness=1){
+  points.push(x+.23*u*u*Math.sin(index),arch*Math.sin(u*2.84)-bend*u*u-droop,length*u)
+  const tone=(.62+.38*u)*brightness
+  colors.push(tone,tone,tone*.85)
+ }
+ for(let j=0;j<=30;j++){
+  const u=j/30,i=points.length/3,w=.037*(1-u)+.009
+  point(u,-w);point(u,w)
+  if(j)triangles.push(i-2,i-1,i,i,i-1,i+1)
+ }
+ for(let j=1;j<39;j++)for(const s of [-1,1]){
+  const u=j/40+.005*s,i=points.length/3
+  const width=Math.sin(Math.PI*u)**.59*(.48+.08*Math.sin(j*61+index+s))
+  const shade=.92+.18*Math.cos(j*17+index)
+  point(u-.016,0,0,shade);point(u+.017,0,0,shade)
+  point(u+.032,width*s*.56,.14*width,shade)
+  point(u+.062,width*s*.59,.17*width,shade*.86)
+  point(u+.144*width,width*s,width*(.69+.17*Math.sin(j)),shade)
+  triangles.push(i,i+1,i+2,i+1,i+3,i+2,i+2,i+3,i+4)
+ }
+ geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geometry.setIndex(triangles);geometry.computeVertexNormals()
+ return geometry
+}
+
+export function outdoors(scene,bg,pictures){
  let atlas
  function loadAtlas(){
  atlas=new T.TextureLoader().load('@atlas@')
  atlas.colorSpace=T.SRGBColorSpace;atlas.wrapS=T.MirroredRepeatWrapping
  atlas.repeat.set(2,.193);atlas.minFilter=T.LinearFilter
  }
- let clock=0,site=0,tide=new T.Group(),walkers=[]
- scene.add(tide)
- // Separate layers of rolling, wind-driven foam at the waterline.
- for(let i=0;i<3;i++){
- const line=new T.Mesh(new T.PlaneGeometry(34,.054+i*.011,100,1),new T.MeshBasicMaterial({color:0xfffdfa,transparent:true,opacity:.56,depthWrite:false}))
- line.position.set(0,1.04,-18+i*.11);tide.add(line)
- }
- const palms=[]
+ let clock=0,panoramic=true
+ const sea=coast(scene),local=surroundings(scene)
+ const palms=[],leaves=[0x567132,0x7a8c3b,0x465b2e].map(color=>new T.MeshStandardMaterial({color,vertexColors:true,side:T.DoubleSide,roughness:.84}))
  for(let side of [-1,1]){
- const tree=new T.Group();scene.add(tree);palms.push(tree);tree.position.set(10.9*side,0,-13.2)
+ const tree=new T.Group();scene.add(tree);palms.push(tree);tree.position.set(11.9*side,0,-13.2)
+ tree.scale.y=side>0?.91:1.14
  const trunk=new T.Mesh(new T.CylinderGeometry(.071,.18,5.6,10),new T.MeshStandardMaterial({color:0x775132}))
  trunk.rotation.z=side*.175;trunk.position.set(-side*.48,2.71,0);tree.add(trunk)
  for(let i=0;i<13;i++){
- let g=new T.PlaneGeometry(.62,3.8,8,32),a=g.attributes.position
- for(let j=0;j<a.count;j++){
- let u=(a.getY(j)+1.9)/3.8
- a.setXYZ(j,a.getX(j)*Math.sin(Math.PI*u)**.72*(j%3===0?.71:1),Math.sin(u*3)*.81-u*.94-Math.abs(a.getX(j))*.62,3.67*u)
- }
- g.computeVertexNormals()
- const leaf=new T.Mesh(g,new T.MeshStandardMaterial({color:i%2?0x377844:0x79933b,side:T.DoubleSide}))
+ const leaf=new T.Mesh(frond(i+side*7),leaves[i%3])
  leaf.rotation.order='YXZ';leaf.rotation.y=i*2.4;leaf.position.set(-side*.96,5.4,0);tree.add(leaf)
  }
  }
- for(let i=0;i<4;i++){
- const o=new T.Group();scene.add(o);walkers.push(o)
- const part=(y,r,h,color)=>{const m=new T.Mesh(new T.CapsuleGeometry(r,h,3,7),new T.MeshStandardMaterial({color}));o.add(m);m.position.y=y;return m}
- part(1.56,.097,.074,0x834625);part(1.14,.17,.32,[0x008a81,0xd45236,0xffbf55,0x142349][i])
- for(let s of [-1,1]){part(.43,.073,.73,0x754832).position.z=s*.083;part(1.05,.052,.51,0xa06444).position.z=s*.19}
+ return {use(id,flip=false){
+ palms.forEach((tree,i)=>{
+ tree.visible=id!==4&&(id!==3||i===1)
+ const side=i?1:-1
+ const x=[13,12,12.6,18.6,12,14.1,9.71][id]
+ tree.position.set(side*x,0,i?-11.8:-13.2)
+ tree.scale.y=(i?.96:1.09)*(id===5?1.12:1)
+ })
+ // Only the three original open beaches use a distant photographic horizon.
+ panoramic=id===0||id===2||id===5
+ if(panoramic){
+  if(id>=2&&!atlas)loadAtlas()
+  bg.material.map=id===0?pictures[0]:atlas
+  if(id>=2)atlas.offset.set(id===2?-.206:-.091,1-(id-1)*.2+.003)
+  const height=id===0?65:43
+  bg.scale.set((flip?-1:1)*93/21,height/22,93/21)
+  bg.position.y=(.5-[.385,0,.28,0,0,.322][id])*height+.15
  }
- return {use(id){
- site=id;palms.forEach(o=>o.visible=[2,3,5,6].includes(site));walkers.forEach(o=>o.visible=site!==1&&site!==4)
- tide.visible=[0,2,5].includes(site)
- if(id>=2&&!atlas)loadAtlas()
- bg.material.map=id<2?pictures[id]:atlas
- if(id>=2){
- atlas.offset.set([0,0,-.23,.01,0,.245,.02][id],1-(id-1)*.2+.003)
- bg.position.y=6.34;bg.scale.y=.77
- }else bg.scale.y=1
+ sea.use(id,flip)
+ local.use(id,flip)
  bg.material.needsUpdate=true
- },step(dt){
+ },step(dt,level){
+ bg.visible=panoramic&&!!bg.material.map?.image
  clock+=dt
- if(tide.visible)tide.children.forEach((line,i)=>{
- const a=line.geometry.attributes.position
- line.position.y=(site===0?1.05:1.26)+i*.13+.042*Math.sin(clock*1.7+i*1.2)
- for(let j=0;j<a.count;j++){let x=a.getX(j);a.setY(j,(j<101?.035:-.023)+.029*Math.sin(x*2.1+clock+i)+.015*Math.sin(x*17-clock*2))}
- a.needsUpdate=true
- })
- for(const tree of palms)if(tree.visible)tree.children.slice(1).forEach((m,i)=>m.rotation.x=.31*Math.sin(i*13)+.045*Math.sin(clock*2+i))
- walkers.forEach((o,i)=>{
- const dir=i%2?1:-1
- o.position.set(dir*((clock*.72+i*6)%19-9.5),.02*Math.sin(clock*8),-15.5-i*.24)
- o.children.slice(2).forEach((m,j)=>{m.rotation.z=(j<2?1:-1)*(j%2?1:-1)*Math.sin(clock*4+i)*.34;m.position.x=Math.sin(m.rotation.z)*.33})
- })
- sun.position.x+=.04*dt*Math.cos(clock*.13)
+ sea.step(clock,level)
+ local.step(clock,level)
+ for(const tree of palms)if(tree.visible)for(let j=1;j<tree.children.length;j++){
+ const m=tree.children[j],i=j-1
+ const gust=.74+.26*Math.sin(clock*.83+tree.position.x)
+ m.rotation.x=.31*Math.sin(i*13)+gust*(.083*Math.sin(clock*2.2+i)+.027*Math.sin(clock*3.7+i*4))
+ m.rotation.z=.048*Math.sin(clock*1.7+i)*gust
+ }
  }}
 }

@@ -40,6 +40,8 @@ No **Profissional**, a máquina observa o deslocamento da dupla durante o levant
 
 ## Onde jogar
 
+Para observar os novos apoios, abra **Partida rápida** e alterne a direção enquanto espera o ataque. O atleta flexiona os joelhos ao frear e transfere o peso antes de arrancar. Os movimentos de respiração, esforço e comemoração são visuais e não alteram os comandos nem consomem a barra da dupla.
+
 Para ver os movimentos adaptados da partida, abra **Treino de gestos**, selecione saque, peito, cabeçada ou Shark e reduza a velocidade. A recepção e o levantamento de peito usam variações diferentes durante o jogo. Se você já aplicou um vídeo próprio a um gesto, ele continua com prioridade. Use **Restaurar gesto** apenas se quiser remover esse ajuste pessoal.
 
 **[Jogar Maré Alta pela internet](https://mare-alta-6.futevolei-br.workers.dev/)**
@@ -52,7 +54,9 @@ O progresso é salvo no navegador por endereço. Usar o HTML direto, mudar a por
 
 ## Jogar em rede
 
-Entre em **Multijogador** e escolha um apelido. **Buscar adversário** procura outra pessoa no mesmo servidor para um duelo. Se preferir combinar uma partida com amigos, escolha a modalidade, a quadra e a **Pontuação** (7 ou 18 pontos), clique em **Criar sala** e use **Copiar link**. Quem receber o convite deve abrir o endereço, definir um apelido diferente e tocar em **Entrar**. Também vale digitar o código de oito caracteres. No duelo e no torneio, a partida começa quando todos estiverem presentes.
+Entre em **Multijogador** e escolha um apelido. **Buscar adversário** procura outra pessoa no mesmo servidor para um duelo. Se preferir combinar uma partida com amigos, escolha a modalidade, a quadra e a **Pontuação** (7 ou 18 pontos), clique em **Criar sala** e use **Copiar link**.
+
+Quem abrir o link verá a sala do convite. Preencha **Seu nome** e toque em **Entrar na sala** ou aperte Enter. Se alguém já usar o mesmo nome, escolha outro nessa tela. Quem recebeu só o código pode digitá-lo em **Multijogador**. No duelo e no torneio, a partida começa quando todos estiverem presentes.
 
 - **Compartilhar a sala**. Antes da partida ou enquanto a sala espera um substituto, você pode trocar de aplicativo para enviar o convite. Em salas privadas, sua vaga fica reservada por até 10 minutos se a conexão cair. Os convidados podem entrar nesse intervalo. Volte à mesma aba para reconectar. Se fechou a aba, procure **Multijogador → Voltar à sala** no mesmo navegador. Essa opção depende dos dados salvos no aparelho. **Sair** libera a vaga na hora.
 - No duelo cada pessoa controla uma dupla. No torneio cada participante faz três partidas mudando de parceiro.
@@ -74,18 +78,26 @@ O jogo é gratuito e não exige conta. Todo o dinheiro da carreira é fictício,
 
 **Gráficos e controles** fica no ícone de ajustes no alto à direita. No modo Automático, o jogo adapta resolução, sombras e torcida ao ritmo de renderização. Econômico, Médio, Alto e Ultra fixam um perfil. A taxa de quadros mostrada ali é uma estimativa da partida neste aparelho. Experimente a câmera Estável para reduzir o movimento da imagem. O jogo precisa de WebGL 2.
 
+| Qualidade | O que aparece na quadra |
+| --- | --- |
+| Econômico | Areia procedural, correção de cor, sombras de contato e silhuetas simplificadas projetadas na direção do sol ou dos refletores. |
+| Médio | Acrescenta relevo por mapa de normais, rugosidade, oclusão nas depressões da areia, sombras suaves e dispersão de luz na paisagem. |
+| Alto e Ultra | Em aparelhos compatíveis, acrescentam iluminação por céu HDR gerado no jogo, feixes volumétricos ao fundo e reflexos do céu e da paisagem na água. O Ultra aumenta a resolução da imagem e das sombras. |
+
+Os efeitos de céu HDR, reflexos e feixes usam a extensão WebGL 2 `EXT_color_buffer_float`. Se ela estiver indisponível, o jogo mantém a resolução escolhida e simplifica a iluminação. As configurações gráficas não mudam o tempo de defesa ou o ponto de contato com a bola.
+
 **No computador**, a faixa inferior mostra as teclas e suas funções. Os atalhos acompanham o saque, a defesa, o levantamento e o ataque, inclusive nas salas online. No modo automático, use o teclado para voltar a essa faixa em um aparelho com tela de toque.
 
 **No celular**, os botões aparecem ao tocar na tela. Em Gráficos e controles, a opção Botões na tela permite escolher Automático, Sempre ou Desativados. Use o direcional à esquerda e os botões à direita. No celular, a câmera acompanha a bola e ajusta o enquadramento para ampliar os atletas. O modo paisagem mostra mais da quadra. Para aproximar mais, em Gráficos e controles escolha Câmera de jogo e Próxima. Dois jogadores no mesmo aparelho usam teclado ou controles.
 
 - Segure **Sacar**, mova o direcional com o outro polegar e acompanhe o círculo na quadra adversária. Solte **Sacar** para executar o saque. Você também pode arrastar o dedo no próprio botão. Um toque rápido faz o saque padrão.
-- No primeiro toque, use **Defesa**. O jogo escolhe cabeça, peito, coxa, chapa ou rasgada considerando altura, trajetória e alcance. O saque e as bolas fáceis têm assistência. **De primeira** continua disponível para devolver direto quando o lance permite.
+- No primeiro toque, use **Defesa**. Na recepção de saque, toque em **Defesa** quando o marcador entrar na faixa verde. O jogo escolhe chapa, peito ou cabeça de acordo com a trajetória e a posição do atleta. Na defesa de ataques, a cabeça é o último recurso quando peito, coxa e chapa ficam fora de alcance. Para bolas curtas, o jogo também pode escolher a rasgada. As defesas de ataques fáceis têm assistência.
 - Quando aparecer a barra, toque em **Defesa** uma vez no verde, inclusive nos pingos. Para chegar mais cedo, use o direcional e solte perto da bola.
 - Na segunda bola, toque em Peito, Coxa ou Chapa no verde. Para atacar de segunda, use De segunda.
 - No terceiro toque, segure **Cabeça**, **Shark**, **Ombro** ou **Voo da Águia** e mova o analógico. Com **Cabeça**, mire no centro para a porrada de meio, puxe para baixo para o pingo ou cruze para o canto curto oposto para a diagonal curta. Um alvo fundo do mesmo lado dá uma paralela. Mire na diagonal para o fundo oposto para encobrir o defensor com um lob. Toque sem mirar para uma cabeçada comum.
 - Com **Shark**, puxe para baixo para encurtar ou mire para os lados para direcionar. **Ombro** e **Voo da Águia** vão para onde você apontar. Para o **Pingo paraguaio**, deslize rápido para baixo no próprio botão **Voo da Águia**.
 - Para escolher o golpe em uma lista, abra **Gráficos e controles → Ataques no celular → Seletor**. Nesse modo, abra **Ataques** antes do terceiro toque para preparar um atalho ou selecione um dos 12 golpes na hora do ataque.
-- Toque para usar o alvo padrão. Para mirar livremente, segure o golpe e mova o analógico com o outro polegar ou arraste o dedo em qualquer direção. O círculo na quadra adversária mostra a mira. Solte o botão para fixar a direção. O golpe acontece no contato com a bola. A precisão depende do tempo de bola e da qualidade do levantamento. A mira também funciona em De primeira e De segunda.
+- Toque para usar o alvo padrão. Para mirar livremente, segure o golpe e mova o analógico com o outro polegar ou arraste o dedo em qualquer direção. O círculo na quadra adversária mostra a mira. Solte o botão para fixar a direção. O golpe acontece no contato com a bola. A precisão depende do tempo de bola e da qualidade do levantamento. A mira também funciona no ataque de segunda.
 - Para os golpes combinados, deslize rápido no botão e solte. Em **Cabeçada**, deslize para baixo para Pingo, para cima para Porrada de meio, para a esquerda para Diagonal curta ou para a direita para Paralela. Em **Shark**, deslize para os lados para direcionar o ataque ou para baixo para o shark curto.
 
 **Instalação opcional** funciona em navegadores compatíveis, em localhost ou HTTPS. Com o servidor ligado, espere a primeira carga terminar e procure Instalar no menu do navegador. A partida individual, a carreira e o treino comum podem reabrir offline se o navegador conservar os dados. Salas e análise de vídeo exigem o servidor. O endereço 127.0.0.1 atende só o próprio dispositivo. Para levar a outro computador, copie o HTML. Para celular, use um navegador que abra o HTML ou um servidor acessível ao aparelho.
@@ -100,7 +112,7 @@ Abra **Maré Alta.html** no Chrome ou Edge em um computador com teclado e WebGL 
 
 1. Entre em **Partida rápida**, mantenha **Dupla** e **Corrida assistida** e escolha **Iniciante** para experimentar os gestos.
 2. Mire com as setas e aperte Espaço para sacar. O jogador indicado em verde fica sob seu controle. No modo dupla, a seleção segue o próximo toque válido.
-3. Corra com as setas ou WASD. A recepção de saque e a defesa de bolas fáceis acontecem sozinhas quando o jogador alcança a bola. Use **Z** para confirmar a defesa. O jogo escolhe cabeça, peito, coxa, chapa ou rasgada. Contra ataques, a corrida assistida demora um pouco para reagir e cobre menos espaço. Antecipe a direção com as setas ou WASD para correr na velocidade normal e solte perto da bola. A recepção do saque mantém a assistência completa. Em bolas difíceis e pingos, pressione **Z** na faixa verde. Quanto mais rápida ou forte a bola e quanto mais longe o defensor estiver do ponto de contato, menor será a faixa verde. Quando for necessário, o jogador desliza e alcança a bola com o pé. Sem o comando, a rasgada não acontece.
+3. Corra com as setas ou WASD. Para receber um saque, pressione **Z** no verde. No celular, toque em **Defesa** e, no controle, use **A / ✕**. O jogo escolhe chapa, peito ou cabeça. Vale o primeiro comando. Antecipar, atrasar ou não apertar dificulta o passe para o levantador. As defesas de ataques fáceis continuam assistidas. A defesa de ataques também pode usar a rasgada ou, em último caso, a cabeça. Contra ataques, a corrida assistida demora um pouco para reagir e cobre menos espaço. Antecipe a direção com as setas ou WASD para correr na velocidade normal e solte perto da bola. A corrida assistida continua disponível na recepção. Em bolas difíceis e pingos, pressione **Z** na faixa verde. Quanto mais rápida ou forte a bola e quanto mais longe o defensor estiver do ponto de contato, menor será a faixa verde. Quando for necessário, o jogador desliza e alcança a bola com o pé. Sem o comando, a rasgada não acontece.
 4. Para levantar, escolha **Z** (peito), **X** (coxa) ou **C** (chapa) quando o traço branco entrar na faixa verde. Vale o primeiro comando. Uma defesa ruim exige deslocamento maior do levantador e reduz a faixa verde. Mesmo acertando, você pode precisar atacar longe da rede. Quando aparecer **Bola de graça**, use o ataque para devolver uma bola alta e sem potência. Você também pode clicar em um dos três gestos na barra inferior. Use **V** para atacar de segunda. Sem escolha, a bola cai. No modo individual, o parceiro comandado pela máquina faz os próprios toques.
 5. Quando aparecer **Ataque**, aperte **X** antes da descida da bola para fazer um shark. Use X com a seta esquerda ou direita para escolher o canto. Tente uma bola curta contra uma defesa recuada. No modo manual, aproxime o anel verde do círculo branco antes do contato.
 
@@ -126,7 +138,6 @@ Abra **Maré Alta.html** no Chrome ou Edge em um computador com teclado e WebGL 
 | X + ↓ | Shark curto. |
 | Espaço ou Enter durante o replay | Pule para o próximo ponto. Também há um botão na tela. |
 | Q | Troque o recebedor durante a defesa no modo dupla. |
-| R | Tente devolver de primeira depois de um ataque. |
 | Y | No segundo toque, simula um levantamento e ataca. |
 | Tab / M | Exibe as estatísticas ou alterna a câmera do replay. |
 | Esc | Pause. Você pode mudar o controle e a assistência durante o jogo. |
@@ -141,11 +152,12 @@ Abra **Maré Alta.html** no Chrome ou Edge em um computador com teclado e WebGL 
 
 Em **Minha dupla**, escolha um dos dois jogadores e salve antes de trocar de aba. Nome, apelido, altura, porte, pele, corte, barba, tinta, óculos, munhequeira, cores, uniforme, pé e comemoração podem ser alterados. O apelido preenchido aparece no placar.
 
-Em **Carreira**, você começa aos 16 anos com o primeiro atleta de **Minha dupla**. A história é fictícia, tem dez capítulos e oito finais. Depois da despedida, escolha **Cinco anos depois** para jogar o epílogo aos 40 anos. Há cinco desfechos para essa continuação. Um deles depende do que você fez com o primeiro vídeo de Bia e com a inscrição no festival. Na estreia, escolha como aprender com Nico. Ao longo da carreira, você pode treinar, sair, viajar com a família, mudar de parceiro, abrir uma escolinha ou buscar o título mundial. As opções mostram as mudanças nos atributos. Uma derrota pode abrir uma repescagem ou mudar o caminho da dupla.
+Em **Carreira**, você começa aos 16 anos com o primeiro atleta de **Minha dupla**. A história é fictícia, tem dez capítulos e oito finais. Depois da despedida, escolha **Cinco anos depois** para jogar o epílogo aos 40 anos. Há sete desfechos para essa continuação. Um deles depende do que você fez com o primeiro vídeo de Bia e com a inscrição no festival. Na estreia, escolha como aprender com Nico. Ao longo da carreira, você pode treinar, sair, viajar com a família, mudar de parceiro, abrir uma escolinha ou buscar o título mundial. As opções mostram as mudanças nos atributos. Uma derrota pode abrir uma repescagem ou mudar o caminho da dupla.
 
 - **Técnica** melhora ataques e precisão. **Energia** ajuda na corrida, na defesa e na impulsão. **Sintonia** melhora a recepção e o levantamento. **Laços** podem mudar o desfecho.
 - As especialidades de Nico, Bento, Gael e Luan afetam o desempenho do segundo atleta. Os parceiros são personagens da história. Em jogos especiais, Raul ou Iuri pode ocupar a segunda vaga por uma partida. A dupla principal continua a mesma.
 - Cada partida tem um set de 7 ou 18 pontos, com vantagem de dois. Os desafios podem começar com o placar em andamento. Confira a dificuldade, o placar e quem saca antes de entrar em quadra. Oponentes de Elite e Mundial chegam mais rápido, cometem menos erros e procuram espaços na cobertura.
+- **Álbum da Bia** reúne as cenas que você viveu. Use as setas ou toque em **Ver retrospectiva**. Algumas fotos têm um vídeo curto de treino ou competição, sem áudio, produzido com o próprio jogo. As fotos são ilustrações fictícias e os vídeos usam um atleta do jogo. Em **Seus lances**, quando disponível, você pode rever jogadas da partida que acabou de disputar até iniciar outro jogo ou recarregar a página.
 - Abra **Diário** para reler as mensagens dos personagens, rever decisões, placares e finais descobertos ou recomeçar. O jogo salva as escolhas e partidas concluídas neste navegador. Uma partida interrompida volta ao placar inicial desse desafio. Recomeçar a história preserva os finais, os epílogos descobertos e o circuito. Quem já jogava pode continuar de onde parou. As cenas novas que já ficaram para trás só aparecem em uma nova história.
 
 Em **Carreira → Circuito clássico**, vença as oito etapas. Na resenha, copa amadora, intermediário e Masters há um confronto por etapa. Nos demais torneios, passe por quartas, semifinal e final. A derrota reinicia a etapa atual. O jogo salva cada resultado concluído no navegador. Ganhe três pontos de treino por vitória e um por derrota. Use o prêmio em dinheiro fictício para mudar o parceiro. O parceiro anterior conserva o treino. O ranking internacional pontua no Masters e no Mundial. A pontuação dos adversários serve como referência fixa.
@@ -166,7 +178,7 @@ Conecte um controle de mapeamento padrão ao aparelho, abra o jogo e pressione u
 | --- | --- |
 | Mover | Analógico esquerdo ou direcional |
 | Sacar | Segure A / ✕, mire e solte |
-| Defender | Aperte A / ✕ na faixa verde. O jogo escolhe o gesto. RB / R1 devolve de primeira quando disponível. |
+| Defender | Aperte A / ✕ na faixa verde. O jogo escolhe o gesto. |
 | Levantar | A / ✕ peito, X / □ coxa, B / ○ chapa, Y / △ ataque de segunda |
 | Atacar | A / ✕ cabeçada, X / □ Voo da Águia, Y / △ ombro, B / ○ Shark |
 | Pingar | A / ✕ com o analógico para baixo. Para o pingo para trás, segure A / ✕ e puxe o analógico duas vezes para baixo. |
@@ -193,7 +205,7 @@ A referência principal é o [Caderno de Encargos e Regulamento TAFC 2026, Liga 
 | Situação | Regra aplicada e limites |
 | --- | --- |
 | Quadra | Areia de 16 × 8 m. É uma das medidas admitidas pelo TAFC, que também prevê 18 × 9 m. A rede de 2,20 m segue a referência masculina da [UK Footvolley Association](https://www.footvolley.co.uk/about/rules/). |
-| Saque | Bola apoiada no montinho atrás da linha de fundo. O jogo automatiza a posição e a aproximação do sacador. Quem vence o rally saca. Quando a dupla recupera o saque, muda o sacador em relação à última passagem. |
+| Saque | O sacador parte um passo atrás da bola no montinho, firma o pé de apoio e gira o quadril para bater de chapa, com pouca rotação da bola. O jogo faz a passada automaticamente. Quem vence o rally saca. Quando a dupla recupera o saque, muda o sacador em relação à última passagem. |
 | Contatos | Até três por posse. O sistema alterna os atletas, impede um quarto toque e oferece somente gestos sem uso das mãos ou braços. É possível devolver antes do terceiro toque. Não há detecção independente de contatos acidentais. |
 | Dentro e fora | Bola na linha conta como dentro. O jogo usa a projeção do centro no contato com a areia. A travessia deve passar por cima da rede entre as antenas. As [regras técnicas históricas](https://www.futevolei.com.br/Regras2.html) serviram de apoio para marcações, sem importar o antigo sistema de pontuação. |
 | Rede | O TAFC pune o contato do atleta com a rede. O deslocamento é limitado perto dela e não há arbitragem de cada membro. Bolas que raspam a fita podem perder velocidade e continuar em jogo. A bola que bate na malha de uma devolução antecipada pode voltar para o parceiro se ainda restar toque. A antena, um saque preso ou o terceiro toque na malha encerram o ponto. A máquina pode interceptar bolas junto à rede com um bloqueio de cabeça. A disputa de contatos simultâneos não é simulada. |
@@ -231,5 +243,5 @@ O [estudo de fundamentos e tática da UFES](https://cefd.ufes.br/sites/cefd.ufes
 | Pingo paraguaio | O corpo segue para um lado e a testa devolve a bola curta por cima do ombro no pingo para trás. |
 | Largada de ombro | Giro de tronco e finalização curta com a parte superior do ombro. |
 
-Os sete ambientes representam Copacabana, São Paulo, Ipanema, Salvador, Dubai, Miami e um clube de areia. São interpretações visuais dos locais. As imagens panorâmicas e a capa foram criadas para o projeto. Há espectadores animados em frente às panorâmicas estáticas. Árbitro e juízes de linha compõem o cenário dos torneios. A lógica de pontuação é independente desses personagens. A malha anatômica, as proporções e os pesos de articulação derivam dos [recursos centrais do MakeHuman](https://www.makehumancommunity.org/about/license.html), publicados em CC0. A animação em tempo real usa poses articuladas, transições de rotação e cálculo das articulações das pernas na defesa baixa. Os atletas são uma representação 3D estilizada. A bola segue arcos balísticos com ajuste de aproximação ao gesto. Ainda podem ocorrer deslizes dos pés, sobreposição de membros e pequenos desvios de contato. Os gestos padrão foram animados por código. A personalização por vídeo só entra em ação quando você escolhe uma gravação.
+Os seis ambientes representam Copacabana, Ipanema, Salvador, Dubai, Miami e um clube de areia. O Estação Open começa no clube. A orla de Salvador, a marina de Dubai e a sede do clube são interpretações em 3D. As demais praias combinam panoramas ao fundo e objetos animados em 3D. Árbitro e juízes de linha compõem o cenário dos torneios. A lógica de pontuação é independente desses personagens. A malha anatômica, as proporções e os pesos de articulação derivam dos [recursos centrais do MakeHuman](https://www.makehumancommunity.org/about/license.html), publicados em CC0. A animação em tempo real usa poses articuladas, transições de rotação e cálculo das articulações das pernas na defesa baixa. Os atletas são uma representação 3D estilizada. A bola segue arcos balísticos com ajuste de aproximação ao gesto. Ainda podem ocorrer deslizes dos pés, sobreposição de membros e pequenos desvios de contato. Os gestos padrão foram animados por código. A personalização por vídeo só entra em ação quando você escolhe uma gravação.
 

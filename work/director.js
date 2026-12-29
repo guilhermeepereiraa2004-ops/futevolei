@@ -13,7 +13,7 @@ export class Director {
  }
  touch(t,i,n,block){this.last={t,i,n,block}}
  capture(view,players,t,special=0){
- return {t,special,poses:players.map(p=>p.snapshot()),ball:view.ball.position.clone(),q:view.ball.quaternion.clone()}
+ return {t,special,poses:players.map(p=>p.snapshot()),faces:players.map(p=>p.face.save()),ball:view.ball.position.clone(),q:view.ball.quaternion.clone()}
  }
  record(view,players,t,special){
  if(!view)return
@@ -44,7 +44,10 @@ export class Director {
  return this.time<this.end
  }
  apply(view,players,a,b,f){
- players.forEach((p,i)=>p.playback(a.poses[i],b.poses[i],f))
+ players.forEach((p,i)=>{
+  p.playback(a.poses[i],b.poses[i],f)
+  p.face.replay(a.faces?.[i],b.faces?.[i],f)
+ })
  view.ball.position.copy(a.ball).lerp(b.ball,f)
  view.ball.quaternion.copy(a.q).slerp(b.q,f)
  }

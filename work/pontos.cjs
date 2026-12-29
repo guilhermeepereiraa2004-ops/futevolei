@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const {room}=require('./sala.js')
 
-function setup(mode,points,auto=false){
+function setup(mode,points,auto=false,site=0){
  let saved
  const results=[],sockets=[]
  const io={load:()=>structuredClone(saved),save:r=>saved=structuredClone(r),sockets:()=>sockets,get:p=>p.meta,set:(p,m)=>p.meta=m,finish:g=>results.push(g)}
@@ -13,8 +13,16 @@ function setup(mode,points,auto=false){
   return id
  }
  const join=()=>{const i=add();send(i,'join',{nick:'P'+i,points:7})}
- send(add(),'create',{nick:'P0',mode,points,auto})
+ send(add(),'create',{nick:'P0',mode,points,auto,site})
  return {send,join,sockets,results,state:()=>saved,reload(){logic=room('ABCD1234',io)}}
+}
+for(const site of [0,1,2,3,4,5,6]){
+ const {state,reload,join,sockets}=setup(0,7,false,site)
+ const expected=site===1?6:site
+ assert.equal(state().site,expected)
+ state().site=site
+ reload();join()
+ assert(sockets.every(p=>p.last.type==='start'&&p.last.site===expected))
 }
 for(const [input,expected,auto] of [[undefined,7],[0,7],[42,7],['18',7],[18,7,true],[7,7],[18,18]]){
  const {send,join,sockets,results,state,reload}=setup(0,input,auto)

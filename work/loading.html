@@ -1,0 +1,24 @@
+<style>
+ #boot{margin:auto;text-align:center;font:1.2rem c,system-ui,sans-serif}
+ #boot b{display:block;font:clamp(44px,12vw,88px) t,sans-serif}
+ #boot strong{font-weight:inherit;color:var(--l)}
+ #boot p{margin:.6em 0}
+ #boot p::before{content:"";display:block;height:3px;background:linear-gradient(90deg,#21454e 25%,var(--l),#21454e 75%) 100% 0/250% 100%;margin-bottom:1em;animation:sweep 1.6s ease-in-out infinite alternate}
+ @keyframes sweep{to{background-position:0 0}}
+ @media(prefers-reduced-motion:reduce){#boot p::before{animation:none}}
+</style>
+<div id="boot">
+ <b>MARÉ <strong>ALTA</strong></b>
+ <p role="status">Carregando o jogo…</p>
+ <button class="primary" hidden onclick="location.reload()">Tentar novamente</button>
+</div>
+<script>
+ function failedStart(slow=false){
+  const boot=document.getElementById('boot')
+  if(!boot)return
+  clearTimeout(slowStart)
+  boot.querySelector('p').textContent=slow?'O jogo ainda está carregando…':'Não foi possível abrir o jogo. Confira sua conexão.'
+  boot.querySelector('button').hidden=false
+ }
+ const slowStart=setTimeout(()=>failedStart(true),12000)
+</script>

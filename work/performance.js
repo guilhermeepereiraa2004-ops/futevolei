@@ -7,8 +7,8 @@ const coarseScreen=matchMedia('(pointer:coarse)')
 export function phoneView(){
  return Math.min(innerWidth,innerHeight)<=550 || innerWidth<innerHeight&&innerWidth<=820 || coarseScreen.matches&&Math.min(innerWidth,innerHeight)<940
 }
-export function graphics(r,cam,lights,stands,ground){
- const {sun,fill}=lights
+export function graphics(r,cam,lights,stands,sand){
+ const {sun}=lights
  let current=0,selected=-1,age=0,count=0,slow=0,fast=0,fps=0,since=0,ratio=1
  const base=()=>navigator.hardwareConcurrency<=4||navigator.deviceMemory<=3?1:matchMedia('(pointer:coarse)').matches?2:3
  function resize(){
@@ -30,23 +30,25 @@ export function graphics(r,cam,lights,stands,ground){
  }
  r.shadowMap.enabled=i>1
  sun.castShadow=i>1;sun.shadow.normalBias=i===2?.022:.012
- fill.intensity=i===1?.73:.74
- ground.material.bumpMap=i>1?ground.material.map:null;ground.material.needsUpdate=true
+ shadow.radius=[0,1,1.18,1.86,2.42][i]
+ shadow.intensity=.91
+ sand.quality(i)
  stands.quality(i)
  resize()
  }
- function tick(dt){
+ function tick(dt,online=false){
  if(options.quality!==selected){selected=options.quality;set(selected||base())}
  if(dt<.001||dt>1||document.hidden)return
  dt=Math.min(dt,.2)
  age+=dt;count++;since+=dt
- if(age<1.36)return
+ const livePhone=online&&phoneView()
+ if(age<(livePhone?.85:1.36))return
  fps=Math.round(count/age);count=age=0
  if(selected)return
- slow=fps<(current>2?47:30)?slow+1:0
+ slow=fps<(current>2?47:livePhone?35:30)?slow+1:0
  fast=fps>=57?fast+1:0
- if(slow>=2){
- if(ratio>(phoneView()&&current===1?.90:.84)){ratio*=.91;resize()}
+ if(slow>=2||livePhone&&fps<24){
+ if(ratio>(phoneView()&&current===1?.90:.84)){ratio=Math.max(.84,ratio*.91);resize()}
  else if(current>1)set(current-1)
  slow=0;since=0
  }else if(fast>=5&&since>11){

@@ -7,7 +7,11 @@ console.log(await ev(\`(()=>{
  keys={};start();turn=1;players[0].pos.set(-1.65,0,z)
  launch(V(-1.65,2.44,-1.3),V(-1.65,.112,6.4),.96,0,0,0,6)
  let first=shot
- for(let i=0;i<185&&phase==='flight'&&hits!==2;i++)run(1/90)
+ // Just outside the assisted range, start the retreat on the first frame.
+ for(let i=0;i<185&&phase==='flight'&&hits!==2;i++){
+ keys.ArrowDown=z===1.25&&i<23
+ run(1/90)
+ }
  rows.push([z,first,players[0].act,hits])
  }
  // Starting a metre from the net leaves too much ground to cover unaided.
@@ -22,11 +26,13 @@ console.log(await ev(\`(()=>{
  conf.mode=mode;start();turn=1;let x=i===0?-1.65:1.65
  players[i].pos.set(x,0,6.42)
  launch(V(x,2.44,-1.3),V(x,.112,6.4),.96,0,0,i,0)
+ const received=shot
+ if(![1,2,4].includes(received)||flight.beat?.mode!==1)throw Error('single mode reception')
  for(let j=0;j<300&&phase==='flight'&&hits!==2;j++){
- if(hits===1&&controlled(active)&&!queued)hitKey(1)
+ if(controlled(active)&&flight.beat?.delta==null&&flight.age>=flight.beat?.at)hitKey(1)
  run(1/90)
  }
- if(hits!==2||players[i].act!==3)throw Error('single mode')
+ if(hits!==2||players[i].act!==received)throw Error('single mode')
  }
  conf.mode=0
  return rows

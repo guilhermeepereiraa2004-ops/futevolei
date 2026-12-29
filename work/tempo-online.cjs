@@ -8,7 +8,7 @@ eval(setup+`
  if(m.type!=='pose'||m.a[3]!==1||m.a[8]!=='flight')return
  if(m.a[4]===0){
  if(m.rh?.[3])window.defenseConfirmed=true
- if(!window.first&&document.querySelector('#bar')?.textContent.includes('Defesa')){
+ if(!window.first&&m.rh?.[0]===1&&Math.abs(m.rh[1])<=m.rh[2]&&document.querySelector('#bar')?.textContent.includes('Defesa')){
  window.first=true
  for(const type of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(type,{code:'KeyZ'}))
  }

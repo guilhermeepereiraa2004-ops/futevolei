@@ -10,7 +10,7 @@ export const comboShots=new Map([8,9,10,11,12,13,14,15].map(n=>['Attack'+n,n]))
 const baseAttacks=[{id:6,key:'KeyX'},{id:5,key:'KeyB'},{id:16,key:'KeyT'},{key:'KeyY',id:EAGLE}]
 export const directionalKeys=baseAttacks.map(a=>a.key)
 export const attackBindings=new Map(baseAttacks.map(a=>['Key'+(a.shortcut||shortcuts[a.id]),a.key]))
-export const aimKey=k=>comboShots.has(k)||directionalKeys.includes(k)||k==='KeyE'||k==='KeyR'
+export const aimKey=k=>comboShots.has(k)||directionalKeys.includes(k)||k==='KeyE'
 export function arrowVector(keys){
  const h=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft)
  const v=Number(!!keys.ArrowDown)-Number(!!keys.ArrowUp)

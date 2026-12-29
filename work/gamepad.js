@@ -69,16 +69,16 @@ function navigate(state,buttons,dir){
  const index=items.indexOf(current)
  focusItem(next||items[(index+sign+items.length)%items.length])
 }
-export function padHints(stage,serve,armed,first,solo,face){
+export function padHints(stage,serve,armed,solo,face){
  const item=(i,name)=>[face[i],name]
  if(serve)return [item(0,'Sacar')]
  if(stage===1)return [item(0,'Peito'),item(2,'Coxa'),item(1,'Chapa'),item(3,'De segunda'),item(4,'Simular levantamento')]
  if(stage===2)return armed?[item(0,'Cravada'),item(2,'Voo da Águia Especial'),item(1,'Shark Martelo'),[face[0]+' + ↓','Pingo curto']]:
   [item(0,'Cabeçada'),item(2,'Voo da Águia'),item(3,'Ombro'),item(1,'Shark'),[face[0]+' + ↓','Pingo'],[face[0]+' + ↓↓','Pingo para trás']]
- return [item(0,'Defesa'),...(stage===0&&first?[item(5,'De primeira')]:[]),...(stage===0&&solo?[item(4,'Trocar')]:[])]
+ return [item(0,'Defesa'),...(stage===0&&solo?[item(4,'Trocar')]:[])]
 }
 const mappings=[
- ['KeyZ',null,null,null,'KeyQ','KeyR'],
+ ['KeyZ',null,null,null,'KeyQ'],
  ['KeyZ','KeyV','KeyC','KeyE','KeyY','KeyE'],
  ['KeyX','KeyB','KeyY','KeyT']
 ]
@@ -181,7 +181,7 @@ export function padControls({input,aim,serve,pause,resume,activate,keyboardSlot}
     if(!k||k==='KeyQ'&&!solo||armed&&hits===2&&!['KeyX','KeyB','KeyY'].includes(k))continue
     if([...s.held.values()].includes(k))continue
     s.held.set(i,k);input(who,k,true)
-    if(hits===2||k==='KeyE'||k==='KeyR')s.target=k
+    if(hits===2||k==='KeyE')s.target=k
    }
    if(![...s.held.values()].includes(s.target))s.target=null
    // Two distinct downward flicks while holding the header, as on the keyboard.

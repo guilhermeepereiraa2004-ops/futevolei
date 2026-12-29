@@ -40,7 +40,7 @@ async function test(){
  const at=await other.evaluate(()=>window.framesSeen)
  await other.waitForFunction(at=>window.framesSeen>at+2,at)
  await host.keyboard.press('Space')
- await other.waitForFunction(()=>document.getElementById('tip').textContent.includes('Defesa'))
+ await other.waitForFunction(()=>/Recepção|Defesa/.test(document.getElementById('tip').textContent))
  console.log('reconnect and serve OK')
  await other.screenshot({path:__dirname+'/duelo6.jpg',quality:87})
  if(live){assert.deepEqual(issues,[]);console.log('Duelo público OK');return}

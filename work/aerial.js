@@ -8,7 +8,7 @@ function fade(a,b,t){
  const u=min(1,max(0,(t-a)/(b-a)))
  return u*u*(3-2*u)
 }
-function track(rows){
+export function track(rows){
  const tangent=rows.map((r,i)=>r.map((v,j)=>{
   if(!i||i===rows.length-1||!j)return 0
   const l=rows[i-1],h=rows[i+1]

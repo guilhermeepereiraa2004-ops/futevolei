@@ -20,11 +20,10 @@ for(let i=0;i<2;i++){
 }
 for(const kind of [6,8,0,12,5]){
  await ev(startAs(0)+'launch(V(0,2.5,-2),V(-1,.112,5),1.38,0,0,0,'+kind+');render(.016);'+transmit)
- const allowed=[6,5].includes(kind)
  await ev(receiveAsGuest)
- check(await ev('document.getElementById("bar").innerText.includes("De primeira")'),allowed,'R on guest '+kind)
+ check(await ev('document.getElementById("bar").innerText.includes("De primeira")'),false,'R on guest '+kind)
  await ev('options.mobile=1;frame(last+.1)')
- check(await p.isVisible('[data-key=KeyR]'),allowed,'touch '+kind)
+ check(await p.isVisible('[data-key=KeyR]'),false,'touch '+kind)
  await ev('options.mobile=2;touch.off()')
 }
 for(const level of [0,1,2]){

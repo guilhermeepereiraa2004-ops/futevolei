@@ -1,6 +1,6 @@
 import {player,pairs} from './season.js'
 
-import {chapters,chapterAt,guests,epilogues,moreScenes,detour} from './historias.js'
+import {chapters,chapterAt,guests,epilogues,moreScenes,detour,behindScenes} from './historias.js'
 export {chapters,guests,epilogues}
 export const attributes=['Técnica','Energia','Sintonia','Laços']
 export const difficulties=[
@@ -28,7 +28,7 @@ export const endings={
 }
 export const storyKey='mare.historia.1'
 export function initial(){
- return {id:'rede',stats:[24,76,35,44],partner:'Nico',wins:0,games:0,flags:{},record:[],unlocked:[],legacySteps:0}
+ return {id:'rede',stats:[24,76,35,44],partner:'Nico',wins:0,games:0,flags:{},record:[],unlocked:[],legacySteps:0,archiveSteps:0}
 }
 const clamp=n=>Math.min(100,Math.max(0,n))
 // All decisions and completed sets form a short, replayable save. A quit mid-match leaves the fixture pending.
@@ -40,7 +40,7 @@ export function scene(s){
  type:'match',chapter:chapterAt(age),age,title,text,site,foe,level,points,win,loss})
  const signing=(name,role,change,next,detail)=>option(name+' · '+role,change,next,detail,name)
  switch(s.id){
- case 'rede':return choice(16,'A primeira bola','A bola passa por cima da rede e cai no seu chinelo. Nico, seu vizinho, chama você para completar a dupla. A luz do clube apaga em uma hora.',
+ case 'rede':return choice(16,'A primeira bola','Você veio buscar a chave do quiosque da sua mãe. Uma bola escapa da quadra e derruba seu chinelo. Do outro lado da grade, Nico aponta pra você. “Falta um. Até a luz apagar, dá tempo de jogar.”',
  option('Treinar a chapa com Nico',[12,-10,4,0],'estreia','Repetir a recepção até a bola subir na medida.'),
  option('Entrar direto na roda',[4,-4,12,6],'estreia','Aprender a chamar a bola e conhecer a turma.'))
  case 'estreia':return match(16,'Rei da rede',f.rede===0?'A chapa já sai mais limpa. Nico pede a primeira bola no peito. Quem ganhar fica na quadra.':'Agora você sabe o nome de todo mundo. A dupla mais velha da roda pede um jogo valendo a quadra.',6,'Zeca / Nando',0,7,'festa','festa')
@@ -59,7 +59,7 @@ export function scene(s){
  signing('Bento','Defesa',[5,8,-10,0],'seletiva','Ganhar cobertura de fundo e velocidade.'),
  signing(friend,partners[friend].role,[8,0,-6,2],'seletiva',friend==='Gael'?'O amigo da festa tem um Shark potente.':'O parceiro do treino coloca a bola na rede.'))
  }
- case 'seletiva':return match(20,'Seletiva carioca',p==='Nico'?'Vocês voltam ao Rio de camisa nova. Uma vitória rende o convite direto para São Paulo.':'Nico se inscreveu com outro jogador. A primeira partida de você e '+p+' é justamente contra ele.',2,p==='Nico'?pairs[15]:'Nico / Raul',1,7,'folga','repescagem')
+ case 'seletiva':return match(20,'Seletiva carioca',p==='Nico'?'Vocês voltam ao Rio de camisa nova. Uma vitória rende o convite direto para o Estação Open.':'Nico se inscreveu com outro jogador. A primeira partida de você e '+p+' é justamente contra ele.',2,p==='Nico'?pairs[15]:'Nico / Raul',1,7,'folga','repescagem')
  case 'repescagem':return choice(20,'O ônibus das cinco','A seletiva acabou para vocês. Uma dupla desistiu da repescagem em Salvador. Ainda dá para embarcar com '+p+'.',
  option('Pegar a estrada',[6,-15,7,0],'extra','Tentar a última vaga no Estação Open.'),
  option('Ficar e recuperar as pernas',[0,24,0,9],'folga','Seguir pelo circuito regional.'))
@@ -69,13 +69,13 @@ export function scene(s){
  option('Treinar até fechar a arena',[15,-14,9,-5],'agenda','Ensaiar a diagonal e a cobertura curta.'))
  case 'agenda':{
  const invited=f.seletiva||f.extra
- return choice(22,'A primeira viagem',invited?'O convite para São Paulo chegou. Na mesma data, o clube oferece uma vaga na Copa do Litoral.':'Sem a vaga direta, sobra a prévia do Estação Open. A outra opção é jogar perto de casa.',
- option(invited?'Aceitar o convite para São Paulo':'Encarar a prévia em São Paulo',[6,-10,4,0],invited?'estacao':'previa',invited?'Estação Open · Nível nacional.':'Ganhe uma partida extra para entrar no Estação Open.'),
+ return choice(22,'A primeira viagem',invited?'O convite para o Estação Open chegou. Na mesma data, o clube oferece uma vaga na Copa do Litoral.':'Sem a vaga direta, sobra a prévia do Estação Open. A outra opção é jogar perto de casa.',
+ option(invited?'Aceitar o convite para o Estação Open':'Encarar a prévia do Estação Open',[6,-10,4,0],invited?'estacao':'previa',invited?'Estação Open · Nível nacional.':'Ganhe uma partida extra para entrar no Estação Open.'),
  option('Jogar a Copa do Litoral',[0,8,3,10],'litoral','Nível regional e torcida conhecida.'))
  }
- case 'previa':return match(22,'Prévia do Estação','A diária da pousada está paga só até amanhã. Vencer aqui garante mais uma noite e a vaga na arena.',1,pairs[13],1,7,'estacao','pressao')
+ case 'previa':return match(22,'Prévia do Estação','A diária da pousada está paga só até amanhã. Vencer aqui garante mais uma noite e a vaga na chave principal.',6,pairs[13],1,7,'estacao','pressao')
  case 'litoral':return match(22,'Copa do Litoral','As crianças do clube pintaram uma faixa com o nome da dupla. A final é na última quadra da praia.',0,pairs[12],1,7,'pressao','pressao')
- case 'estacao':return match(22,'Estação Open','Sob a luz da arena, a dupla adversária começa a explorar os cantos. Esta é sua primeira decisão em set longo.',1,pairs[10],2,18,'pressao','pressao')
+ case 'estacao':return match(22,'Estação Open','Ao entardecer no clube, a dupla adversária começa a explorar os cantos. Esta é sua primeira decisão em set longo.',6,pairs[10],2,18,'pressao','pressao')
  case 'pressao':return choice(23,'Depois da viagem',(f.estacao||f.litoral?'De volta com o troféu, vocês discordam sobre a divisão dos treinos. ':'No vídeo da derrota, vocês deixam duas bolas caírem no meio. ')+p+' quer conversar antes do Brasil Open.',
  option('Rever os pontos com '+p,[6,-4,16,3],'contrato','Combinar quem cobre cada lado.'),
  option('Fazer uma semana de treino individual',[16,-9,-10,0],'contrato','Trabalhar a precisão do seu ataque.'),
@@ -87,7 +87,7 @@ export function scene(s){
  signing(other,partners[other].role,[10,6,-18,0],'brasil',other==='Nico'?'Reunir a dupla da primeira partida.':'Apostar na potência do Shark.'))
  }
  case 'brasil':return match(24,'Brasil Open','A dupla campeã ganha uma segunda chance de ir ao Mundial se perder o classificatório do TAFC. '+(sync>=65?'Vocês já se entendem só pelo olhar.':'Antes do saque, vocês revisam os sinais.'),0,pairs[8],2,18,'convite','convite')
- case 'convite':return choice(26,'Duas cartas',(f.arrecadacao?'Com a renda dobrada, o quiosque reabriu em oito dias. ':f.arrecadacao===false?'Mesmo sem a virada, a renda pagou o balcão novo. ':'')+'Uma é da associação do bairro. Precisam de alguém para ensinar a turma de sábado. A outra traz a data do classificatório internacional.',
+ case 'convite':return choice(26,'Duas cartas',(f.contas===0?'Rosa devolve a primeira parcela do dinheiro emprestado. Junto do envelope, duas cartas. ':f.rifa?'O pessoal da rifa pagou o aluguel e ainda sobrou troco. Rosa deixa duas cartas no balcão. ':f.rifa===false?'A rifa não cobriu tudo. O dono aceitou parcelar o resto. Hoje chegaram duas cartas. ':'')+'Uma é da associação do bairro. Precisam de alguém para ensinar a turma de sábado. A outra traz a data do classificatório internacional.',
  option('Buscar uma vaga no Mundial',[7,-8,5,-5],'preparo','Disputar o TAFC e tentar chegar a Dubai.'),
  option('Montar uma escolinha com '+p,[0,12,9,14],'aulas','Formar a primeira turma e defender o bairro na Copa da Barra.'))
  case 'aulas':return choice(27,'Quadra emprestada',f.ferias===1?'A família que recebeu vocês em Salvador oferece a quadra da viagem para as aulas.':'A associação conseguiu uma rede usada. A turma precisa de um lugar para treinar quando escurecer.',
@@ -102,7 +102,7 @@ export function scene(s){
  case 'retorno':return choice(30,'De volta ao clube','Sem a vaga em Dubai, '+p+' guarda as passagens numa caixa. O clube convida vocês para jogar mais uma temporada.',
  option('Aceitar o último desafio',[7,8,8,0],'mestres','Voltar ao circuito contra os campeões nacionais.'),
  option('Ajudar a treinar a base',[3,15,0,16],'despedida','Passar a próxima temporada ensinando.'))
- case 'mestres':return match(31,'Desafio dos mestres','Vocês conhecem os pontos fortes dos campeões. Eles também estudaram seus vídeos. A partida decide o último troféu da dupla.',1,pairs[3],3,18,'despedida','despedida')
+ case 'mestres':return match(31,'Desafio dos mestres','Vocês conhecem os pontos fortes dos campeões. Eles também estudaram seus vídeos. A partida decide o último troféu da dupla.',6,pairs[3],3,18,'despedida','despedida')
  case 'dubai':return choice(29,'A primeira noite em Dubai','O avião atrasou. A arena já está aberta e a semifinal é amanhã. '+(tech>=70?'Seu ataque está em dia.':'Ainda dá para trabalhar o ataque.'),
  option('Reconhecer a quadra',[10,-8,6,0],'semi','Testar a luz da arena e as diagonais.'),
  option('Dormir cedo e ligar para casa',[0,28,0,10],'semi','Poupar energia para a semifinal.'))
@@ -119,7 +119,7 @@ export function scene(s){
  case 'adeus':return match(35,'A última partida','Zeca e Nando voltaram ao clube. A luz ainda apaga cedo, mas desta vez a arquibancada está cheia.',6,'Zeca / Nando',2,7,'fim','fim')
  case 'fim':{
  let key
- if(f.final)key=ties>=70&&sync>=60?'legacy':'champion'
+ if(f.final)key=ties>=70&&sync>=60&&f.sedeNova!==1?'legacy':'champion'
  else if(f.final===false)key='silver'
  else if(f.despedida===1&&ties>=60)key='home'
  else if(f.comunidade&&f.despedida===2&&f.adeus)key='roots'
@@ -165,6 +165,7 @@ export function playStory(s,input){
  s.record.push({id,title:node.title,label:(node.guest||s.partner)+' · '+a+' × '+b+' · '+(win?'Vitória':'Derrota'),age:node.age,value:[...input]})
  }
  if(s.record.length>s.legacySteps)s.id=detour(id,s.id)
+ if(s.record.length>s.archiveSteps)s.id=behindScenes(id,s.id)
  s.stats=s.stats.map((v,i)=>clamp(v+changes[i]))
  const next=scene(s)
  if(next.type==='end'&&!s.unlocked.includes(next.key))s.unlocked.push(next.key)
@@ -178,16 +179,20 @@ export function restoreStory(raw){
  const valid=new Set([...Object.keys(endings),...Object.keys(epilogues)])
  if(Array.isArray(data.unlocked))s.unlocked=[...new Set(data.unlocked.filter(k=>valid.has(k)))]
  s.legacySteps=Number.isInteger(data.legacySteps)?Math.min(data.path.length,Math.max(0,data.legacySteps)):data.path.length
+ // Rebuild older saves on their original path. New material starts from
+ // the next decision, including when a save spans several expansions.
+ s.archiveSteps=Number.isInteger(data.archiveSteps)?Math.min(data.path.length,Math.max(0,data.archiveSteps)):data.path.length
  for(const [id,value] of data.path.slice(0,80)){
  if(s.id!==id||!playStory(s,value))break
  }
  s.legacySteps=Math.min(s.legacySteps,s.record.length)
+ s.archiveSteps=Math.min(s.archiveSteps,s.record.length)
  }catch{}
  return s
 }
 export function saveStory(s){
  try{
- localStorage.setItem(storyKey,JSON.stringify({legacySteps:s.legacySteps,path:s.record.map(r=>[r.id,r.value]),unlocked:s.unlocked}))
+ localStorage.setItem(storyKey,JSON.stringify({legacySteps:s.legacySteps,archiveSteps:s.archiveSteps,path:s.record.map(r=>[r.id,r.value]),unlocked:s.unlocked}))
  return true
  }catch{return false}
 }

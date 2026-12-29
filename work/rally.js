@@ -2,6 +2,15 @@ import * as T from 'three'
 import {crossingFraction} from './specials.js'
 const {min,max,sqrt,sin,abs,random}=Math
 const clamp=(v,a,b)=>min(b,max(a,v))
+// Solve the launch for the chosen depth. A short serve still needs lift,
+// whereas a deep ball should skim the net and keep its pace.
+export function serveFlight(origin,end,skill=0){
+ const u=abs(origin.z)/(abs(origin.z)+abs(end.z))
+ const g=10.54+.32*skill
+ const crossing=2.57-.115*skill
+ const lift=crossing-origin.y*(1-u)-end.y*u
+ return {g,duration:sqrt(2*lift/(g*u*(1-u)))}
+}
 import {EAGLE,footAttack as foot} from './attacks.js'
 // Blend towards a driven header only when the player charges the shot.
 // A deep cross-court lob keeps its arc and descends behind a shallow pair.
@@ -32,10 +41,11 @@ export function arc(from,end,duration,team,kind,wind=0,quality=1,force=.45,gravi
  const shortShot=kind===8||kind===10||kind===12||kind===15||foot(kind)&&abs(end.z)<=3.45
  const side=kind===13?1:kind===11||kind===14?-1:0
  const aggression=foot(kind)||kind===9?1:kind===0?.42:0
- const curve=shortShot?0:kind===0?v.x*.16:side*1.12
+ const curve=shortShot?0:kind===0?v.x*.025:side*1.12
  const g=gravity??(9.81+aggression*(.58+1.1*force))
  v.y+=.5*g*duration
  const spin=new T.Vector3(v.z*(.79+aggression*.51),curve*6+v.x*.42,-v.x*.87)
+ if(kind===0)spin.multiplyScalar(.075)
  const netTime=v.z?duration*crossingFraction(-start.z/(duration*v.z),brake):Infinity
  return {age:0,netTime,start,v,spin,wind,curve,shortShot,quality,force,g,duration,miss:false,crossed:false,team,kind,
  loc(t){

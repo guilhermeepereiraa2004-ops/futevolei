@@ -176,6 +176,18 @@ body.gamepad :is(button,summary,.choice,input):focus{outline:3px solid var(--l);
 .netGrid p{margin:0;order:1}
 .panel .join{align-items:stretch;margin:.8em 0}
 .panel .join button{padding:.52em .86em}
+.panel:has(#inviteEntry){max-width:430px}
+#inviteEntry{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+#inviteEntry .inviteCode{display:flex;align-items:center;gap:12px;color:#c5d5df;margin-bottom:8px}
+#inviteEntry b{font:21px c;letter-spacing:.12em;background:#061822;border:1px solid #ffffff24;padding:5px 10px;border-radius:7px;color:white}
+#inviteEntry label{font:18px c;color:white}
+#inviteEntry input:not([type=hidden]){font:16px b;min-width:0;width:100%;padding:14px 12px;border:1px solid #89adc370;border-radius:10px;color:white;background:#071b29}
+#inviteEntry input::placeholder{font-size:14px;color:#adbdc7}
+#inviteEntry #netMsg{margin:0;color:#ffd6a1}
+#inviteEntry #netMsg:empty{display:none}
+#inviteEntry button{min-height:48px}
+#inviteEntry button:disabled{opacity:.6;cursor:default}
+#inviteEntry small{color:#b9cbd6;line-height:1.4}
 #netCode::placeholder{letter-spacing:.04em;color:#a0b9c7}
 .panel .cards button,.panel .bill{border-radius:14px;background:linear-gradient(0deg,#03121cf7,transparent 95%),var(--bg) center/cover}
 .panel .cards button{padding:clamp(62px,12dvh,154px) 1em 1.05em;position:relative}
@@ -278,15 +290,37 @@ body.gamepad :is(button,summary,.choice,input):focus{outline:3px solid var(--l);
 
 /* Carreira */
 .panel.storyPane{
- --scene:none;position:relative;isolation:isolate;overflow:hidden;flex:none;
- width:min(100%,830px);padding:clamp(18px,3vw,36px);
+ --space:clamp(18px,2.4vw,28px);position:relative;isolation:isolate;overflow:hidden;flex:none;
+ width:min(100%,830px);padding:var(--space);
  background:linear-gradient(135deg,#142e40,#071a27 65%);color:#f4fbff;
 }
-.storyPane:before{
- content:"";position:absolute;inset:0 0 auto;z-index:-1;height:190px;
- background:linear-gradient(90deg,#0c2334ed,#0d203566 78%),
- linear-gradient(0deg,#102637 0%,transparent 88%),var(--scene) center 52%/cover;
- mask-image:linear-gradient(#000 58%,transparent);
+.memoryCover,.albumFrame{position:relative;overflow:hidden;isolation:isolate;background:#071824}
+.memoryCover{height:clamp(150px,26dvh,254px);margin:calc(-1 * var(--space)) calc(-1 * var(--space)) 1.15em}
+.memoryPhoto{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:100%;background-size:201.5% 403%;background-repeat:no-repeat;z-index:-2}
+.memoryCover:before,.albumFrame:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#03172388,transparent 44%)}
+.storyPane .memoryPlay,#memories .memoryPlay{position:absolute;bottom:14px;right:16px;min-height:40px;background:#071b2ce6;border:1px solid #fff9;color:white;letter-spacing:.02em;font:16px c;padding:8px 15px;border-radius:28px}
+.storyPane .personalReel{margin-bottom:.9em;font:1.05em c;background:#09202e;color:#a4edff}
+#memories{border:1px solid #7493a65c;color:#f4fafd;max-width:94vw;max-height:94dvh;border-radius:18px;padding:0;width:680px;background:#0e2535;box-shadow:0 28px 120px #000b}
+#memories::backdrop{background:#020d16d9;backdrop-filter:blur(8px)}
+#memories header,#memories footer{display:flex;align-items:center;gap:14px;padding:10px 16px}
+#memories header b,#memories small{font:17px c;letter-spacing:.06em;text-transform:uppercase;color:var(--l)}
+#memories header span{margin-left:auto;font:16px c}
+#memories header button,#memories footer button{padding:0;min-width:42px;min-height:42px;border-radius:9px;font:26px b;background:#203e50}
+#memories footer{border-top:1px solid #ffffff25;justify-content:space-between}
+#memories footer .autoFilm{font:17px c;background:transparent;color:#a2e4f6;padding:0 10px}
+#memories button:disabled{opacity:.35}
+#memories section{padding:18px 22px}
+#memories small{font-size:14px}
+#memories h3{font:clamp(28px,5vw,40px)/1 t;text-transform:uppercase;margin:6px 0}
+#memories p{margin:0;font:15px/1.42 b;color:#d3e3ed}
+.albumFrame{aspect-ratio:2/1}
+.albumFrame video{height:100%;width:100%;background:#020d16;display:block;object-fit:contain}
+.albumFrame video[hidden],#memories button[hidden]{display:none}
+@media(max-height:500px) and (orientation:landscape){
+ #memories{width:min(90vw,620px)}
+ .albumFrame{float:left;width:50%;margin-right:14px}
+ #memories section{padding:6px 12px}
+ #memories footer{clear:both}
 }
 .storyPane>.meta{font-size:.93em;letter-spacing:.12em;color:var(--l)}
 .storyPane h2{font-size:clamp(36px,4.4vw,62px);line-height:1;margin:.21em 0}
@@ -334,7 +368,8 @@ body.gamepad :is(button,summary,.choice,input):focus{outline:3px solid var(--l);
 .storyLog small{font:1em c;color:#a4cada;text-transform:uppercase}
 @media(max-width:600px){
  #layer.dark:has(.storyPane){padding:58px 10px 16px}
- .panel.storyPane{padding:16px}
+ .panel.storyPane{--space:16px;padding:16px}
+ .memoryCover{height:auto;aspect-ratio:2/1}
  .storyPane>.meta{font-size:.88em;letter-spacing:.055em}
  .storyPane h2{font-size:clamp(30px,8.7vw,44px)}
  .storyIdentity{flex-wrap:wrap;gap:.2em .75em}

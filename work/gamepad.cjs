@@ -38,6 +38,11 @@ function exercise(){
   else launch(V(1,1.5,2.7),V(-1.6,hits0===1?1.55:2.5,1.3),1.31,0,hits0,0,1)
   gamepads()
  }
+ launch(V(-.5,2.6,-1.4),V(-1.6,.112,6.7),.79,0,0,0,9,1,.94)
+ gamepads();render(.016)
+ const planned=shot
+ tap(5)
+ check(shot===planned&&autoTouch()&&!flight.defended&&!$('bar').textContent.includes('De primeira'),'RB must leave reception alone')
  prep(0)
  render(.016);check($('bar').textContent.includes('Defesa')&&$('tip').textContent.includes('A / ✕'),'defense hints')
  flight.age=flight.beat.at

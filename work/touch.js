@@ -93,7 +93,12 @@ export function controller(send,aim,serve){
  }
  stick.onpointerdown=e=>{
  if(stickId!==null)return
- stickId=e.pointerId;stick.setPointerCapture(stickId);slide(e)
+ stickId=e.pointerId;capture(stick,stickId);slide(e)
+ }
+ // A short tap may have ended by the time a busy browser dispatches it.
+ // A failed capture must not prevent the action or leave the next tap locked.
+ function capture(el,id){
+ try{el.setPointerCapture(id)}catch{}
  }
  stick.onpointermove=slide
  function center(){stickId=null;stickVector=null;drift(new Set());nub.style.transform=''}
@@ -121,14 +126,14 @@ export function controller(send,aim,serve){
  // last special shot, so the player can prepare it before the ball arrives.
  function drawAttack(){
  if(boost===2){
- actions.innerHTML='<button data-key="KeyX" class="hot">Cravada</button><button data-key="KeyB">Shark<small>Martelo</small></button><button data-key="Attack8">Pingo Curto</button><button data-key="KeyY">Águia<small>Especial</small></button>'
+ actions.innerHTML='<button data-key="KeyX">Cravada</button><button data-key="KeyB">Shark<small>Martelo</small></button><button data-key="Attack8">Pingo Curto</button><button data-key="KeyY">Águia<small>Especial</small></button>'
  return
  }
  if(!options.attackmode){
- actions.innerHTML='<button data-key="KeyX" class="hot">Cabeça</button><button data-key="KeyB">Shark</button><button data-key="KeyT">Ombro</button><button data-key="KeyY">Voo da Águia</button>'
+ actions.innerHTML='<button data-key="KeyX">Cabeça</button><button data-key="KeyB">Shark</button><button data-key="KeyT">Ombro</button><button data-key="KeyY">Voo da Águia</button>'
  return
  }
- actions.innerHTML=[attacks[0],attacks[1],pinned].map((a,i)=>'<button data-key="'+a.key+'" class="'+(selected?a.key===selected?'hot':'':i===0?'hot':'')+'">'+a.label+'</button>').join('')+
+ actions.innerHTML=[attacks[0],attacks[1],pinned].map(a=>'<button data-key="'+a.key+'">'+a.label+'</button>').join('')+
  '<button data-choose aria-controls="shotMenu" aria-expanded="false">Ataques <b>⌃</b></button>'
  }
  menu.onpointerdown=e=>{
@@ -152,7 +157,7 @@ export function controller(send,aim,serve){
  if(btn&&!btn.disabled&&!press)begin(e,btn,false)
  }
  function begin(e,btn,fromMenu){
- e.preventDefault();actions.setPointerCapture(e.pointerId)
+ e.preventDefault();capture(actions,e.pointerId)
  const k=btn.dataset.key,free=k==='Space'||aimKey(k)
  press={id:e.pointerId,k,x:e.clientX,y:e.clientY,at:e.timeStamp,free,fromMenu,auto:layout==='attack'&&(boost===2||!options.attackmode)}
  if(free){
@@ -164,7 +169,7 @@ export function controller(send,aim,serve){
  press.target=serveStick||[0,0]
  press.steered=!!serveStick&&stickId!==null
  }
- else send(k,true)
+ else send(k,true,e.timeStamp)
  if(press.auto&&stickVector){
  press.steered=true
  steer(...stickVector)
@@ -182,10 +187,13 @@ export function controller(send,aim,serve){
  const extent=space=>Math.max(14,Math.min(reach,space*.8))
  steer(x/extent(x>0?innerWidth-press.x:press.x),y/extent(y>0?innerHeight-press.y:press.y))
  }
- for(const evt of ['pointerup','pointercancel','lostpointercapture']){
- stick.addEventListener(evt,e=>{if(stickId===e.pointerId)center()})
- actions.addEventListener(evt,e=>{if(press?.id===e.pointerId)release(evt==='pointerup'?e:null)})
- }
+ for(const evt of ['pointerup','pointercancel'])window.addEventListener(evt,e=>{
+ if(stickId===e.pointerId)center()
+ if(press?.id===e.pointerId)release(evt==='pointerup'?e:null)
+ },true)
+ // Ignore capture transfers bubbling up from an implicitly captured child.
+ stick.onlostpointercapture=e=>{if(e.target===stick&&stickId===e.pointerId)center()}
+ actions.onlostpointercapture=e=>{if(e.target===actions&&press?.id===e.pointerId)release(null)}
  pad.oncontextmenu=e=>e.preventDefault()
  function off(){
  cursor.hidden=true
@@ -193,13 +201,11 @@ export function controller(send,aim,serve){
  closeMenu();release();center();serveStick=null;pad.hidden=true;layout='';document.body.classList.remove('mobilePlay')
  }
  window.addEventListener('blur',off)
- // Keep the receiver's button mounted across the opponent's whole
- // possession. "De primeira" comes and goes above it without moving it.
- const defense=document.createElement('button'),first=document.createElement('button')
- defense.dataset.key='KeyZ';defense.className='hot';defense.textContent='Defesa'
+ // Keep the receiver's button mounted across the opponent's whole possession.
+ const defense=document.createElement('button')
+ defense.dataset.key='KeyZ';defense.textContent='Defesa'
  const block=document.createElement('button')
  block.dataset.key='SharkBlock';block.innerHTML='Bloqueio<small>Shark</small>'
- first.dataset.key='KeyR';first.textContent='De primeira'
  const controls={
  serve:[['Space','Sacar','Segure para mirar']],
  set:[['KeyZ','Peito'],['KeyC','Coxa'],['KeyV','Chapa'],['KeyE','De segunda']]
@@ -228,11 +234,9 @@ export function controller(send,aim,serve){
  actions.append(block)
  }
  else block.remove()
- if(kind==='defend')actions.append(first)
- else first.remove()
  return
  }
- actions.innerHTML=(controls[kind]||[]).map(([key,name,hint],i)=>'<button data-key="'+key+'" class="'+(i===0?'hot':'')+'">'+name+(hint?'<small>'+hint+'</small>':'')+'</button>').join('')
+ actions.innerHTML=(controls[kind]||[]).map(([key,name,hint])=>'<button data-key="'+key+'">'+name+(hint?'<small>'+hint+'</small>':'')+'</button>').join('')
  }
  const cursor=document.createElement('div')
  cursor.id='shotCursor';cursor.hidden=true;document.body.appendChild(cursor)

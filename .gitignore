@@ -6,9 +6,15 @@
 /work/old.js
 !/work/*.md
 !/work/index.html
+!/work/loading.html
+!/work/loading.cjs
+!/work/light-test.cjs
 !/work/package*.json
 !/work/player.json
 !/work/*.webp
+!/work/bia-*.mp4
+!/work/filmes.cjs
+!/work/quadras.cjs
 !/work/assets/
 !/work/build.cjs
 !/work/anatomy.cjs
@@ -71,6 +77,7 @@
 !/work/analogico.cjs
 !/work/analogico-online.cjs
 !/work/ataques-online.cjs
+!/work/rede-movel.cjs
 !/work/inspect-layout.cjs
 !/work/layout-site.cjs
 !/work/celular-site.cjs

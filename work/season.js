@@ -1,6 +1,6 @@
 export const pairs=['Felipe / Indio','Gui BSB / Tavinho','Michel / Sandrey','Arthur / Dudu','Beguinha / Iago Porto','Pedrinho / Renan Magnago','Giovane / Davi','Murilo / Preto Mágico','Marcola / Tavinho BA','Vitinho / Rafa Longo','Brisa / Neguebinha','Matteus / Paulinho','Juka / Bryan','Dudu Andrade / Scarpelli','Amaury / Nykolas','Biel / Thierry']
 export const events=[
- ['Resenha do bairro',6,0,90],['Copa amadora',3,0,160],['Desafio intermediário',2,0,280],['Estação Open',1,2,460],['Brasil Open',0,4,700],['TAFC',3,1,950],['Masters de Miami',5,0,1250],['Mundial',4,3,1850]]
+ ['Resenha do bairro',6,0,90],['Copa amadora',3,0,160],['Desafio intermediário',2,0,280],['Estação Open',6,2,460],['Brasil Open',0,4,700],['TAFC',3,1,950],['Masters de Miami',5,0,1250],['Mundial',4,3,1850]]
 export const attrs=['Recepção','Levantamento','Cabeceio','Shark','Impulsão','Velocidade','Defesa','Precisão']
 export const clean=x=>String(x||'').replace(/[^\p{L}\p{M}0-9 ._-]/gu,'').trim().slice(0,14)
 export const player=i=>({name:i?'Davi':'Caio',alias:'',cm:180,build:0,tone:i%4,color:0,curls:i%2?0:1,beard:0,gear:0,ink:i%2?0:1,kit:0,suit:0,left:0,cheer:i%2,skills:[80,80,80,80,80,80,80,80]})

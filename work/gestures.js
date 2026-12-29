@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {track} from './aerial.js'
 // Poses are in the athlete's own frame. The mesh and the ball planner use
 // the same skeleton, including a mirrored player and the three chest takes.
 const ease=(a,b,t)=>{
@@ -11,6 +12,162 @@ function spread(arm,w,pitch,twist,lift,flex,wrist){
  upper.rotation.set(mix(upper.rotation.x,pitch,w),mix(upper.rotation.y,s*twist,w),mix(upper.rotation.z,s*lift,w),'ZXY')
  elbow.rotation.x=mix(elbow.rotation.x,-flex,w)
  hand.rotation.set(mix(hand.rotation.x,wrist,w),mix(hand.rotation.y,s*.25,w),mix(hand.rotation.z,.08*s,w))
+}
+// Solve for the ankle in the athlete's frame, independently of pelvic rotation.
+// This also keeps the sole level when the knee flexes on the supporting leg.
+const ankleTarget=new T.Vector3(),jointInverse=new T.Quaternion(),sole=new T.Quaternion(),angles=new T.Euler()
+function placeLeg(hip,{thigh,knee,foot},w,x,y,z,yaw,toe,pitch){
+ jointInverse.copy(hip.quaternion).invert()
+ ankleTarget.set(x,y,z).sub(hip.position).applyQuaternion(jointInverse).sub(thigh.position)
+ const lateral=ankleTarget.x*Math.cos(yaw)-ankleTarget.z*Math.sin(yaw)
+ const forward=ankleTarget.z*Math.cos(yaw)+ankleTarget.x*Math.sin(yaw)
+ const down=Math.hypot(ankleTarget.y,lateral)
+ const length=Math.min(.898,Math.hypot(down,forward))
+ const bend=Math.acos(Math.max(-1,(length*length-.446**2-.455**2)/(2*.446*.455)))
+ const flex=-Math.atan2(forward,down)-Math.atan2(.455*Math.sin(bend),.446+.455*Math.cos(bend))
+ thigh.rotation.set(mix(thigh.rotation.x,flex,w),mix(thigh.rotation.y,yaw,w),
+  mix(thigh.rotation.z,Math.atan2(lateral,-ankleTarget.y),w),'YZX')
+ knee.rotation.x=mix(knee.rotation.x,bend,w)
+ sole.setFromEuler(angles.set(pitch,toe,0,'YXZ'))
+ jointInverse.copy(hip.quaternion).multiply(thigh.quaternion).multiply(knee.quaternion).invert()
+ foot.quaternion.slerp(jointInverse.multiply(sole),w)
+}
+export function receiveHeader(t,hip,body,head,arms,legs,pace){
+ const w=ease(-.41,-.123,t)*(1-ease(.073,.355,t))
+ if(!w)return
+ // Settle between staggered feet, rise from the knees, then yield slightly
+ // to a hard shot. Every variation shares the same forehead at t = 0.
+ const load=ease(-.43,-.205,t),drive=ease(-.21,.062,t)
+ const cushion=ease(0,.087,t)*pace,release=ease(.065,.305,t)
+ const guide=ease(-.089,.141,t),swing=ease(-.046,.248,t)
+ hip.position.x=mix(hip.position.x,-.052*load+.085*drive,w)
+ hip.position.y=mix(hip.position.y,.835-.139*load+.232*drive-.052*cushion-(.124-.052*pace)*release,w)
+ hip.position.z=mix(hip.position.z,-.073*load+.101*drive-.045*cushion+.04*release,w)
+ hip.rotation.set(hip.rotation.x*(1-w),mix(hip.rotation.y,-.19*load+.26*drive,w),mix(hip.rotation.z,.054*load-.084*drive,w))
+ body.rotation.set(mix(body.rotation.x,.23-.485*load+.43*guide-.115*cushion,w),
+  mix(body.rotation.y,.29*load-.39*guide,w),mix(body.rotation.z,-.08*load+.111*guide,w))
+ head.rotation.set(mix(head.rotation.x,-.5+.29*load+.154*guide-.31*release,w),
+  mix(head.rotation.y,-.114*load+.19*guide,w),mix(head.rotation.z,.033-.052*guide,w))
+ for(const arm of arms){
+  const lead=arm.s>0
+  const draw=ease(lead?-.32:-.39,lead?-.035:.026,t)
+  spread(arm,w,.17+.51*draw-.70*swing+(lead?.21:-.21),.11+.17*draw,
+   (lead?.42:.32)+.32*draw-.31*release,1.29-.39*draw+.39*swing,.13-.21*swing)
+ }
+ for(const leg of legs)placeLeg(hip,leg,w,.265*leg.s,.073,.119*leg.s,.2*leg.s,.21*leg.s,0)
+}
+export const serveLead=.54
+// Short approach, balanced over the support foot through the strike.
+// The local displacement is zero at impact, both in training and in play.
+export const serveAdvance=t=>-.185*(1-ease(-.485,-.09,t))+.022*ease(.165,.338,t)
+export const serveDepth=t=>8.92-serveAdvance(t)
+export const serveLanding=.335
+// A planted ankle must stay in court space through animation smoothing.
+// The heel only starts to lift after the instep has cleared the ball.
+export function serveSupport(t,hip,leg,w){
+ if(!w)return
+ const step=ease(-.493,-.225,t),toe=ease(.254,.384,t)
+ const push=ease(.319,.442,t)
+ const fixed=.122-.025*toe+.03*push
+ const z=mix(serveAdvance(-serveLead)-.094,fixed,step)-serveAdvance(t)
+ placeLeg(hip,leg,w,.174,.073+.112*Math.sin(Math.PI*step)+.066*toe+.07*push,z,.115,.11,.43*toe+.12*push)
+}
+// Ankle x, height, forward reach, knee yaw, foot yaw, pitch. The heel
+// leaves first, the knee leads the swing, and the instep sweeps the mound.
+const serveLeg=track([
+ [-.225,-.205,.122,-.082,-.12,-.15,.32],
+ [-.197,-.21,.171,-.171,-.14,-.18,.51],
+ [-.154,-.23,.398,-.425,-.195,-.3,.85],
+ [-.12,-.244,.497,-.514,-.238,-.41,.83],
+ [-.083,-.263,.415,-.394,-.346,-.64,.54],
+ [-.044,-.237,.201,-.165,-.43,-.81,.17],
+ [-.02,-.198,.116,.047,-.45,-.84,-.015],
+ [0,-.15762,.14094,.24671,-.44,-.82,-.082],
+ [.039,-.094,.32,.475,-.27,-.76,-.072],
+ [.098,-.053,.532,.523,-.155,-.61,.043],
+ [.143,-.048,.554,.492,-.102,-.51,.168],
+ [.19,-.087,.442,.446,-.079,-.37,.203],
+ [.239,-.14,.243,.394,-.08,-.213,.122],
+ [.292,-.177,.107,.311,-.077,-.12,-.024],
+ [.335,-.19,.073,.248,-.081,-.115,0],
+ [.445,-.2,.073,.161,-.112,-.116,0]
+])
+// Pivot on the rear toes until the support foot takes the weight. In
+// particular, don't drag the back ankle along with the advancing pelvis.
+export function serveKick(t,hip,leg,w){
+ if(!w)return
+ const release=ease(-.225,-.205,t)
+ const roll=.32*ease(-.354,-.216,t)
+ const [x,y,z,yaw,ankle,pitch]=serveLeg(t)
+ placeLeg(hip,leg,w,mix(-.205,x,release),mix(.073+.156*Math.sin(roll),y,release),
+  mix(.026+serveAdvance(-serveLead)-serveAdvance(t)+.15*(1-Math.cos(roll))+.063*Math.sin(roll),z,release),
+  mix(-.12,yaw,release),mix(-.15,ankle,release),mix(roll,pitch,release))
+}
+// The arm on the striking side leads the step, then swings back as the
+// knee comes through. The other arm opens to balance the pelvic turn.
+const serveArms=track([
+ [-.54,.25,.29,.74,.43,.31,.74],
+ [-.31,-.33,.39,1.08,.7,.6,.85],
+ [-.168,-.61,.52,.94,.91,.88,.63],
+ [-.071,-.16,.51,.81,.48,1.08,.46],
+ [0,.39,.41,.69,-.13,1.01,.57],
+ [.112,.89,.35,.58,-.55,.73,.87],
+ [.224,.68,.31,.91,-.31,.44,1.06],
+ [.365,.72,.32,1.28,-.21,.31,1.34],
+ [.48,.31,.33,1.15,.17,.35,1.22]
+])
+export function drivenServe(t,hip,body,head,arms,legs,time){
+ // Shift from the rear foot into the approach. Keep the gaze on the ball
+ // through the first step, even if the player waits before serving.
+ if(t<-.26){
+  const ready=1-ease(-serveLead,-.26,t)
+  const breath=Math.sin(time*2.53)
+  hip.position.x-=ready*(.025+.01*breath)
+  hip.position.y+=ready*(.022+.005*breath)
+  hip.position.z-=ready*.008
+  body.rotation.x=mix(body.rotation.x,.045+.009*breath,ready)
+  body.rotation.y-=ready*.108
+  head.rotation.x=mix(head.rotation.x,.465-.024*breath,ready)
+  head.rotation.y=mix(head.rotation.y,-.12,ready)
+  for(const arm of arms){
+   spread(arm,ready,.32-.135*arm.s+.029*breath,.09,.265+.033*arm.s,.71+.11*arm.s,.07)
+  }
+ }
+ // Keep the first stride upright while the trailing knee comes forward.
+ // Fade only the torso correction into the run so the legs can step freely.
+ if(t>.28&&t<.97){
+  const carry=ease(.28,.475,t)*(1-ease(.58,.97,t))
+  const correction=Math.max(0,body.rotation.x-.155)*.88*carry
+  body.rotation.x-=correction
+  head.rotation.x+=.58*correction
+ }
+ // The training view has no live foot solver.
+ if(t<=-serveLead){
+  serveSupport(t,hip,legs[1],1)
+  serveKick(t,hip,legs[0],1)
+  return
+ }
+ const w=ease(-serveLead,-.267,t)*(1-ease(.281,.52,t))
+ if(!w)return
+ const step=ease(-.43,-.143,t),load=ease(-.41,-.155,t),drive=ease(-.132,.067,t)
+ const finish=ease(.091,.346,t),turn=ease(-.157,.12,t)
+ hip.position.x=mix(hip.position.x,-.025+.111*step-.123*finish,w)
+ const absorb=ease(.235,serveLanding,t)*(1-ease(serveLanding,.476,t))
+ hip.position.y=mix(hip.position.y,.891-.062*load+.086*drive-.04*finish,w)-.03*absorb
+ hip.position.z=mix(hip.position.z,-.014*load+.019*drive,w)
+ hip.rotation.set(hip.rotation.x*(1-w),mix(hip.rotation.y,-.32*load+.712*drive-.373*finish,w),mix(hip.rotation.z,-.036*step+.047*finish,w))
+ body.rotation.set(mix(body.rotation.x,.055+.016*load-.138*drive+.152*finish,w),
+  mix(body.rotation.y,.49*load-1.027*turn+.525*finish,w),mix(body.rotation.z,-.047*load+.068*turn,w))
+ head.rotation.set(mix(head.rotation.x,.47-.665*ease(-.015,.229,t),w),mix(head.rotation.y,-.19*load+.355*turn-.162*finish,w),mix(head.rotation.z,.034-.045*turn,w))
+ const curve=serveArms(t)
+ for(const arm of arms){
+  const j=arm.s>0?3:0
+  spread(arm,w,curve[j],arm.s>0?.14:-.18*turn,curve[j+1],curve[j+2],.12-.25*turn)
+ }
+ // Reach with the support foot first. Keep it beside the mound until the
+ // weight has crossed the ball. The striking ankle opens before extension.
+ serveSupport(t,hip,legs[1],1-ease(.281,.52,t))
+ serveKick(t,hip,legs[0],1-ease(.277,.43,t))
 }
 export function chestPass(t,body,head,arms){
  const open=ease(-.41,-.095,t)*(1-ease(.09,.42,t))
@@ -116,6 +273,9 @@ export function eagleTurn(t,hip,body,head,legs){
  hip.quaternion.premultiply(pivot)
  hip.position.applyQuaternion(pivot)
  body.rotateY(-.42*coil+.26*open)
+ // Keep the chest behind the outside edge of the striking foot without
+ // changing the 115 degree turn or displacing the ankle.
+ body.rotateX(-.052*open)
  head.rotateY(-.28*coil+.26*open)
  // Roll the outer edge into the strike, sharing rotation up the leg.
  leg.thigh.rotation.y+=.19*open

@@ -1,6 +1,6 @@
 import {lobbyMs} from './sala.js'
 const alphabet=/^[0-9A-F]{8}$/
-export const inviteCode=()=>location.hash.match(/^#sala=([A-F0-9]{8})$/)?.[1]||''
+export const inviteCode=()=>location.hash.match(/^#sala=([A-F0-9]{8})$/i)?.[1].toUpperCase()||''
 export const invite=code=>location.origin+'/#sala='+code
 export function pack(players){
  const values=new Int16Array(280)
@@ -35,7 +35,15 @@ export function session(config,notify){
  let auto=config.type==='auto'
  let code=config.code
  const say=m=>{if(!aborted)notify(m)}
- const send=m=>{if(ws?.readyState===1&&ws.bufferedAmount<24000)ws.send(JSON.stringify(m))}
+ // Skip replaceable animation frames before they queue up behind a slow
+ // uplink. A button press, release or final target must still be delivered.
+ const send=m=>{
+ if(ws?.readyState!==1)return
+ if(m.type==='pose'&&ws.bufferedAmount>3200&&m.a[8]!=='point')return
+ if(m.type==='pose'&&ws.bufferedAmount>=12000)return
+ if(ws.bufferedAmount>64000){ws.close();return}
+ ws.send(JSON.stringify(m))
+ }
  function detach(quit){
  clearTimeout(retry);clearInterval(pulse);clearTimeout(search)
  if(quit)send({type:'leave'})

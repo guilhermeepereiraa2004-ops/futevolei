@@ -1,5 +1,6 @@
 // Shared by a Cloudflare Durable Object and the portable Node server.
 // A room has one authoritative browser and 1 or 3 guests.
+import {siteId} from './sites.js'
 import {validCharge} from './specials.js'
 import {aimKey,comboShots} from './attacks.js'
 // Existing rooms and quick matchmaking keep the seven-point format.
@@ -7,7 +8,7 @@ export const roomPoints=n=>n===18?18:7
 export const lobbyMs=10*60*1000
 const orders=[[0,1,2,3],[0,2,1,3],[0,3,1,2]]
 export const code8=()=>crypto.randomUUID().slice(0,8).toUpperCase()
-const allowed=/^(Arrow(Left|Right|Up|Down)|Space|Key[WASDZXCVEFBRTY])$/
+const allowed=/^(Arrow(Left|Right|Up|Down)|Space|Key[WASDZXCVEFBTY])$/
 export function ticket(previous){
  const time=Date.now()
  return previous&&previous.until>time?{code:previous.code,create:false}:{code:code8(),create:true,until:time+45000}
@@ -22,6 +23,7 @@ export function room(code,io){
  const all=m=>sockets().forEach(s=>send(s,m))
  const reject=(s,text)=>{send(s,{type:'fail',text});s.close(4001,'indisponivel')}
  let r=io.load()
+ if(r)r.site=siteId(r.site)
  if(r?.again&&r.again.points==null)r.again.points=roomPoints(r.points)
  function save(){io.save(r)}
  const limit=()=>roomPoints(r.points)
@@ -195,7 +197,7 @@ export function room(code,io){
  const nick=String(m.nick||'').replace(/[^\p{L}0-9 ._-]/gu,'').trim().slice(0,14)
  if(!nick)return reject(ws,'Digite um apelido.')
  if(m.type==='create'&&!r){
- r={game:crypto.randomUUID(),site:Number.isInteger(m.site)&&m.site>=0&&m.site<=6?m.site:0,
+ r={game:crypto.randomUUID(),site:siteId(m.site),
  points:m.auto===true?7:roomPoints(m.points),auto:m.auto===true,size:m.mode===0?2:4,cup:m.mode===2,round:0,names:[],tokens:[],totals:[0,0,0,0],missing:{},started:false}
  if(r.size===4&&!r.cup)r.teams=[-1,-1,-1,-1]
  }else if(m.type!=='join'||!r)return reject(ws,'Essa sala não está disponível.')
@@ -233,21 +235,29 @@ export function room(code,io){
  return
  }
  if(meta.id!==0){
+ // Optional for clients with a cached older build. Only relay bounded
+ // numeric identifiers, never the original guest object.
+ const seq=Number.isSafeInteger(m.seq)&&m.seq>=0?m.seq:undefined
+ const seen=Number.isSafeInteger(m.seen)&&m.seen>=0?m.seen:undefined
  if(m.type==='sharkBlock'&&['prepare','jump','cancel'].includes(m.action)&&Number.isInteger(m.seq)&&Number.isInteger(m.left)&&Math.abs(m.left)<=3000){
  send(sockets().find(s=>io.get(s)?.id===0),{type:'sharkBlock',action:m.action,id:meta.id,seq:m.seq,left:m.left})
  return
  }
  if((m.type==='serve'||m.type==='aim'&&aimKey(m.k))&&Number.isFinite(m.x)&&Math.abs(m.x)<=3.9&&Number.isFinite(m.z)&&m.z>=-7.9&&m.z<=-1.4){
  const target={type:m.type,id:meta.id,x:m.x,z:m.z}
- if(m.type==='aim'){target.k=m.k;target.auto=m.auto===true}
+ if(m.type==='aim'){target.k=m.k;target.auto=m.auto===true;target.seq=seq}
  send(sockets().find(s=>io.get(s)?.id===0),target)
  }
- if(m.type==='key'&&typeof m.k==='string'&&(allowed.test(m.k)||comboShots.has(m.k)))send(sockets().find(s=>io.get(s)?.id===0),{type:'key',id:meta.id,k:m.k,on:!!m.on,defense:m.defense===true&&m.k==='KeyZ'&&m.on===true||undefined,rh:Number.isInteger(m.rh)&&Math.abs(m.rh)<=5000?m.rh:undefined})
+ if(m.type==='key'&&typeof m.k==='string'&&(allowed.test(m.k)||comboShots.has(m.k)))send(sockets().find(s=>io.get(s)?.id===0),{
+ type:'key',id:meta.id,k:m.k,on:!!m.on,seq,seen,defense:m.defense===true&&m.k==='KeyZ'&&m.on===true||undefined,
+ rh:Number.isInteger(m.rh)&&Math.abs(m.rh)<=5000?m.rh:undefined})
  return
  }
  if(m.type==='pose'&&typeof m.b==='string'&&m.b.length===748&&Array.isArray(m.a)&&m.a.length===16&&raw.length<1800){
- if(rate.last&&now-rate.last<27)return
- rate.last=now
+ // A burst may contain both the end of reception and the start of
+ // the set. Never discard the new controls as a duplicate animation.
+ if(rate.last&&now-rate.last<27&&rate.hit===m.a[14]&&rate.phase===m.a[8])return
+ rate.last=now;rate.hit=m.a[14];rate.phase=m.a[8]
  // Persist one checkpoint per point, never the stream of animation frames.
  const score=m.a[2],serve=m.a[9],cp=m.checkpoint
  if(m.a[8]==='point'&&cp&&Array.isArray(score)&&score.length===2&&score.every(v=>Number.isInteger(v)&&v>=0&&v<999)&&

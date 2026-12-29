@@ -7,11 +7,27 @@ export const guests={
  Raul:{role:'Estrategista',skills:[1,6,7],tone:0,kit:2}
 }
 export const epilogues={
+ sede:['Uma chave para cada um','Na manhã da mudança, Iuri aparece com uma caixa de chaves. Cada professor recebe a sua. Na primeira semana, seis alunos chegam antes de você. Um deles já está esticando a rede.'],
+ arquivo:['Devolva na segunda','Bia monta uma pequena sala de projeção na nova sede. Cada família leva um pedaço do acervo para casa. Quando a primeira fita volta, há outra no envelope, com um jogo que ninguém lembrava de ter filmado.'],
  estreiaBia:['A voz por trás da câmera','Pela primeira vez, Bia aparece no filme. Ela tenta explicar por que guardou tantos domingos de vocês, mas acaba rindo. Na estreia do festival, a primeira fila inteira veste a camisa do clube com o nome dela nas costas.'],
  tela:['Cinema na areia','Na parede do clube, a sua mãe tenta devolver uma bola quase perdida. Você reconhece o jeito dela de esticar o pé. A plateia ri quando a câmera cai na areia. Bia deixa o projetor ligado até a bateria acabar.'],
  farol:['A quadra das seis','A velha chave passa para Iuri. Na segunda-feira, às seis em ponto, ele abre o portão para a primeira turma gratuita. Ao fundo, você reconhece a mesma bola remendada de quando ele começou.'],
  dupla:['O lado de cá','Raul pede silêncio e entrega a você a medalha dele. Na gravação da última defesa, dá para ouvir os dois chamando a mesma bola e, pela primeira vez em muitos anos, rindo juntos.'],
  fita:['O som do portão','O clube muda de endereço. Bia guarda, no fim do filme, três segundos do portão enferrujado rangendo. Na estreia, a sala inteira imita o barulho. De olhos fechados, vocês estão em casa.']
+}
+
+export function behindScenes(id,next){
+ if(next==='folga'&&['passagem','anuncio'].includes(id))return 'carteira'
+ if(next==='corte'&&id!=='diaria')return 'diaria'
+ if(id==='pressao')return 'balanco'
+ if(id==='telefonema')return 'direitos'
+ if(next==='convite'&&['caixa','arrecadacao'].includes(id))return 'contas'
+ if(next==='preparo'&&['ombro','substituto'].includes(id))return 'alta'
+ if(next==='comunidade'&&['aluno','duplinha'].includes(id))return 'bolsa'
+ if(id==='dubai')return 'scout'
+ if(next==='caderno'&&id!=='volta')return 'volta'
+ if(id==='estreiaFilme')return 'sedeNova'
+ return next
 }
 
 // Only redirect transitions made after the upgrade. Old saves keep every recorded opponent and decision.
@@ -47,9 +63,66 @@ export function moreScenes(s){
  const help=f.chuva===0||f.arrecadacao===true
  const peace=f.corte===0||f.paz===0
  const coached=f.caderno===0
+ const lastGame=s.record.findLast(r=>Array.isArray(r.value))
+ const placar=lastGame?.value.join(' a ')
  switch(s.id){
+ case 'carteira':return talk(21,'A escala de sábado',
+ (f.passagem===0?'No fim do expediente, Rosa conta o caixa duas vezes.':'O pagamento da gravação só cai no mês que vem.')+' A passagem está resolvida. Faltam hospedagem e comida. Um hotel da orla precisa de alguém na recepção aos sábados.',
+ 'Rosa · sua mãe','Se você pegar o turno, vai ter que pedir folga cada vez que sair a tabela. Eu fiz isso até o dia em que parei de jogar.',
+ opt('Aceitar o emprego',[0,-10,-3,10],'folga','Guardar uma reserva para a viagem. Os treinos passam para a noite.'),
+ opt('Jogar o torneio noturno',[5,-7,5,0],'noturno','A premiação cobre duas diárias. A final está empatada em 5 a 5.'))
+ case 'noturno':return set(21,'O prêmio do quiosque','O último ônibus sai em vinte minutos. '+p+' deixou as mochilas com o fiscal da mesa. A primeira dupla a abrir dois pontos leva o prêmio.',6,'Silas / Danilo',1,5,5,'folga','folga',null,0)
+ case 'diaria':return talk(22,'Check-out ao meio-dia',
+ 'Depois do jogo de ontem, que terminou em '+placar+', o recepcionista põe a conta no balcão. '+(f.carteira===0?'Os sábados no hotel pagaram sua parte.':f.noturno?'O prêmio do noturno ainda cobre a sua parte.':'Você contava com o prêmio do noturno. Ainda falta metade da diária.')+' '+p+' já pagou o transporte da dupla.',
+ p,'Quando a gente ganha, divide o prêmio. E quando a gente perde dinheiro?',
+ opt('Abrir as contas da dupla',[0,-2,10,4],'corte','Anotar as despesas dos dois e dividir o saldo do mês.'),
+ opt('Acertar com uma diária de trabalho',[3,-9,1,6],'corte','Ajudar a desmontar a arena depois da última partida.'))
+ case 'balanco':return talk(23,'O lado vazio da quadra',
+ (f.diaria===0?'Na última página do caderno de despesas, '+p+' desenhou a quadra.':'Enquanto você desmontava as arquibancadas, '+p+' ficou com a chave do depósito.')+' Ele marca com o chinelo o lugar onde costuma esperar o passe. É quase um metro atrás de onde você pensava.',
+ p,'Quando a bola fica no meio, a gente olha um pro outro. Me diz uma palavra que eu vou saber o que fazer.',
+ opt('Combinar uma chamada',[3,-4,10,0],'contrato','O primeiro a gritar “minha” fica com a bola.'),
+ opt('Testar contra a base',[6,-6,2,4],'base','Entrar perdendo de 4 a 5. Os meninos conhecem o espaço livre.'))
+ case 'base':return set(23,'Os meninos do fundo','A dupla da base treinou um mês inteiro mirando o espaço entre vocês. Ninguém na arquibancada quer que os veteranos ganhem.',6,'Jota / Marquinhos',2,4,5,'contrato','contrato')
+ case 'direitos':return talk(24,'A letra miúda',
+ (f.contrato===1?'A foto da antiga dupla ainda está no cartaz. ':f.base===false?'O treino que vocês perderam virou o vídeo mais visto do clube. ':'A loja quer usar uma foto da dupla. ')+'Na última página do contrato, Bia encontra um trecho que dá à marca o uso exclusivo das imagens por dois anos.',
+ 'Bia · sua irmã','Se eu assinar isso, até pra mostrar o nosso treino na escola vou ter que pedir licença.',
+ opt('Reservar as imagens do clube',[0,-5,4,10],'brasil','Aceitar uma ajuda menor e manter as gravações com Bia.'),
+ opt('Fechar o patrocínio',[5,12,0,-6],'brasil','Viajar com tudo pago. As gravações do circuito ficam com a marca por dois anos.'))
+ case 'contas':return talk(25,'Até sexta-feira',
+ (f.arrecadacao?'O dinheiro do jogo pagou o balcão novo. ':f.arrecadacao===false?'A bilheteria cobriu só metade do conserto. ':'Ainda tem areia dentro das tomadas. ')+(f.direitos===1?'A marca liberou o uso de uma foto para uma rifa.':'Bia fez cópias das fotos do clube para uma rifa.')+' O dono do imóvel quer o aluguel na sexta.',
+ 'Rosa','Eu sei que você guardou dinheiro pra viajar. Antes de me oferecer, conversa com a sua dupla.',
+ opt('Dividir a reserva com Rosa',[0,-4,-3,12],'convite','Pagar o aluguel e adiar o próximo treino fora.'),
+ opt('Organizar um jogo beneficente',[3,-7,4,2],'rifa','Cada ponto da dupla vale uma cartela a mais. O placar está em 12 a 14.'))
+ case 'rifa':return set(25,'A última cartela','O dono da padaria comprou o primeiro número. Agora circula entre as cadeiras vendendo o resto. Rosa toma conta do placar.',0,'Breno / Luiz',2,12,14,'convite','convite',null,0)
+ case 'alta':return talk(27,'A volta de '+p,
+ (f.substituto!=null?'Raul devolveu a camisa da exibição. ':'A rede ficou uma semana guardada. ')+p+' terminou a fisioterapia do ombro. Na primeira bola alta, ele para no meio do salto. O treinador tira a prancheta debaixo do braço e espera.',
+ p,'Eu sei que você tá com pressa. Se eu pedir pra diminuir o ritmo lá dentro, você vai ouvir?',
+ opt('Fazer um treino sem placar',[0,9,9,0],'preparo','Deixar o parceiro escolher quando voltar a atacar.'),
+ opt('Jogar um set de adaptação',[6,-5,6,0],'adaptacao','A dupla da casa aceita encurtar a sessão. Vocês começam em 4 a 4.'))
+ case 'adaptacao':return set(27,'De volta à areia',p+' pede o primeiro levantamento, respira e aponta para a paralela. É o primeiro jogo da dupla desde a pausa.',2,'Teo / Nathan',2,4,4,'preparo','preparo',null,0)
+ case 'bolsa':return talk(28,'O custo do ônibus',
+ 'Iuri foi o primeiro a devolver a ficha da escola. No verso, a mãe dele somou quatro passagens por treino. Ele já separou a camisa para devolver.',
+ 'Iuri','Se eu faltar na quarta, ainda posso vir no sábado?',
+ opt('Criar um fundo de transporte',[0,-5,4,12],'comunidade','Juntar os professores para garantir a ida e a volta dos alunos.'),
+ opt('Jogar pela bolsa do clube',[4,-7,4,0],'bolsista','Entrar com Iuri em uma final que vale um ano de transporte.'))
+ case 'bolsista':return set(28,'Dois lugares na van','Iuri aponta a mãe na arquibancada. O saque é de vocês. Do outro lado da rede, a dupla já viu o garoto jogar.',6,'Biel / Cadu',2,5,6,'comunidade','comunidade','Iuri',0)
+ case 'scout':return talk(29,'O saque que se repete',
+ (f.dubai===0?'Na cabine de vídeo da arena,':'Depois da ligação para casa,')+' você vê a dupla da semifinal sacar seis vezes seguidas no mesmo atleta. '+p+' pausa a gravação e aumenta o brilho do celular.',
+ p,'Se eles vierem em mim, a terceira bola é minha. Não troca de lado sem me chamar.',
+ opt('Ensaiar a saída de saque',[5,-7,9,0],'semi','Repetir a recepção sob as luzes da arena.'),
+ opt('Guardar o celular',[0,10,2,4],'semi','Respeitar o combinado e encerrar a reunião.'))
+ case 'volta':return talk(32,'Uma terça qualquer',
+ 'A foto do último jogo ainda está na porta da geladeira. '+(f.bolsa===0||f.bolsista?'Iuri desce da van com uma turma inteira.':f.final?'Um menino pediu para segurar a taça de Dubai e não queria mais soltar.':f.final===false?'Rosa deixou a medalha de prata ao lado do rádio.':'O quiosque voltou a abrir às seis.')+' A associação precisa de alguém para cuidar da próxima sede.',
+ 'Rosa','Se amanhã você não puder mais competir, o que vai te fazer levantar cedo?',
+ opt('Assumir os treinos de terça',[3,-4,0,10],'caderno','Preparar a nova turma e aprender a administrar a quadra.'),
+ opt('Catalogar as fitas com Bia',[0,6,4,6],'caderno','Guardar os nomes, as datas e os jogos do bairro.'))
+ case 'sedeNova':return talk(34,'Depois da sessão',
+ (f.volta===0?'Os alunos ficam para empilhar as cadeiras.':'Bia recolhe uma caixa de gravações que os vizinhos trouxeram.')+' O dono do terreno avisou que o contrato da quadra termina em seis anos. Você encontra uma sala vazia no centro comunitário.',
+ 'Bia','A gente consegue pagar o primeiro mês. Pra que vai servir essa sala?',
+ opt('Montar uma associação',[0,-3,4,9],'despedida','Formar professores do bairro e procurar uma nova quadra.'),
+ opt('Guardar o acervo',[0,3,0,8],'despedida','Organizar os filmes e emprestar as gravações às famílias.'))
  case 'video':return talk(16,'O vídeo da grade',
- (f.estreia?'Seu primeiro ponto na quadra dos mais velhos foi parar no celular da sua irmã.':'Você quer esquecer a bola que caiu entre vocês. Sua irmã, Bia, gravou tudo da arquibancada.')+' Ela apoia o celular no balcão do quiosque da sua mãe.',
+ (f.estreia?'Nico já mandou o placar de '+placar+' no grupo do clube. Sua irmã, Bia, gravou seu primeiro jogo.':'Nico manda uma mensagem. “Esquece esse '+placar+'. Amanhã a gente volta.” Sua irmã, Bia, filmou o jogo inteiro.')+' Ela apoia o celular no balcão do quiosque da sua mãe.',
  'Bia · sua irmã','Eu filmei até a hora em que o Nico te puxou do chão. Deixo essa parte?',
  opt('Publicar o lance inteiro',[0,0,3,5],'festa','Dar a Bia o primeiro vídeo da série sobre a dupla.'),
  opt('Guardar só para a gente',[4,0,6,0],'festa','Rever o lance com Nico longe dos comentários.'))
@@ -102,7 +175,7 @@ export function moreScenes(s){
  'Bia','Olha esse uniforme. A mãe já jogava aqui antes de ter o quiosque. Como é que a gente nunca soube?',
  opt('Digitalizar a fita com Bia',[0,4,0,7],'convite','Preservar a gravação para o futuro.'),
  opt('Pedir uma aula à mãe',[10,-3,3,6],'convite','Aprender o pingo que ela usava nas finais.'))
- case 'arrecadacao':return set(25,'A renda da noite','O locutor promete dobrar a arrecadação se a dupla da casa virar o jogo. Na arquibancada, sua mãe acompanha cada saque de pé.',1,'Dênis / Tom',3,13,16,'convite','convite')
+ case 'arrecadacao':return set(25,'A renda da noite','O locutor promete dobrar a arrecadação se a dupla da casa virar o jogo. Na varanda do clube, sua mãe acompanha cada saque de pé.',6,'Dênis / Tom',3,13,16,'convite','convite')
  case 'aluno':return talk(28,'Um par de chinelos','Toda vez que sobra uma vaga na roda, um garoto chamado Iuri corre para o portão. Hoje, deixou um par de chinelos guardando lugar para você.',
  'Iuri · aluno','Você tem coragem de jogar comigo na frente do pessoal do clube?',
  opt('Jogar ao lado de Iuri',[2,-5,0,8],'duplinha','Assumir uma dupla temporária para a estreia do garoto.'),
@@ -120,7 +193,7 @@ export function moreScenes(s){
  opt('Entrar na seletiva com Iuri',[3,-8,-4,10],'virada','Salvar dois pontos de jogo em uma dupla temporária.'),
  opt('Treinar Iuri nos bastidores',[5,3,6,4],'treinador','Escolher como preparar a nova dupla do clube.'))
  }
- case 'virada':return set(32,'A vez de Iuri','O placar marca 15 a 17. Iuri chama a bola. A torcida começa a bater os pés na arquibancada.',1,'Cadu / Téo',3,15,17,'recado','recado','Iuri')
+ case 'virada':return set(32,'A vez de Iuri','O placar marca 15 a 17. Iuri chama a bola. A torcida começa a bater os pés no deque do clube.',6,'Cadu / Téo',3,15,17,'recado','recado','Iuri')
  case 'treinador':return talk(32,'O banco de madeira','O parceiro de Iuri acabou de errar três levantamentos. A dupla está perdendo por dois. Iuri olha para o banco.',
  'Iuri','Professor, eu continuo pedindo a bola?',
  opt('Insistir no parceiro',[0,0,8,6],'recado','Pedir que Iuri chame a próxima bola outra vez.'),
@@ -151,7 +224,9 @@ export function moreScenes(s){
  'Cinco anos depois da despedida, o dono do terreno vendeu a quadra. Amanhã, às sete, o caminhão leva os postes. '+(f.passagem===0?'Você ainda tem a chave do portão.':'Sua mãe entrega a você uma chave enferrujada.'),
  'Bia',f.estreiaFilme===0?'O festival devolveu a cópia do filme. Ainda dá tempo de uma sessão.':'Achei o projetor da escola. O que a gente faz antes de fechar?',
  opt('Passar o filme na parede',[0,0,0,6],'projecao','Escolher a última cena com Bia e Rosa.'),
- opt('Chamar a turma para um jogo',[0,5,3,0],'ultimadupla','Escolher uma última dupla para defender a rede do clube.'))
+ opt('Chamar a turma para um jogo',[0,5,3,0],'ultimadupla','Escolher uma última dupla para defender a rede do clube.'),
+ ...(f.sedeNova===0&&f.volta===0?[opt('Entregar as chaves aos professores',[0,0,0,8],'creditos','Os treinos de terça e a associação garantiram uma nova sede.')]:
+ f.sedeNova===1&&f.volta===1?[opt('Abrir a sala de filmes',[0,0,0,8],'creditos','As fitas catalogadas com Bia agora podem circular pelo bairro.')]:[]))
  case 'projecao':return talk(40,'O rolo que faltava',f.caixa===0?'Na imagem restaurada, sua mãe vira o jogo com um pingo.':'Rosa traz uma caixa de fitas. Na mais antiga, ela está jogando uma final naquele mesmo clube.',
  'Rosa',f.caixa===1?'Lembra da aula que eu te dei? Olha o pingo aí.':'Acho que agora você sabe de quem puxou o pingo.',
  opt('Fechar com o jogo da mãe',[0,0,0,4],'creditos','Deixar a arquibancada descobrir quem jogava ali primeiro.'),
@@ -166,9 +241,9 @@ export function moreScenes(s){
  case 'rivais':return set(40,'Dois pontos de diferença','Raul oferece o último gole de café. Vocês precisam salvar dois pontos de jogo contra quem melhor conhece seu ataque.',6,p+' / Iuri',4,15,17,'creditos','creditos','Raul')
  case 'origem':return set(40,'A velha combinação',p+' bate na coxa. Faz cinco anos que vocês não jogam juntos. A senha ainda é a mesma.',6,'Iuri / Raul',3,6,6,'creditos','creditos',null,0)
  case 'creditos':{
- const key=f.projecao===2?'estreiaBia':f.projecao===0?'tela':f.projecao===1?'fita':f.rivais?'dupla':f.herdeiro||f.origem?'farol':'fita'
+ const key=f.chave===2?(f.sedeNova===0?'sede':'arquivo'):f.projecao===2?'estreiaBia':f.projecao===0?'tela':f.projecao===1?'fita':f.rivais?'dupla':f.herdeiro||f.origem?'farol':'fita'
  const [title,story]=epilogues[key]
- const lead=f.projecao!=null?'':f.herdeiro||f.rivais||f.origem?'A última bola cai do outro lado. ':'A partida termina em derrota. A turma ainda pede mais um ponto. '
+ const lead=f.projecao!=null||f.chave===2?'':f.herdeiro||f.rivais||f.origem?'A última bola cai do outro lado. ':'A partida termina em derrota. A turma ainda pede mais um ponto. '
  const keepsake=f.fim==='champion'||f.fim==='legacy'?'O troféu de Dubai vai para a sala da nova quadra.':f.fim==='silver'?'Rosa leva a prata de Dubai embrulhada num pano de prato.':f.fim==='coach'||f.fim==='school'?'Os alunos carregam a rede até a nova sede.':f.fim==='roots'?'Os moradores pintam o nome da dupla na nova quadra.':f.fim==='home'?'Rosa guarda a placa do quiosque para o novo endereço.':p+' escreve a data da próxima roda na palma da sua mão.'
  return {type:'end',chapter:chapterAt(40),age:40,key,title,text:lead+story+' '+keepsake,credits:true}
  }

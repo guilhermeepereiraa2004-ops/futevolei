@@ -11,7 +11,7 @@ export function footPlant(hip,root,legs){
  let last=-99
  const tracks=legs.map(()=>({hold:false,pt:new T.Vector3(),rest:new T.Vector3()}))
  function reset(){last=-99;for(let s of tracks)s.hold=false}
- function plant(time,speed,phase,side,forward,weight,brake,other=weight,pivotYaw=0){
+ function plant(time,speed,phase,side,forward,weight,brake,other=weight,pivotYaw=0,landing=0){
  const dt=min(.05,max(0,time-last))
  if(time-last>.13||time<=last)reset()
  last=time
@@ -27,7 +27,9 @@ export function footPlant(hip,root,legs){
  rest.copy(foot.quaternion)
  local.set(0,-.455,0).applyQuaternion(knee.quaternion).add(knee.position).applyQuaternion(thigh.quaternion).add(thigh.position)
  scratch.copy(local).applyMatrix4(hip.matrixWorld)
- const height=.073*root.scale.y
+ // A little compression on the loaded foot, released before toe-off.
+ const pressure=pin*clamp(-cycle+.45)*clamp(power+brake)
+ const height=(.073-.008*pressure)*root.scale.y
  if(pin<.02){track.hold=false;continue}
  if(!track.hold){
  track.pt.copy(scratch)
@@ -36,7 +38,9 @@ export function footPlant(hip,root,legs){
  // Release progressively under horizontal strain. A raised ankle should
  // never reset the support point halfway through a pivot.
  const reach=hypot(track.pt.x-scratch.x,track.pt.z-scratch.z)
- const release=ease((reach-.105)/.27)
+ // Keep the new support in place while the body passes over it after
+ // serving. Still release under excessive strain or a change of direction.
+ const release=ease((reach-.105-.048*pressure-(j===0?.305*landing:0))/.27)
  if(release>0)track.pt.lerp(scratch,1-Math.exp(-dt*35*release))
  track.pt.y=height
  local.copy(track.pt).applyMatrix4(inverse).sub(thigh.position)

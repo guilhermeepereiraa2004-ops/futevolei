@@ -1,6 +1,8 @@
 const assert=require('node:assert/strict')
 const {scene,initial,restoreStory,saveStory,storyKey,playStory,loadStory,endings,storyTeam,partners,guests,epilogues,difficulties}=require('./jornada.js')
-const {player}=require('./season.js')
+const {player,events}=require('./season.js')
+const {places}=require('./sites.js')
+for(const [,site] of events)assert(places[site])
 const storage=new Map()
 global.localStorage={setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)}
 storage.set('mare.circuito.4','original')
@@ -21,6 +23,7 @@ for(let run=0;run<2100;run++){
  let chapter=1,age=16
  for(let i=0;i<=64;i++){
   const n=scene(a)
+  if(n.type==='match')assert(places[n.site],a.id)
   assert(n.chapter>=chapter&&n.age>=age)
   chapter=n.chapter;age=n.age
   if(n.type==='end'){
@@ -85,6 +88,16 @@ assert.equal(retired.id,'fim')
 assert(playStory(retired,'epilogue'))
 assert(saveStory(retired))
 assert.equal(loadStory().id,'chave')
+// A save from the ten-chapter release already included detours, but
+// did not yet have the extra hotel shift between the ticket and folga.
+const path=[['rede',0],['estreia',[7,4]],['video',0],['festa',1],['domingo',1],['ferias',0],['amador',[7,1]],['dupla',0],['pacto',0],['seletiva',[7,3]],['passagem',0],['folga',1],['agenda',0]]
+const previous=restoreStory(JSON.stringify({legacySteps:0,path}))
+assert.equal(previous.id,'estacao')
+assert.equal(previous.record.length,path.length)
+assert(playStory(previous,[18,13]))
+assert.equal(previous.id,'diaria')
+assert(saveStory(previous))
+assert.deepEqual(loadStory(),previous)
 assert.deepEqual(duos,new Set(Object.keys(partners)))
 assert.equal(levels.size,difficulties.length)
 const hero=player(0)

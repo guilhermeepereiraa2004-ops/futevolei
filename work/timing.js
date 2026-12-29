@@ -3,18 +3,21 @@
 const {abs,min,max,hypot,round}=Math
 const clamp=x=>max(0,min(1,x))
 export function timingWindow(f,h,contact,distance,dive){
- if(h>1||f.block||f.free||!h&&!f.kind)return null
+ if(h>1||f.block||f.free)return null
  let pressure=1-f.quality
  if(!h){
   // Measure the run to the planned contact, not the distance to the ball in flight.
   const stretch=max(clamp(distance/max(1,contact*6.35)),clamp((distance-1)/4.5))
   const pace=clamp((hypot(f.v.x,f.v.z)-6)/7)
-  const power=clamp(((f.force??.4)-.4)/.6)
+  // Serve velocity comes from its trajectory. The CPU's random force
+  // parameter must not change the cue on two otherwise identical serves.
+  const serve=f.kind===0
+  const power=serve?0:clamp(((f.force??.4)-.4)/.6)
   // Either a hard hit or a long run can demand timing. Both together are hardest.
   const difficulty=.5*max(pace,power,stretch)+.2*pace+.125*power+.175*stretch
   pressure=dive?.46+.54*difficulty:difficulty
   if(f.special)pressure=max(pressure,.85)
-  if(!dive&&pressure<.43)return null
+  if(!serve&&!dive&&pressure<.43)return null
  }
  const mode=h?3:dive?2:1
  const lead=min(contact*.52,mode===2?.39:mode===3?.32:.27)
@@ -61,16 +64,18 @@ export function remoteCue(packet,elapsed){
  if(!Array.isArray(packet)||packet.length!==6||!packet.every(Number.isFinite))return
  const [mode,left,width,locked,result,free]=packet
  if(![0,1,2,3].includes(mode)||width<0||width>150||abs(left)>5000||!Number.isInteger(result)||result<0||result>4)return
- return [mode,locked?left:left-min(100,max(0,elapsed)),width,locked,result,free]
+ return [mode,locked?left:left-min(260,max(0,elapsed)),width,locked,result,free]
 }
 const results=['','Boa','Afastada','No sufoco','Desvio']
-export function timingTip(packet,mobile,alt,h,chosen,incoming,pad=false){
+export function timingTip(packet,mobile,alt,h,chosen,incoming,pad=false,receiving=false){
  if(!packet)return ''
  const [mode,left,width,locked,result,free]=packet
  if(free||h===2&&result>=3)return pad?'Bola de graça · '+pad[0]+' para devolver':mobile?'Bola de graça · toque para devolver':'Bola de graça · ataque ou Espaço'
  if(!mode)return result&&h===2?'Levantamento '+(result===1?'preciso':result===2?'afastado':'difícil')+' · '+(mobile?'Toque para atacar':'Ataque e mire'):''
  const defense=pad?pad[0]:alt?'U':'Z'
- const keys=mode===3?pad?'Levantar':(mobile?'Levantar':alt?'U I O':'Z X C'):(mobile?'Defesa':defense+' · Defesa')
+ const keys=mode===3?pad?'Levantar':(mobile?'Levantar':alt?'U I O':'Z X C')
+  :receiving?(mobile?'Defesa · '+chosen:defense+' · Recepção')
+  :mobile?'Defesa':defense+' · Defesa'
  const good=abs(left)<=width
  const label=locked?(good?'No tempo':left>0?'Cedo':'Tarde'):good?'Agora':left<0?'Tarde':mode===3&&result>1?results[result]:'No verde'
  const pos=max(0,min(100,70-left/10))
